@@ -16,6 +16,13 @@ import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionTokenStore
 import com.example.mobileapp.data.AppearancePreferences
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.Department
+import com.example.mobileapp.domain.Membership
+import com.example.mobileapp.domain.READ_ORGANIZATION
+import com.example.mobileapp.domain.Organization
+import com.example.mobileapp.domain.OrganizationMember
 import com.example.mobileapp.domain.AuthContext
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthRepository
@@ -70,7 +77,7 @@ class AuthNavigationTest {
         text(R.string.workspace_manager).assertIsDisplayed()
         text(R.string.workspace_candidate).assertDoesNotExist()
         click(R.string.auth_switch_context)
-        enter(R.string.auth_membership, MEMBERSHIP.toString())
+        compose.onNodeWithText("Synthetic organization").assertIsDisplayed()
         backend.nextRole = UserRole.Interviewer
         click(R.string.auth_apply_context)
         text(R.string.workspace_interviewer).assertIsDisplayed()
@@ -109,6 +116,25 @@ class AuthNavigationTest {
         text(R.string.auth_token).assertIsDisplayed()
     }
 
+    @Test
+    fun staffProfileAndOrganizationRespectServerAllowedActions() {
+        val backend = FixtureAuth().apply {
+            contextRole = UserRole.Hr
+            allowedActions = setOf(READ_ORGANIZATION)
+        }
+        mount(backend, savedToken = "refresh-synthetic")
+        click(R.string.account_profile)
+        text(R.string.account_profile).assertIsDisplayed()
+        text(R.string.workspace_hr).assertIsDisplayed()
+        click(R.string.auth_back_workspace)
+        click(R.string.account_organization)
+        compose.onNodeWithText("Synthetic organization").assertIsDisplayed()
+        text(R.string.organization_departments).assertIsDisplayed()
+        text(R.string.organization_rename).assertDoesNotExist()
+        text(R.string.organization_send_invite).assertDoesNotExist()
+        text(R.string.organization_members).assertDoesNotExist()
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -141,6 +167,7 @@ class AuthNavigationTest {
 
     private class FixtureAuth : AuthRepository {
         var contextRole = UserRole.Candidate
+        var allowedActions: Set<String> = emptySet()
         var nextRole = UserRole.Hr
         var registrations = 0
         var switchedTo: UUID? = null
@@ -158,6 +185,30 @@ class AuthNavigationTest {
         override suspend fun requestPasswordReset(email: String) = AuthResult.Success(Unit)
 
         override suspend fun resetPassword(token: String, password: String) = AuthResult.Success(Unit)
+
+        override suspend fun profile(accessToken: String): AuthResult<AccountProfile> {
+            val session = (issued(contextRole) as AuthResult.Success).value
+            return AuthResult.Success(AccountProfile(session.account, allowedActions))
+        }
+
+        override suspend fun memberships(accessToken: String, page: Int) = AuthResult.Success(
+            AccountPage(listOf(Membership(MEMBERSHIP, UUID(0, 3), "Synthetic organization", UserRole.Interviewer)), page, 20, 1),
+        )
+
+        override suspend fun organization(accessToken: String, id: UUID): AuthResult<Organization> =
+            AuthResult.Success(Organization(id, "Synthetic organization", 1))
+
+        override suspend fun departments(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<Department>> =
+            AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun organizationMembers(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<OrganizationMember>> =
+            AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun renameOrganization(accessToken: String, id: UUID, name: String, version: Int): AuthResult<Organization> =
+            AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun inviteStaff(accessToken: String, id: UUID, email: String, role: UserRole): AuthResult<Unit> =
+            AuthResult.Failure(AuthIssue.Forbidden)
 
         override suspend fun refresh(refreshToken: String) = refreshFailure ?: issued(contextRole)
 

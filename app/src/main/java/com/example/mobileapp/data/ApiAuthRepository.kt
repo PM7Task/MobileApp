@@ -1,6 +1,12 @@
 package com.example.mobileapp.data
 
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.Department
+import com.example.mobileapp.domain.Membership
+import com.example.mobileapp.domain.Organization
+import com.example.mobileapp.domain.OrganizationMember
 import com.example.mobileapp.domain.AuthContext
 import com.example.mobileapp.domain.AuthField
 import com.example.mobileapp.domain.AuthIssue
@@ -45,6 +51,49 @@ internal class ApiAuthRepository(
 
     override suspend fun resetPassword(token: String, password: String) =
         request(204, { _: Unit? -> Unit }) { resetPassword(ResetPasswordRequest(token, password)) }
+
+    override suspend fun profile(accessToken: String) = request(200, { response: AccountProfileResponse? ->
+        requireNotNull(response)
+        AccountProfile(toAccount(response.user, response.context), response.allowedActions.toSet())
+    }) { profile(accessToken.bearer()) }
+
+    override suspend fun memberships(accessToken: String, page: Int) =
+        request(200, { response: AccountPageResponse<MembershipResponse>? ->
+            response.toAccountPage {
+                Membership(parseUuid(it.id), parseUuid(it.organizationId), it.organizationName, parseRole(it.role))
+            }
+        }) { memberships(accessToken.bearer(), page) }
+
+    override suspend fun organization(accessToken: String, id: UUID) =
+        request(200, { response: OrganizationResponse? -> response.toOrganization(id) }) {
+            organization(accessToken.bearer(), id.toString())
+        }
+
+    override suspend fun departments(accessToken: String, id: UUID, page: Int) =
+        request(200, { response: AccountPageResponse<DepartmentResponse>? ->
+            response.toAccountPage {
+                require(parseUuid(it.organizationId) == id)
+                Department(parseUuid(it.id), it.parentId?.let(::parseUuid), it.name)
+            }
+        }) { departments(accessToken.bearer(), id.toString(), page) }
+
+    override suspend fun organizationMembers(accessToken: String, id: UUID, page: Int) =
+        request(200, { response: AccountPageResponse<OrganizationMemberResponse>? ->
+            response.toAccountPage {
+                OrganizationMember(parseUuid(it.id), it.displayName, parseRole(it.role))
+            }
+        }) { organizationMembers(accessToken.bearer(), id.toString(), page) }
+
+    override suspend fun renameOrganization(accessToken: String, id: UUID, name: String, version: Int) =
+        request(200, { response: OrganizationResponse? -> response.toOrganization(id) }) {
+            renameOrganization(accessToken.bearer(), id.toString(), UpdateOrganizationRequest(name, version))
+        }
+
+    override suspend fun inviteStaff(accessToken: String, id: UUID, email: String, role: UserRole) =
+        request(201, { response: InvitationReceiptResponse? ->
+            requireNotNull(response)
+            require(parseRole(response.role) == role)
+        }) { inviteStaff(accessToken.bearer(), id.toString(), InviteStaffRequest(email, role.wireName)) }
 
     override suspend fun refresh(refreshToken: String) =
         request(200, { response: AuthResponse? -> response.toSession() }) { refresh(RefreshRequest(refreshToken)) }
@@ -100,6 +149,7 @@ private fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failure
         401 -> AuthIssue.Unauthorized
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
+        409 -> AuthIssue.Conflict
         429 -> AuthIssue.RateLimited
         in 500..599 -> AuthIssue.Unavailable
         else -> AuthIssue.Unexpected
@@ -121,17 +171,32 @@ private fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failure
 private fun AuthResponse?.toSession(): IssuedSession {
     requireNotNull(this)
     require(accessToken.isNotBlank() && refreshToken.isNotBlank() && expiresIn > 0)
-    val role = requireNotNull(UserRole.entries.firstOrNull { it.wireName == context.role })
+    return IssuedSession(accessToken, refreshToken, expiresIn, toAccount(user, context))
+}
+
+private fun toAccount(user: AuthUserResponse, context: AuthContextResponse): Account {
+    val role = parseRole(context.role)
     val membership = context.membershipId?.let(::parseUuid)
     val organization = context.organizationId?.let(::parseUuid)
     require(if (role == UserRole.Candidate) membership == null && organization == null else membership != null && organization != null)
-    return IssuedSession(
-        accessToken, refreshToken, expiresIn,
-        Account(
-            AuthUser(parseUuid(user.id), user.displayName),
-            AuthContext(organization, membership, role, context.permissions.toSet()),
-        ),
+    return Account(
+        AuthUser(parseUuid(user.id), user.displayName),
+        AuthContext(organization, membership, role, context.permissions.toSet()),
     )
+}
+
+private fun parseRole(value: String) = requireNotNull(UserRole.entries.firstOrNull { it.wireName == value })
+
+private fun <T, R> AccountPageResponse<T>?.toAccountPage(map: (T) -> R): AccountPage<R> {
+    requireNotNull(this)
+    require(page >= 1 && pageSize in 1..100 && total >= 0)
+    return AccountPage(items.map(map), page, pageSize, total)
+}
+
+private fun OrganizationResponse?.toOrganization(expectedId: UUID): Organization {
+    requireNotNull(this)
+    require(parseUuid(id) == expectedId)
+    return Organization(expectedId, name, version)
 }
 
 private fun SessionPageResponse?.toPage(): SessionPage {

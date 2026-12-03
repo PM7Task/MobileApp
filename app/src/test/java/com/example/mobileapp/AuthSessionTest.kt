@@ -240,6 +240,78 @@ class AuthSessionTest {
         assertEquals(UserRole.Hr, (session.state.value as SessionState.Active).account.context.role)
     }
 
+    @Test
+    fun authenticatedProfileAndMembershipsUseThePublishedRoutes() = runTest {
+        val session = login()
+        server.enqueue(MockResponse().setBody(
+            """{"user":{"id":"$USER_ID","displayName":"Server Name"},
+            "context":{"organizationId":null,"membershipId":null,"role":"candidate","permissions":[]},
+            "allowedActions":["account.switchContext"]}""",
+        ))
+        val profile = (session.profile() as AuthResult.Success).value
+        assertEquals("Server Name", profile.account.user.displayName)
+        assertEquals(setOf("account.switchContext"), profile.allowedActions)
+        val currentUser = server.takeRequest()
+        assertEquals("/api/v1/me", currentUser.path)
+        assertEquals("Bearer access-initial", currentUser.getHeader("Authorization"))
+        server.enqueue(MockResponse().setBody(
+            """{"items":[{"id":"$USER_ID","organizationId":"$USER_ID","organizationName":"Synthetic","role":"hiringManager"}],
+            "page":2,"pageSize":20,"total":41}""",
+        ))
+        val memberships = (session.memberships(2) as AuthResult.Success).value
+        assertEquals("/api/v1/me/memberships?page=2", server.takeRequest().path)
+        assertEquals(UserRole.HiringManager, memberships.items.single().role)
+        assertTrue(memberships.hasMore)
+    }
+
+    @Test
+    fun organizationRequestsAreScopedAndRenameSendsTheObservedVersion() = runTest {
+        val session = login()
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.organization(USER_ID))
+        assertEquals(1, server.requestCount)
+        server.enqueue(tokens("admin", membership = USER_ID, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), session.renameOrganization(USER_ID, "Synthetic", 4))
+        val rename = server.takeRequest()
+        assertEquals("PATCH", rename.method)
+        assertEquals("/api/v1/organizations/$USER_ID", rename.path)
+        assertEquals("""{"name":"Synthetic","version":4}""", rename.body.readUtf8())
+        assertEquals("Bearer access-admin", rename.getHeader("Authorization"))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.organization(UUID(0, 999)))
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun profileForAnotherContextCannotBeRendered() = runTest {
+        val session = login()
+        server.enqueue(MockResponse().setBody(
+            """{"user":{"id":"$USER_ID","displayName":"Synthetic"},
+            "context":{"organizationId":"$USER_ID","membershipId":"$USER_ID","role":"admin","permissions":[]},
+            "allowedActions":["organization.manage"]}""",
+        ))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.profile())
+        assertEquals(UserRole.Candidate, (session.state.value as SessionState.Active).account.context.role)
+    }
+
+    @Test
+    fun staffInvitationUsesTheActiveOrganizationAndServerRoleName() = runTest {
+        val session = login()
+        server.enqueue(tokens("admin", membership = USER_ID, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(201).setBody(
+            """{"id":"$USER_ID","role":"interviewer","expiresAt":"2030-01-01T00:00:00Z"}""",
+        ))
+        assertEquals(AuthResult.Success(Unit), session.inviteStaff(USER_ID, "employee@example.test", UserRole.Interviewer))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/organizations/$USER_ID/invitations", request.path)
+        assertEquals("""{"email":"employee@example.test","role":"interviewer"}""", request.body.readUtf8())
+        assertEquals("Bearer access-admin", request.getHeader("Authorization"))
+    }
+
     private suspend fun login(): SessionManager = manager().also { session ->
         session.restore()
         server.enqueue(tokens("initial"))

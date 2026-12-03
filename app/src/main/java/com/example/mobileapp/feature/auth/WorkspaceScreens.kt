@@ -8,12 +8,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AuthIssue
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.Membership
+import com.example.mobileapp.feature.account.DirectoryPagination
 import com.example.mobileapp.domain.SessionSummary
 import com.example.mobileapp.domain.UserRole
 import java.time.ZoneId
@@ -39,6 +46,8 @@ internal fun WorkspaceScreen(
     onSettings: () -> Unit,
     onLogout: () -> Unit,
     onLocalPermission: () -> Unit,
+    onProfile: (() -> Unit)? = null,
+    onOrganization: (() -> Unit)? = null,
 ) {
     var confirmLogout by remember { mutableStateOf(false) }
     AuthPage(workspaceTitle(account.context.role), state.busy) {
@@ -49,6 +58,8 @@ internal fun WorkspaceScreen(
             else stringResource(R.string.auth_current_organization, organization.toString()),
         )
         AuthFailure(state.failure, onLocalPermission)
+        onProfile?.let { AuthButton(R.string.account_profile, !state.busy, it) }
+        onOrganization?.let { AuthButton(R.string.account_organization, !state.busy, it) }
         AuthButton(R.string.auth_switch_context, !state.busy, onContext)
         AuthButton(R.string.auth_sessions, !state.busy, onSessions)
         AuthTextAction(R.string.appearance_open, !state.busy, onSettings)
@@ -67,39 +78,74 @@ internal fun ContextScreen(
     account: Account,
     state: AuthUiState,
     onSwitch: (UUID?) -> Unit,
+    loadMemberships: suspend (Int) -> AuthResult<AccountPage<Membership>>,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
-    var membership by remember { mutableStateOf("") }
-    var invalid by remember { mutableStateOf(false) }
-    AuthPage(R.string.auth_switch_context, state.busy) {
-        Text(stringResource(R.string.auth_membership_help))
-        account.context.membershipId?.let {
-            Text(stringResource(R.string.auth_current_membership, it.toString()))
-        }
+    var page by remember { mutableIntStateOf(1) }
+    var reload by remember { mutableIntStateOf(0) }
+    val memberships by produceState<AuthResult<AccountPage<Membership>>?>(null, page, reload) {
+        value = null
+        value = loadMemberships(page)
+    }
+    AuthPage(R.string.auth_switch_context, state.busy || memberships == null) {
         AuthFailure(state.failure, onLocalPermission)
-        val submit = {
-            val id = membershipUuid(membership)
-            invalid = id == null
-            if (id != null && id != account.context.membershipId) onSwitch(id)
+        when (val result = memberships) {
+            is AuthResult.Success -> {
+                if (result.value.items.isEmpty()) Text(stringResource(R.string.account_no_memberships))
+                for (membership in result.value.items) {
+                    HorizontalDivider()
+                    Text(membership.organizationName, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(workspaceTitle(membership.role)))
+                    if (membership.id == account.context.membershipId) {
+                        Text(stringResource(R.string.account_active_membership))
+                    } else {
+                        AuthTextAction(R.string.auth_apply_context, !state.busy) { onSwitch(membership.id) }
+                    }
+                }
+                DirectoryPagination(result.value, !state.busy) { page = it }
+            }
+            is AuthResult.Failure -> {
+                AuthFailure(result, onLocalPermission)
+                AuthButton(R.string.auth_retry, !state.busy) { reload++ }
+                if (result.issue == AuthIssue.NotFound) {
+                    ManualContextInput(account, state, onSwitch)
+                }
+            }
+            null -> Unit
         }
-        AuthTextField(
-            membership,
-            {
-                membership = it
-                invalid = false
-            },
-            R.string.auth_membership,
-            state.busy,
-            if (invalid) FieldError.MembershipId else null,
-            onDone = submit,
-        )
-        AuthButton(R.string.auth_apply_context, !state.busy && membership.isNotBlank() && (account.context.membershipId == null || membershipUuid(membership) != account.context.membershipId), submit)
         if (account.context.membershipId != null) {
             AuthTextAction(R.string.auth_use_personal_context, !state.busy) { onSwitch(null) }
         }
         AuthTextAction(R.string.auth_back_workspace, !state.busy, onBack)
     }
+}
+
+@Composable
+private fun ManualContextInput(account: Account, state: AuthUiState, onSwitch: (UUID?) -> Unit) {
+    var membership by remember { mutableStateOf("") }
+    var invalid by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.auth_membership_help))
+    account.context.membershipId?.let {
+        Text(stringResource(R.string.auth_current_membership, it.toString()))
+    }
+    val submit = {
+        val id = membershipUuid(membership)
+        invalid = id == null
+        if (id != null && id != account.context.membershipId) onSwitch(id)
+    }
+    AuthTextField(
+        membership,
+        {
+            membership = it
+            invalid = false
+        },
+        R.string.auth_membership,
+        state.busy,
+        if (invalid) FieldError.MembershipId else null,
+        onDone = submit,
+    )
+    AuthButton(R.string.auth_apply_context, !state.busy && membership.isNotBlank(), submit)
 }
 
 @Composable

@@ -8,6 +8,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PATCH
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -87,6 +88,27 @@ internal interface AuthApi {
 
     @POST("api/v1/auth/reset-password")
     suspend fun resetPassword(@Body request: ResetPasswordRequest): Response<Unit>
+
+    @GET("api/v1/me")
+    suspend fun profile(@Header("Authorization") bearer: String): Response<AccountProfileResponse>
+
+    @GET("api/v1/me/memberships")
+    suspend fun memberships(@Header("Authorization") bearer: String, @Query("page") page: Int): Response<AccountPageResponse<MembershipResponse>>
+
+    @GET("api/v1/organizations/{id}")
+    suspend fun organization(@Header("Authorization") bearer: String, @Path("id") id: String): Response<OrganizationResponse>
+
+    @GET("api/v1/organizations/{id}/departments")
+    suspend fun departments(@Header("Authorization") bearer: String, @Path("id") id: String, @Query("page") page: Int): Response<AccountPageResponse<DepartmentResponse>>
+
+    @GET("api/v1/organizations/{id}/memberships")
+    suspend fun organizationMembers(@Header("Authorization") bearer: String, @Path("id") id: String, @Query("page") page: Int): Response<AccountPageResponse<OrganizationMemberResponse>>
+
+    @PATCH("api/v1/organizations/{id}")
+    suspend fun renameOrganization(@Header("Authorization") bearer: String, @Path("id") id: String, @Body request: UpdateOrganizationRequest): Response<OrganizationResponse>
+
+    @POST("api/v1/organizations/{id}/invitations")
+    suspend fun inviteStaff(@Header("Authorization") bearer: String, @Path("id") id: String, @Body request: InviteStaffRequest): Response<InvitationReceiptResponse>
 
     @POST("api/v1/auth/refresh")
     suspend fun refresh(@Body request: RefreshRequest): Response<AuthResponse>

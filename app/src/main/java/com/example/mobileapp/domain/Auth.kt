@@ -41,7 +41,7 @@ internal data class SessionPage(val items: List<SessionSummary>, val page: Int, 
 
 internal enum class AuthIssue {
     InvalidInput, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
-    RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage,
+    RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict,
 }
 
 internal enum class AuthField { Email, Password, DisplayName, MembershipId, Token }
@@ -61,6 +61,13 @@ internal interface AuthRepository {
     suspend fun acceptInvitation(token: String, password: String, displayName: String): AuthResult<IssuedSession>
     suspend fun requestPasswordReset(email: String): AuthResult<Unit>
     suspend fun resetPassword(token: String, password: String): AuthResult<Unit>
+    suspend fun profile(accessToken: String): AuthResult<AccountProfile>
+    suspend fun memberships(accessToken: String, page: Int): AuthResult<AccountPage<Membership>>
+    suspend fun organization(accessToken: String, id: UUID): AuthResult<Organization>
+    suspend fun departments(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<Department>>
+    suspend fun organizationMembers(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<OrganizationMember>>
+    suspend fun renameOrganization(accessToken: String, id: UUID, name: String, version: Int): AuthResult<Organization>
+    suspend fun inviteStaff(accessToken: String, id: UUID, email: String, role: UserRole): AuthResult<Unit>
     suspend fun refresh(refreshToken: String): AuthResult<IssuedSession>
     suspend fun switchContext(accessToken: String, membershipId: UUID?): AuthResult<IssuedSession>
     suspend fun logout(accessToken: String, all: Boolean): AuthResult<Unit>

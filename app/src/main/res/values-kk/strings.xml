@@ -115,4 +115,20 @@
     <string name="auth_invite_password_help">Есептік жазбаңыз болса, оның құпиясөзін енгізіңіз. Жаңа жазба үшін кемінде 12 таңбалы күрделі құпиясөз қолданыңыз.</string>
     <string name="auth_reset_sent">Мекенжай тіркелсе, сервер қалпына келтіру кодын жібереді.</string>
     <string name="auth_reset_done">Құпиясөз жаңартылды. Жаңа құпиясөзбен кіріңіз.</string>
+    <string name="account_profile">Профиль</string>
+    <string name="account_organization">Ұйым</string>
+    <string name="account_no_memberships">Қолжетімді мүшеліктер жоқ.</string>
+    <string name="account_active_membership">Ағымдағы контекст</string>
+    <string name="organization_version_conflict">Ұйым деректері өзгерді. Жаңартып, қайталап көріңіз.</string>
+    <string name="organization_departments">Бөлімшелер</string>
+    <string name="organization_no_departments">Әзірге бөлімшелер жоқ.</string>
+    <string name="organization_members">Қызметкерлер</string>
+    <string name="organization_no_members">Бұл бетте қызметкерлер жоқ.</string>
+    <string name="organization_member_label">%1$s · %2$s</string>
+    <string name="organization_rename">Ұйым атауын өзгерту</string>
+    <string name="organization_name">Ұйым атауы</string>
+    <string name="organization_save">Атауды сақтау</string>
+    <string name="organization_invite">Қызметкерді шақыру</string>
+    <string name="organization_send_invite">Шақыру жіберу</string>
+    <string name="organization_invited">Сервер шақыруды жіберуге қабылдады.</string>
 </resources>

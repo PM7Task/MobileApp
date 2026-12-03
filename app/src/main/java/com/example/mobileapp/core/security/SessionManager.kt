@@ -5,6 +5,7 @@ import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthRepository
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.IssuedSession
+import com.example.mobileapp.domain.UserRole
 import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,6 +112,43 @@ internal class SessionManager(
         when (val result = authorized { repository.switchContext(it, membershipId) }) {
             is AuthResult.Success -> install(result.value)
             is AuthResult.Failure -> result
+        }
+    }
+
+    suspend fun profile() = serialized {
+        authorized { token ->
+            when (val result = repository.profile(token)) {
+                is AuthResult.Failure -> result
+                is AuthResult.Success -> {
+                    val expected = checkNotNull(current).issued.account
+                    val actual = result.value.account
+                    val context = expected.context
+                    if (actual.user.id == expected.user.id &&
+                        actual.context.copy(permissions = context.permissions) == context
+                    ) result else AuthResult.Failure(AuthIssue.Unexpected)
+                }
+            }
+        }
+    }
+
+    suspend fun memberships(page: Int) = serialized { authorized { repository.memberships(it, page) } }
+
+    suspend fun organization(id: UUID) = organizationRequest(id) { repository.organization(it, id) }
+
+    suspend fun departments(id: UUID, page: Int) = organizationRequest(id) { repository.departments(it, id, page) }
+
+    suspend fun organizationMembers(id: UUID, page: Int) = organizationRequest(id) { repository.organizationMembers(it, id, page) }
+
+    suspend fun renameOrganization(id: UUID, name: String, version: Int) =
+        organizationRequest(id) { repository.renameOrganization(it, id, name, version) }
+
+    suspend fun inviteStaff(id: UUID, email: String, role: UserRole) =
+        organizationRequest(id) { repository.inviteStaff(it, id, email, role) }
+
+    private suspend fun <T> organizationRequest(id: UUID, request: suspend (String) -> AuthResult<T>) = serialized {
+        authorized { token ->
+            if (current?.issued?.account?.context?.organizationId == id) request(token)
+            else AuthResult.Failure(AuthIssue.Forbidden)
         }
     }
 

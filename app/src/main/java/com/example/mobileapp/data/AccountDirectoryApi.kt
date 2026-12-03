@@ -1,0 +1,34 @@
+package com.example.mobileapp.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal class AccountProfileResponse(
+    val user: AuthUserResponse,
+    val context: AuthContextResponse,
+    val allowedActions: List<String>,
+)
+
+@Serializable
+internal class AccountPageResponse<T>(val items: List<T>, val page: Int, val pageSize: Int, val total: Long)
+
+@Serializable
+internal class MembershipResponse(val id: String, val organizationId: String, val organizationName: String, val role: String)
+
+@Serializable
+internal class OrganizationResponse(val id: String, val name: String, val version: Int)
+
+@Serializable
+internal class DepartmentResponse(val id: String, val organizationId: String, val parentId: String?, val name: String)
+
+@Serializable
+internal class OrganizationMemberResponse(val id: String, val displayName: String, val role: String)
+
+@Serializable
+internal class UpdateOrganizationRequest(val name: String, val version: Int)
+
+@Serializable
+internal class InviteStaffRequest(val email: String, val role: String)
+
+@Serializable
+internal class InvitationReceiptResponse(val id: String, val role: String, val expiresAt: String)

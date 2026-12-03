@@ -1,0 +1,75 @@
+package com.example.mobileapp.feature.account
+
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.example.mobileapp.R
+import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.MANAGE_ORGANIZATION
+import com.example.mobileapp.domain.READ_ORGANIZATION
+import com.example.mobileapp.feature.auth.AuthViewModel
+import com.example.mobileapp.feature.auth.workspaceTitle
+
+internal const val PROFILE = "profile"
+internal const val ORGANIZATION = "organization"
+private const val DEPARTMENTS = "departments"
+private const val MEMBERS = "members"
+
+internal fun activeOrganization(result: AuthResult<AccountProfile>?): AccountProfile? =
+    (result as? AuthResult.Success)?.value?.takeIf {
+        it.account.context.organizationId != null && READ_ORGANIZATION in it.allowedActions
+    }
+
+internal fun NavGraphBuilder.accountRoutes(
+    navigation: NavController,
+    profileResult: () -> AuthResult<AccountProfile>?,
+    onReload: () -> Unit,
+    auth: AuthViewModel,
+    onLocalPermission: () -> Unit,
+) {
+    val goBack = { navigation.popBackStack(); Unit }
+    composable(PROFILE) {
+        AccountProfileScreen(profileResult(), onReload, goBack, onLocalPermission)
+    }
+    composable(ORGANIZATION) {
+        val profile = activeOrganization(profileResult())
+        if (profile != null) {
+            OrganizationScreen(
+                profile, auth,
+                { navigation.navigate(DEPARTMENTS) { launchSingleTop = true } },
+                { navigation.navigate(MEMBERS) { launchSingleTop = true } },
+                goBack, onLocalPermission,
+            )
+        } else {
+            AccountProfileScreen(profileResult(), onReload, goBack, onLocalPermission)
+        }
+    }
+    composable(DEPARTMENTS) {
+        val id = activeOrganization(profileResult())?.account?.context?.organizationId
+        if (id != null) {
+            DirectoryPage(
+                R.string.organization_departments, R.string.organization_no_departments,
+                { auth.departments(id, it) }, goBack, onLocalPermission,
+            ) { Text(it.name) }
+        } else {
+            AccountProfileScreen(profileResult(), onReload, goBack, onLocalPermission)
+        }
+    }
+    composable(MEMBERS) {
+        val profile = activeOrganization(profileResult())?.takeIf { MANAGE_ORGANIZATION in it.allowedActions }
+        val id = profile?.account?.context?.organizationId
+        if (id != null) {
+            DirectoryPage(
+                R.string.organization_members, R.string.organization_no_members,
+                { auth.organizationMembers(id, it) }, goBack, onLocalPermission,
+            ) {
+                Text(stringResource(R.string.organization_member_label, it.displayName, stringResource(workspaceTitle(it.role))))
+            }
+        } else {
+            AccountProfileScreen(profileResult(), onReload, goBack, onLocalPermission)
+        }
+    }
+}

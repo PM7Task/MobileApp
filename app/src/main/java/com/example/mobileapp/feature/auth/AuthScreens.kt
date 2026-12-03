@@ -114,6 +114,7 @@ internal fun AuthInput(
         keyboard = keyboard,
         onDone = submit,
         passwordHint = field == AuthField.Password && label == R.string.auth_new_password,
+        mask = field == AuthField.Token || keyboard == KeyboardType.Password,
     )
 }
 
@@ -127,6 +128,7 @@ internal fun AuthTextField(
     keyboard: KeyboardType = KeyboardType.Text,
     onDone: (() -> Unit)? = null,
     passwordHint: Boolean = false,
+    mask: Boolean = keyboard == KeyboardType.Password,
 ) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
@@ -152,7 +154,7 @@ internal fun AuthTextField(
                 }))
             }
         } else null,
-        visualTransformation = if (keyboard == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
+        visualTransformation = if (mask) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = keyboard,
             imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done,
@@ -178,6 +180,7 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
         AuthIssue.NotConfigured -> R.string.status_not_configured
         AuthIssue.LocalPermission -> R.string.status_local_permission
         AuthIssue.Storage -> R.string.auth_storage
+        AuthIssue.Conflict -> R.string.organization_version_conflict
     }
     val retryAfter = failure.retryAfterSeconds
     val message = if (failure.issue == AuthIssue.RateLimited && retryAfter != null && retryAfter > 0) {

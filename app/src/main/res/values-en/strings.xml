@@ -115,4 +115,20 @@
     <string name="auth_invite_password_help">Use your existing password if you have an account. For a new account, use a strong password of at least 12 characters.</string>
     <string name="auth_reset_sent">If the address is registered, the server will send a reset code.</string>
     <string name="auth_reset_done">Password updated. Sign in with your new password.</string>
+    <string name="account_profile">Profile</string>
+    <string name="account_organization">Organization</string>
+    <string name="account_no_memberships">No memberships are available.</string>
+    <string name="account_active_membership">Current context</string>
+    <string name="organization_version_conflict">The organization changed. Reload it and try again.</string>
+    <string name="organization_departments">Departments</string>
+    <string name="organization_no_departments">There are no departments yet.</string>
+    <string name="organization_members">Staff members</string>
+    <string name="organization_no_members">There are no staff members on this page.</string>
+    <string name="organization_member_label">%1$s · %2$s</string>
+    <string name="organization_rename">Rename organization</string>
+    <string name="organization_name">Organization name</string>
+    <string name="organization_save">Save name</string>
+    <string name="organization_invite">Invite a staff member</string>
+    <string name="organization_send_invite">Send invitation</string>
+    <string name="organization_invited">The server accepted the invitation for delivery.</string>
 </resources>

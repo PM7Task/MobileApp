@@ -8,6 +8,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -18,6 +22,12 @@ import androidx.navigation.compose.rememberNavController
 import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.data.ThemeMode
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.feature.account.ORGANIZATION
+import com.example.mobileapp.feature.account.PROFILE
+import com.example.mobileapp.feature.account.accountRoutes
+import com.example.mobileapp.feature.account.activeOrganization
 import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthForm
@@ -188,8 +198,14 @@ private fun WorkspaceNavigation(
     onLocalPermission: () -> Unit,
 ) {
     val navigation = rememberNavController()
+    var reloadProfile by remember { mutableIntStateOf(0) }
+    val profileResult by produceState<AuthResult<AccountProfile>?>(null, reloadProfile) {
+        value = null
+        value = auth.profile()
+    }
     val home = "workspace/${account.context.role.wireName}"
     NavHost(navigation, startDestination = home) {
+        accountRoutes(navigation, { profileResult }, { reloadProfile++ }, auth, onLocalPermission)
         composable(home) {
             WorkspaceScreen(
                 account, ui,
@@ -204,10 +220,14 @@ private fun WorkspaceNavigation(
                 onSettings = { navigation.open(APPEARANCE) },
                 onLogout = { auth.logout() },
                 onLocalPermission = onLocalPermission,
+                onProfile = { navigation.open(PROFILE) },
+                onOrganization = if (activeOrganization(profileResult) != null) {
+                    { navigation.open(ORGANIZATION) }
+                } else null,
             )
         }
         composable(CONTEXT) {
-            ContextScreen(account, ui, auth::switchContext, { navigation.popBackStack() }, onLocalPermission)
+            ContextScreen(account, ui, auth::switchContext, auth::memberships, { navigation.popBackStack() }, onLocalPermission)
         }
         composable(SESSIONS) {
             LaunchedEffect(Unit) { auth.loadSessions() }

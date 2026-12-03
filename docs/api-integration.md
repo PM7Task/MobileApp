@@ -16,6 +16,15 @@
 | POST `/api/v1/auth/forgot-password` | `email` | 204. Ответ одинаков для существующего и неизвестного адреса |
 | POST `/api/v1/auth/reset-password` | `token`, `newPassword` | 204. Новый вход выполняется вручную |
 
+Подключённые операции профиля и организации:
+
+| Операция | Запрос | Результат |
+| --- | --- | --- |
+| GET `/api/v1/me`, `/api/v1/me/memberships` | Bearer. Список принимает `page` | 200 с профилем, `allowedActions` или страницей членств |
+| GET `/api/v1/organizations/{id}` и дочерние `/departments`, `/memberships` | Bearer, ID активной организации. Списки принимают `page` | 200 с организацией или страницей данных |
+| PATCH `/api/v1/organizations/{id}` | Bearer, `name` и прочитанная `version` | 200 с новой версией или 409 при конфликте |
+| POST `/api/v1/organizations/{id}/invitations` | Bearer, `email` и служебная роль | 201 с подтверждением сервера |
+
 Коды из приглашения и восстановления вводятся вручную. Локальная доставка требует серверной настройки `AuthDelivery__Directory`. Содержимое кодов и пароли хранятся в памяти формы. `ProblemDetails` обрабатывается по статусу, коду и ключам полей.
 
 Debug по умолчанию использует `http://10.0.2.2:5085`. Для альтернативного сервера задаётся `smartHireDebugApiUrl`. Для release `smartHireReleaseApiUrl` задаётся как HTTPS origin. OkHttp отключает HTTP-перенаправления и автоматические повторы. Клиент повторяет защищённый запрос один раз после 401 и успешного refresh.

@@ -9,6 +9,7 @@ import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.SessionPage
 import com.example.mobileapp.domain.SessionSummary
+import com.example.mobileapp.domain.UserRole
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
@@ -121,6 +122,20 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
         if (result is AuthResult.Success) mutableUi.update { it.copy(sessions = null) }
         result
     }
+
+    suspend fun profile() = manager.profile()
+
+    suspend fun memberships(page: Int) = manager.memberships(page)
+
+    suspend fun organization(id: UUID) = manager.organization(id)
+
+    suspend fun departments(id: UUID, page: Int) = manager.departments(id, page)
+
+    suspend fun organizationMembers(id: UUID, page: Int) = manager.organizationMembers(id, page)
+
+    suspend fun renameOrganization(id: UUID, name: String, version: Int) = manager.renameOrganization(id, name, version)
+
+    suspend fun inviteStaff(id: UUID, email: String, role: UserRole) = manager.inviteStaff(id, email, role)
 
     fun loadSessions(page: Int = 1) = action {
         when (val result = manager.sessions(page)) {

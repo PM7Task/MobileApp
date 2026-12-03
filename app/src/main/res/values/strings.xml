@@ -117,4 +117,20 @@
     <string name="auth_invite_password_help">Если аккаунт уже есть, введите его пароль. Для нового аккаунта используйте сложный пароль от 12 символов.</string>
     <string name="auth_reset_sent">Если адрес зарегистрирован, сервер отправит код восстановления.</string>
     <string name="auth_reset_done">Пароль обновлён. Войдите с новым паролем.</string>
+    <string name="account_profile">Профиль</string>
+    <string name="account_organization">Организация</string>
+    <string name="account_no_memberships">Доступных членств нет.</string>
+    <string name="account_active_membership">Текущий контекст</string>
+    <string name="organization_version_conflict">Организация была изменена. Обновите данные и повторите попытку.</string>
+    <string name="organization_departments">Подразделения</string>
+    <string name="organization_no_departments">Подразделений пока нет.</string>
+    <string name="organization_members">Сотрудники</string>
+    <string name="organization_no_members">Сотрудников на этой странице нет.</string>
+    <string name="organization_member_label">%1$s · %2$s</string>
+    <string name="organization_rename">Переименовать организацию</string>
+    <string name="organization_name">Название организации</string>
+    <string name="organization_save">Сохранить название</string>
+    <string name="organization_invite">Пригласить сотрудника</string>
+    <string name="organization_send_invite">Отправить приглашение</string>
+    <string name="organization_invited">Сервер принял приглашение к отправке.</string>
 </resources>
