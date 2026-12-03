@@ -10,6 +10,9 @@
 | Android instrumentation | 6 прошли на Medium Phone API 37: 4 Compose-теста, 1 тест Android Keystore, 1 исходный smoke test |
 | Реальный API | APK установлен и запущен на Android 17. Приложение получило 200 и Healthy из SmartHire.Api 1.0.0 |
 | Локаль и тема | На установленном APK проверены смена языка через настройки, обе темы и возврат на экран доступности. Сняты [скриншоты](screen-map.md) |
+| Сеть | В авиарежиме показано состояние «Нет подключения к сети». После отключения авиарежима повторная проверка показала «Сервер доступен» |
+| Размер шрифта | При 180% на API 37 доступны проверка связи, вход в настройки, пункты темы и языка и системный Back |
+| GitHub Actions | Сборка debug, JVM-тесты, lint и публикация APK прошли в [прогоне для 7073ced](https://github.com/PM7Task/MobileApp/actions/runs/47093933651) |
 | Debug APK | `app/build/outputs/apk/debug/app-debug.apk` · 0.1.0 (1) · SHA-256 `38148113088CBB6D37895B0E5777E8B00ECB4CE150767649469FDC296943A61A` |
 | Release APK/AAB | Собраны `app/build/outputs/apk/release/app-release-unsigned.apk` и `app/build/outputs/bundle/release/app-release.aab` без ключа выпуска |
 | Сценарии E2E01–E2E06 | BLOCKED · в работающем API отсутствуют маршруты сценариев из общего контракта |
