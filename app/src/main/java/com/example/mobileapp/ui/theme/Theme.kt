@@ -55,9 +55,9 @@ private val SmartHireShapes = Shapes(
 )
 
 @Composable
-fun MobileAppTheme(content: @Composable () -> Unit) {
+fun MobileAppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
+        colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = Typography,
         shapes = SmartHireShapes,
         content = content,

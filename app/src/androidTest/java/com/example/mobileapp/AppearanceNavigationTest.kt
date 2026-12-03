@@ -1,0 +1,35 @@
+package com.example.mobileapp
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.example.mobileapp.data.AppearancePreferences
+import com.example.mobileapp.data.ThemeMode
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+
+class AppearanceNavigationTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun opensSettingsPersistsThemeAndReturnsToStatus() {
+        val preferences = AppearancePreferences(compose.activity.applicationContext)
+        try {
+            compose.onNodeWithText(compose.activity.getString(R.string.appearance_open)).performClick()
+            compose.onNodeWithText(compose.activity.getString(R.string.appearance_title)).assertIsDisplayed()
+            val dark = compose.activity.getString(R.string.appearance_dark)
+            compose.onNodeWithText(dark).performClick()
+            compose.onNodeWithText(dark).assertIsSelected()
+            compose.activityRule.scenario.recreate()
+            compose.onNodeWithText(dark).assertIsSelected()
+            compose.onNodeWithText(compose.activity.getString(R.string.appearance_back)).performClick()
+            compose.onNodeWithText(compose.activity.getString(R.string.connection_title)).assertIsDisplayed()
+        } finally {
+            runBlocking { preferences.setTheme(ThemeMode.System) }
+        }
+    }
+}

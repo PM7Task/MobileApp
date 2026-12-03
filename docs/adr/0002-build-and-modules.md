@@ -1,0 +1,7 @@
+# ADR 0002. Совместимость сборки и структура модулей
+
+Принято для версии 0.1.0. Android-клиент сохраняет существующий application ID `com.example.mobileapp`. Минимальный SDK поднят с 24 до 26 согласно Android-ТЗ. Сохранены compile/target SDK 37, SDK Build Tools 36.0.0, AGP 9.5.3, Gradle 9.6.0 и проектный Java 25 toolchain. Kotlin Compose Plugin 2.2.10 и Compose BOM 2026.02.01 закреплены в version catalog. Совместимость этих версий проверена локальной сборкой, lint, JVM- и Android-тестами. Официальное требование AGP к JDK ниже, JDK 25 выбран в соответствии с действующей конфигурацией Gradle Daemon.
+
+На S0 применяется один Gradle-модуль с явными границами пакетов `feature`, `domain`, `data`, `core`. Это позволяет проверить интеграцию системного маршрута и механизм настроек в составе приложения. Выделение независимых модулей привязывается к появлению функциональных вертикальных срезов. Для локальных экранов выбрана стабильная линия Navigation Compose 2.9. Ролевые графы появятся после согласования модели сессий в OpenAPI.
+
+[Совместимость AGP 9.5](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Compose BOM](https://developer.android.com/develop/ui/compose/bom) · [AndroidX Navigation](https://developer.android.com/jetpack/androidx/releases/navigation) · [DataStore](https://developer.android.com/jetpack/androidx/releases/datastore)

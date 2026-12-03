@@ -25,4 +25,16 @@
     <string name="status_local_permission">Жергілікті желіге кіру рұқсаты қажет</string>
     <string name="detail_local_permission">Әзірлеу серверіне қосылу үшін жергілікті желіге кіруге рұқсат беріңіз. Рұқсатты қолданба баптауларынан да беруге болады.</string>
     <string name="allow_local_network">Желіге кіруге рұқсат беру</string>
+    <string name="appearance_open">Баптаулар</string>
+    <string name="appearance_title">Тіл және тақырып</string>
+    <string name="appearance_back">Артқа</string>
+    <string name="appearance_theme">Тақырып</string>
+    <string name="appearance_language">Тіл</string>
+    <string name="appearance_system">Жүйедегідей</string>
+    <string name="appearance_light">Ашық</string>
+    <string name="appearance_dark">Қараңғы</string>
+    <string name="appearance_save_error">Тақырыпты сақтау мүмкін болмады. Қайталап көріңіз.</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_kazakh">Қазақша</string>
+    <string name="language_english">English</string>
 </resources>

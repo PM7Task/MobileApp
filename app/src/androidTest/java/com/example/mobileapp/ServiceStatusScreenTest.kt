@@ -25,7 +25,7 @@ class ServiceStatusScreenTest {
         var retries = 0
         compose.setContent {
             MobileAppTheme {
-                ServiceStatusScreen(StatusUiState.Result(ServiceStatus.Offline)) { retries++ }
+                ServiceStatusScreen(StatusUiState.Result(ServiceStatus.Offline), onRefresh = { retries++ })
             }
         }
         compose.onNodeWithText(context.getString(R.string.status_offline)).assertIsDisplayed()
@@ -48,7 +48,10 @@ class ServiceStatusScreenTest {
         var requests = 0
         compose.setContent {
             MobileAppTheme {
-                ServiceStatusScreen(StatusUiState.Result(ServiceStatus.LocalPermissionRequired)) { requests++ }
+                ServiceStatusScreen(
+                    StatusUiState.Result(ServiceStatus.LocalPermissionRequired),
+                    onRefresh = { requests++ },
+                )
             }
         }
         compose.onNodeWithText(context.getString(R.string.status_local_permission)).assertIsDisplayed()

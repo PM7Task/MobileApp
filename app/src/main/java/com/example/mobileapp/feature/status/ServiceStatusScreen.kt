@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,13 +41,13 @@ import com.example.mobileapp.domain.ServiceStatus
 import com.example.mobileapp.ui.theme.MobileAppTheme
 
 @Composable
-internal fun ServiceStatusRoute(model: ServiceStatusViewModel, onRefresh: () -> Unit) {
+internal fun ServiceStatusRoute(model: ServiceStatusViewModel, onRefresh: () -> Unit, onSettings: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
-    ServiceStatusScreen(state, onRefresh)
+    ServiceStatusScreen(state, onRefresh, onSettings)
 }
 
 @Composable
-internal fun ServiceStatusScreen(state: StatusUiState, onRefresh: () -> Unit) {
+internal fun ServiceStatusScreen(state: StatusUiState, onRefresh: () -> Unit, onSettings: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     Scaffold(containerColor = colors.background) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
@@ -59,6 +60,7 @@ internal fun ServiceStatusScreen(state: StatusUiState, onRefresh: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -80,7 +82,13 @@ internal fun ServiceStatusScreen(state: StatusUiState, onRefresh: () -> Unit) {
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (onSettings != null) {
+                        TextButton(onClick = onSettings, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.appearance_open))
+                        }
+                    }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(width = 32.dp, height = 4.dp)
