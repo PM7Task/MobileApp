@@ -18,6 +18,7 @@ internal data class AuthContext(
     val membershipId: UUID?,
     val role: UserRole,
     val permissions: Set<String>,
+    val departmentId: UUID? = null,
 )
 
 internal data class Account(val user: AuthUser, val context: AuthContext)

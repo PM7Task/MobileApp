@@ -312,6 +312,24 @@ class AuthSessionTest {
         assertEquals("Bearer access-admin", request.getHeader("Authorization"))
     }
 
+    @Test
+    fun serverDepartmentBecomesPartOfTheProtectedContext() = runTest {
+        val session = login()
+        val firstDepartment = UUID(0, 20)
+        val secondDepartment = UUID(0, 21)
+        server.enqueue(tokens("staff", membership = USER_ID, role = "hr", department = firstDepartment))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val active = session.state.value as SessionState.Active
+        assertEquals(firstDepartment, active.account.context.departmentId)
+        server.enqueue(MockResponse().setBody(
+            """{"user":{"id":"$USER_ID","displayName":"Synthetic"},
+            "context":{"organizationId":"$USER_ID","membershipId":"$USER_ID","departmentId":"$secondDepartment","role":"hr","permissions":[]},
+            "allowedActions":["organization.read"]}""",
+        ))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.profile())
+    }
+
     private suspend fun login(): SessionManager = manager().also { session ->
         session.restore()
         server.enqueue(tokens("initial"))
@@ -327,14 +345,16 @@ class AuthSessionTest {
         membership: UUID? = null,
         role: String = "candidate",
         quotedExpiry: Boolean = false,
+        department: UUID? = null,
     ): MockResponse {
         val member = membership?.let { "\"$it\"" } ?: "null"
+        val scopedDepartment = department?.let { "\"$it\"" } ?: "null"
         val expiry = if (quotedExpiry) "\"100\"" else "100"
         return MockResponse().setResponseCode(status).addHeader("Content-Type", "application/json")
             .setBody(
                 """{"accessToken":"access-$value","refreshToken":"refresh-$value","expiresIn":$expiry,
                 "user":{"id":"$USER_ID","displayName":"Synthetic"},
-                "context":{"organizationId":$member,"membershipId":$member,"role":"$role","permissions":[]}}""",
+                "context":{"organizationId":$member,"membershipId":$member,"departmentId":$scopedDepartment,"role":"$role","permissions":[]}}""",
             )
     }
 

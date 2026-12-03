@@ -87,7 +87,13 @@ internal fun SmartHireApp(
             }
             is SessionState.Active -> {
                 val account = state.account
-                key(account.user.id, account.context.organizationId, account.context.membershipId, account.context.role) {
+                key(
+                    account.user.id,
+                    account.context.organizationId,
+                    account.context.membershipId,
+                    account.context.departmentId,
+                    account.context.role,
+                ) {
                     WorkspaceNavigation(account, ui, auth, appearance, theme, onLocalPermission)
                 }
             }

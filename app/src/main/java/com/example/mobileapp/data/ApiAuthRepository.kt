@@ -178,10 +178,14 @@ private fun toAccount(user: AuthUserResponse, context: AuthContextResponse): Acc
     val role = parseRole(context.role)
     val membership = context.membershipId?.let(::parseUuid)
     val organization = context.organizationId?.let(::parseUuid)
-    require(if (role == UserRole.Candidate) membership == null && organization == null else membership != null && organization != null)
+    val department = context.departmentId?.let(::parseUuid)
+    require(
+        if (role == UserRole.Candidate) membership == null && organization == null && department == null
+        else membership != null && organization != null,
+    )
     return Account(
         AuthUser(parseUuid(user.id), user.displayName),
-        AuthContext(organization, membership, role, context.permissions.toSet()),
+        AuthContext(organization, membership, role, context.permissions.toSet(), department),
     )
 }
 

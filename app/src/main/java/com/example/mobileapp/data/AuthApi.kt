@@ -51,6 +51,7 @@ internal class AuthContextResponse(
     val membershipId: String?,
     val role: String,
     val permissions: List<String>,
+    val departmentId: String? = null,
 )
 
 @Serializable
