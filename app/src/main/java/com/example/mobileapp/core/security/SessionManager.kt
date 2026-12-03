@@ -89,6 +89,18 @@ internal class SessionManager(
         begin { repository.register(email, password, displayName) }
     }
 
+    suspend fun acceptInvitation(token: String, password: String, displayName: String) = serialized {
+        begin { repository.acceptInvitation(token, password, displayName) }
+    }
+
+    suspend fun requestPasswordReset(email: String) = whileSignedOut { repository.requestPasswordReset(email) }
+
+    suspend fun resetPassword(token: String, password: String) = whileSignedOut { repository.resetPassword(token, password) }
+
+    private suspend fun whileSignedOut(call: suspend () -> AuthResult<Unit>) = serialized {
+        if (state.value is SessionState.SignedOut) call() else AuthResult.Failure(AuthIssue.Forbidden)
+    }
+
     suspend fun refreshIfDue() = serialized {
         val active = current ?: return@serialized AuthResult.Failure(AuthIssue.Unauthorized)
         if (elapsedMillis() < active.refreshAt) return@serialized AuthResult.Success(Unit)

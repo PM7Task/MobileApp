@@ -44,7 +44,7 @@ internal enum class AuthIssue {
     RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage,
 }
 
-internal enum class AuthField { Email, Password, DisplayName, MembershipId }
+internal enum class AuthField { Email, Password, DisplayName, MembershipId, Token }
 
 internal sealed interface AuthResult<out T> {
     data class Success<T>(val value: T) : AuthResult<T>
@@ -58,6 +58,9 @@ internal sealed interface AuthResult<out T> {
 internal interface AuthRepository {
     suspend fun login(email: String, password: String, membershipId: UUID?): AuthResult<IssuedSession>
     suspend fun register(email: String, password: String, displayName: String): AuthResult<IssuedSession>
+    suspend fun acceptInvitation(token: String, password: String, displayName: String): AuthResult<IssuedSession>
+    suspend fun requestPasswordReset(email: String): AuthResult<Unit>
+    suspend fun resetPassword(token: String, password: String): AuthResult<Unit>
     suspend fun refresh(refreshToken: String): AuthResult<IssuedSession>
     suspend fun switchContext(accessToken: String, membershipId: UUID?): AuthResult<IssuedSession>
     suspend fun logout(accessToken: String, all: Boolean): AuthResult<Unit>

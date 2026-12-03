@@ -19,7 +19,7 @@ class AuthValidationTest {
             ),
             validateAuth("bad@@example.test", " short ", " ", null),
         )
-        assertEquals(emptyMap<AuthField, FieldError>(), validateAuth(" candidate@example.test ", "x".repeat(128), "Candidate", null))
+        assertEquals(emptyMap<AuthField, FieldError>(), validateAuth(" candidate@example.test ", "Aa9!" + "x".repeat(124), "Candidate", null))
     }
 
     @Test

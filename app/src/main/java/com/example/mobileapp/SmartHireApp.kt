@@ -26,7 +26,8 @@ import com.example.mobileapp.feature.auth.AuthTextAction
 import com.example.mobileapp.feature.auth.AuthUiState
 import com.example.mobileapp.feature.auth.AuthViewModel
 import com.example.mobileapp.feature.auth.ContextScreen
-import com.example.mobileapp.feature.auth.PendingAuthScreen
+import com.example.mobileapp.feature.auth.AccountFlow
+import com.example.mobileapp.feature.auth.AccountRecoveryScreen
 import com.example.mobileapp.feature.auth.SessionsScreen
 import com.example.mobileapp.feature.auth.WorkspaceScreen
 import com.example.mobileapp.feature.settings.AppearanceScreen
@@ -40,6 +41,7 @@ private const val REGISTER = "register"
 private const val STATUS = "status"
 private const val APPEARANCE = "appearance"
 private const val INVITE = "invitation"
+private const val RESET_CODE = "reset-code"
 private const val RESET = "password-reset"
 private const val CONTEXT = "context"
 private const val SESSIONS = "sessions"
@@ -142,13 +144,37 @@ private fun PublicNavigation(
         composable(STATUS) {
             ServiceStatusRoute(service, onRefresh) { navigation.open(APPEARANCE) }
         }
-        composable(INVITE) {
-            PendingAuthScreen(R.string.auth_invite, R.string.auth_invite_pending) { navigation.popBackStack() }
-        }
-        composable(RESET) {
-            PendingAuthScreen(R.string.auth_reset, R.string.auth_reset_pending) { navigation.popBackStack() }
-        }
+        recovery(INVITE, AccountFlow.Invitation, navigation, auth, ui, onLocalPermission)
+        recovery(RESET, AccountFlow.RequestReset, navigation, auth, ui, onLocalPermission)
+        recovery(RESET_CODE, AccountFlow.Reset, navigation, auth, ui, onLocalPermission)
         appearance(navigation, appearance, theme)
+    }
+}
+
+private fun NavGraphBuilder.recovery(
+    route: String,
+    flow: AccountFlow,
+    navigation: NavController,
+    auth: AuthViewModel,
+    ui: AuthUiState,
+    onLocalPermission: () -> Unit,
+) {
+    composable(route) {
+        val close = {
+            auth.resetForm()
+            navigation.popBackStack(LOGIN, inclusive = false)
+            Unit
+        }
+        BackHandler { if (!ui.busy) close() }
+        AccountRecoveryScreen(
+            flow, ui, auth::edit, { auth.submitRecovery(flow) },
+            onEnterCode = {
+                auth.resetForm()
+                navigation.open(RESET_CODE)
+            },
+            onBack = close,
+            onLocalPermission = onLocalPermission,
+        )
     }
 }
 

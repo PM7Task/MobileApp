@@ -98,15 +98,15 @@ class AuthNavigationTest {
     }
 
     @Test
-    fun pendingFlowsHaveNoSubmissionAndCanReturnToLogin() {
+    fun recoveryProvidesRequestAndTokenForms() {
         mount(FixtureAuth())
         click(R.string.auth_invite)
-        text(R.string.auth_invite_pending).assertIsDisplayed()
-        text(R.string.auth_email).assertDoesNotExist()
+        text(R.string.auth_token).assertIsDisplayed()
         click(R.string.auth_back_login)
         click(R.string.auth_reset)
-        text(R.string.auth_reset_pending).assertIsDisplayed()
-        text(R.string.auth_email).assertDoesNotExist()
+        text(R.string.auth_email).assertIsDisplayed()
+        click(R.string.auth_enter_reset_token)
+        text(R.string.auth_token).assertIsDisplayed()
     }
 
     private fun mount(
@@ -152,6 +152,12 @@ class AuthNavigationTest {
             registrations++
             return issued(UserRole.Candidate)
         }
+
+        override suspend fun acceptInvitation(token: String, password: String, displayName: String) = issued(UserRole.Hr)
+
+        override suspend fun requestPasswordReset(email: String) = AuthResult.Success(Unit)
+
+        override suspend fun resetPassword(token: String, password: String) = AuthResult.Success(Unit)
 
         override suspend fun refresh(refreshToken: String) = refreshFailure ?: issued(contextRole)
 

@@ -97,7 +97,7 @@ internal fun AuthForm(
 }
 
 @Composable
-private fun AuthInput(
+internal fun AuthInput(
     field: AuthField,
     state: AuthUiState,
     @StringRes label: Int,
@@ -145,6 +145,8 @@ internal fun AuthTextField(
                     FieldError.PasswordLength -> if (passwordHint) R.string.auth_password_hint else R.string.auth_error_password_max
                     FieldError.DisplayName -> R.string.auth_error_name
                     FieldError.MembershipId -> R.string.auth_error_membership
+                    FieldError.PasswordComplexity -> R.string.auth_password_hint
+                    FieldError.Token -> R.string.auth_invalid_token
                     FieldError.Server -> R.string.auth_error_field
                     null -> R.string.auth_password_hint
                 }))
@@ -225,12 +227,4 @@ internal fun AuthButton(@StringRes label: Int, enabled: Boolean = true, onClick:
 @Composable
 internal fun AuthTextAction(@StringRes label: Int, enabled: Boolean = true, onClick: () -> Unit) {
     TextButton(onClick, Modifier.heightIn(min = 48.dp), enabled = enabled) { Text(stringResource(label)) }
-}
-
-@Composable
-internal fun PendingAuthScreen(@StringRes title: Int, @StringRes message: Int, onBack: () -> Unit) {
-    AuthPage(title) {
-        Text(stringResource(message))
-        AuthTextAction(R.string.auth_back_login, onClick = onBack)
-    }
 }

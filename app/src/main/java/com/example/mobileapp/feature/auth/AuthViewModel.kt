@@ -24,6 +24,7 @@ internal data class AuthUiState(
     val errors: Map<AuthField, FieldError> = emptyMap(),
     val failure: AuthResult.Failure? = null,
     val busy: Boolean = false,
+    val completed: Boolean = false,
     val contextRequired: Boolean = false,
     val logoutUnconfirmed: Boolean = false,
     val sessions: SessionPage? = null,
@@ -65,7 +66,7 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
     }
 
     fun resetForm() {
-        mutableUi.update { it.copy(values = emptyMap(), errors = emptyMap(), failure = null, contextRequired = false) }
+        mutableUi.update { it.copy(values = emptyMap(), errors = emptyMap(), failure = null, contextRequired = false, completed = false) }
     }
 
     fun submit(register: Boolean) {
@@ -83,6 +84,29 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
             val result = if (name != null) manager.register(email.trim(), password, name.trim())
             else manager.login(email.trim(), password, membership?.let(::membershipUuid))
             if (result is AuthResult.Success) resetForm()
+            result
+        }
+    }
+
+    fun submitRecovery(flow: AccountFlow) {
+        val form = ui.value
+        val errors = validateRecovery(flow, form)
+        if (errors.isNotEmpty()) {
+            mutableUi.update { it.copy(errors = errors, failure = null) }
+            return
+        }
+        action {
+            val token = form.value(AuthField.Token).trim()
+            val password = form.value(AuthField.Password)
+            val result = when (flow) {
+                AccountFlow.Invitation -> manager.acceptInvitation(token, password, form.value(AuthField.DisplayName).trim())
+                AccountFlow.RequestReset -> manager.requestPasswordReset(form.value(AuthField.Email).trim())
+                AccountFlow.Reset -> manager.resetPassword(token, password)
+            }
+            if (result is AuthResult.Success) {
+                resetForm()
+                mutableUi.update { it.copy(completed = flow != AccountFlow.Invitation) }
+            }
             result
         }
     }

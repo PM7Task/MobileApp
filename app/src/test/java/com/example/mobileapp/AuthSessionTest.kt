@@ -210,6 +210,36 @@ class AuthSessionTest {
         assertEquals(2, server.requestCount)
     }
 
+    @Test
+    fun passwordResetUsesPublishedPayloadAndDoesNotStartASession() = runTest {
+        val session = manager()
+        session.restore()
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.requestPasswordReset("person@example.test"))
+        val request = server.takeRequest()
+        assertEquals("/api/v1/auth/forgot-password", request.path)
+        assertEquals("""{"email":"person@example.test"}""", request.body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.resetPassword("code", "Synthetic-new9!"))
+        val reset = server.takeRequest()
+        assertEquals("/api/v1/auth/reset-password", reset.path)
+        assertEquals(setOf("token", "newPassword"), json.parseToJsonElement(reset.body.readUtf8()).jsonObject.keys)
+        assertEquals(SessionState.SignedOut(), session.state.value)
+    }
+
+    @Test
+    fun acceptingInvitationInstallsOnlyTheServerIssuedSession() = runTest {
+        val session = manager()
+        session.restore()
+        server.enqueue(tokens("invited", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.acceptInvitation("code", "Synthetic9!", "Synthetic"))
+        val request = server.takeRequest()
+        assertEquals("/api/v1/auth/accept-invitation", request.path)
+        assertEquals(setOf("token", "password", "displayName"), json.parseToJsonElement(request.body.readUtf8()).jsonObject.keys)
+        assertEquals("refresh-invited", storage.token)
+        assertEquals(UserRole.Hr, (session.state.value as SessionState.Active).account.context.role)
+    }
+
     private suspend fun login(): SessionManager = manager().also { session ->
         session.restore()
         server.enqueue(tokens("initial"))

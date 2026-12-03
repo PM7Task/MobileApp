@@ -45,15 +45,13 @@
     <string name="auth_email">Электрондық пошта</string>
     <string name="auth_password">Құпиясөз</string>
     <string name="auth_new_password">Жаңа құпиясөз</string>
-    <string name="auth_password_hint">12–128 таңба.</string>
+    <string name="auth_password_hint">12–128 таңба, бас және кіші латын әріптері, цифр және арнайы таңба.</string>
     <string name="auth_name">Аты</string>
     <string name="auth_membership">Мүшелік идентификаторы</string>
     <string name="auth_use_membership">Мүшелік идентификаторымен кіру</string>
     <string name="auth_membership_help">Ұйым әкімшісі берген мүшелік UUID мәнін енгізіңіз.</string>
     <string name="auth_reset">Құпиясөзді қалпына келтіру</string>
-    <string name="auth_reset_pending">Құпиясөзді қолданбада қалпына келтіру әзірге қолжетімсіз. Жұмыс есептік жазбасына кіру үшін ұйым әкімшісіне хабарласыңыз.</string>
     <string name="auth_invite">Ұйымға шақыру</string>
-    <string name="auth_invite_pending">Шақыруларды қолданбада қабылдау әзірге қолжетімсіз. Қол жеткізу үшін ұйым әкімшісіне хабарласыңыз.</string>
     <string name="auth_error_email">Дұрыс электрондық пошта мекенжайын енгізіңіз.</string>
     <string name="auth_error_empty_password">Құпиясөзді енгізіңіз.</string>
     <string name="auth_error_password_max">128 таңбадан асырмаңыз.</string>
@@ -108,4 +106,13 @@
     <string name="workspace_interviewer">Сұхбат алушы кабинеті</string>
     <string name="workspace_admin">Әкімші кабинеті</string>
     <string name="auth_create_account">Есептік жазба жасау</string>
+    <string name="auth_accept_invite">Шақыруды қабылдау</string>
+    <string name="auth_request_reset">Код сұрау</string>
+    <string name="auth_reset_password">Жаңа құпиясөзді сақтау</string>
+    <string name="auth_enter_reset_token">Қалпына келтіру кодын енгізу</string>
+    <string name="auth_token">Хабарламадағы код</string>
+    <string name="auth_invalid_token">Кодты толық енгізіңіз.</string>
+    <string name="auth_invite_password_help">Есептік жазбаңыз болса, оның құпиясөзін енгізіңіз. Жаңа жазба үшін кемінде 12 таңбалы күрделі құпиясөз қолданыңыз.</string>
+    <string name="auth_reset_sent">Мекенжай тіркелсе, сервер қалпына келтіру кодын жібереді.</string>
+    <string name="auth_reset_done">Құпиясөз жаңартылды. Жаңа құпиясөзбен кіріңіз.</string>
 </resources>

@@ -35,6 +35,17 @@ internal class ApiAuthRepository(
     override suspend fun register(email: String, password: String, displayName: String) =
         request(201, { response: AuthResponse? -> response.toSession() }) { register(RegisterRequest(email, password, displayName)) }
 
+    override suspend fun acceptInvitation(token: String, password: String, displayName: String) =
+        request(200, { response: AuthResponse? -> response.toSession() }) {
+            acceptInvitation(AcceptInvitationRequest(token, password, displayName))
+        }
+
+    override suspend fun requestPasswordReset(email: String) =
+        request(204, { _: Unit? -> Unit }) { requestPasswordReset(ForgotPasswordRequest(email)) }
+
+    override suspend fun resetPassword(token: String, password: String) =
+        request(204, { _: Unit? -> Unit }) { resetPassword(ResetPasswordRequest(token, password)) }
+
     override suspend fun refresh(refreshToken: String) =
         request(200, { response: AuthResponse? -> response.toSession() }) { refresh(RefreshRequest(refreshToken)) }
 
@@ -94,7 +105,8 @@ private fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failure
         else -> AuthIssue.Unexpected
     }
     val fields = problem?.errors.orEmpty().keys.mapNotNull { key ->
-        AuthField.entries.firstOrNull { it.name.equals(key.substringAfterLast('.'), ignoreCase = true) }
+        AuthField.entries.firstOrNull { it.name.equals(key.substringAfterLast('.'), ignoreCase = true) ||
+            (it == AuthField.Password && key.substringAfterLast('.').equals("newPassword", ignoreCase = true)) }
     }.toSet()
     val retryAfter = headers()["Retry-After"]?.let { value ->
         value.toLongOrNull() ?: try {

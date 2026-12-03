@@ -45,15 +45,13 @@
     <string name="auth_email">Электронная почта</string>
     <string name="auth_password">Пароль</string>
     <string name="auth_new_password">Новый пароль</string>
-    <string name="auth_password_hint">От 12 до 128 символов.</string>
+    <string name="auth_password_hint">12–128 символов, латинские буквы обоих регистров, цифра и спецсимвол.</string>
     <string name="auth_name">Имя</string>
     <string name="auth_membership">ID членства</string>
     <string name="auth_use_membership">Войти с ID членства</string>
     <string name="auth_membership_help">Введите UUID членства, выданный администратором организации.</string>
     <string name="auth_reset">Восстановление пароля</string>
-    <string name="auth_reset_pending">Восстановление пароля пока недоступно в приложении. Для доступа к рабочему аккаунту обратитесь к администратору организации.</string>
     <string name="auth_invite">Приглашение в организацию</string>
-    <string name="auth_invite_pending">Приглашения пока нельзя принять в приложении. За доступом обратитесь к администратору организации.</string>
     <string name="auth_error_email">Введите корректный адрес электронной почты.</string>
     <string name="auth_error_empty_password">Введите пароль.</string>
     <string name="auth_error_password_max">Введите не более 128 символов.</string>
@@ -110,4 +108,13 @@
     <string name="workspace_interviewer">Кабинет интервьюера</string>
     <string name="workspace_admin">Кабинет администратора</string>
     <string name="auth_create_account">Создать аккаунт</string>
+    <string name="auth_accept_invite">Принять приглашение</string>
+    <string name="auth_request_reset">Запросить код</string>
+    <string name="auth_reset_password">Сохранить новый пароль</string>
+    <string name="auth_enter_reset_token">Ввести код восстановления</string>
+    <string name="auth_token">Код из сообщения</string>
+    <string name="auth_invalid_token">Введите код целиком.</string>
+    <string name="auth_invite_password_help">Если аккаунт уже есть, введите его пароль. Для нового аккаунта используйте сложный пароль от 12 символов.</string>
+    <string name="auth_reset_sent">Если адрес зарегистрирован, сервер отправит код восстановления.</string>
+    <string name="auth_reset_done">Пароль обновлён. Войдите с новым паролем.</string>
 </resources>

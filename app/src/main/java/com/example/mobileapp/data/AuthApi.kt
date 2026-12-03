@@ -18,6 +18,15 @@ internal class LoginRequest(val email: String, val password: String, val members
 internal class RegisterRequest(val email: String, val password: String, val displayName: String)
 
 @Serializable
+internal class AcceptInvitationRequest(val token: String, val password: String, val displayName: String)
+
+@Serializable
+internal class ForgotPasswordRequest(val email: String)
+
+@Serializable
+internal class ResetPasswordRequest(val token: String, val newPassword: String)
+
+@Serializable
 internal class RefreshRequest(val refreshToken: String)
 
 @Serializable
@@ -69,6 +78,15 @@ internal interface AuthApi {
 
     @POST("api/v1/auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<AuthResponse>
+
+    @POST("api/v1/auth/accept-invitation")
+    suspend fun acceptInvitation(@Body request: AcceptInvitationRequest): Response<AuthResponse>
+
+    @POST("api/v1/auth/forgot-password")
+    suspend fun requestPasswordReset(@Body request: ForgotPasswordRequest): Response<Unit>
+
+    @POST("api/v1/auth/reset-password")
+    suspend fun resetPassword(@Body request: ResetPasswordRequest): Response<Unit>
 
     @POST("api/v1/auth/refresh")
     suspend fun refresh(@Body request: RefreshRequest): Response<AuthResponse>
