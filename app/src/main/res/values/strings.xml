@@ -22,4 +22,7 @@
     <string name="status_unexpected">Unexpected response</string>
     <string name="detail_unexpected">Check that the configured address points to the Smart Hire API.</string>
     <string name="check_connection">Check connection</string>
+    <string name="status_local_permission">Local network permission required</string>
+    <string name="detail_local_permission">Allow local network access to connect to the development server. You can also allow it in app settings.</string>
+    <string name="allow_local_network">Allow local network access</string>
 </resources>

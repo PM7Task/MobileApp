@@ -1,7 +1,8 @@
 package com.example.mobileapp.domain
 
 enum class ServiceStatus {
-    Available, NotConfigured, Offline, ConnectionError, Timeout, RateLimited, ServiceError, UnexpectedResponse,
+    Available, NotConfigured, LocalPermissionRequired, Offline, ConnectionError, Timeout, RateLimited,
+    ServiceError, UnexpectedResponse,
 }
 
 interface ServiceStatusRepository {

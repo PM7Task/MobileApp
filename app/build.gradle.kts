@@ -20,6 +20,18 @@ fun apiUrl(raw: String, allowLocalHttp: Boolean): String {
 val debugApiUrl = providers.gradleProperty("smartHireDebugApiUrl")
     .orElse("http://10.0.2.2:5085")
 val releaseApiUrl = providers.gradleProperty("smartHireReleaseApiUrl")
+val releaseKeystorePath = providers.environmentVariable("SMARTHIRE_KEYSTORE_PATH").orNull
+val releaseKeystorePassword = providers.environmentVariable("SMARTHIRE_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("SMARTHIRE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("SMARTHIRE_KEY_PASSWORD").orNull
+val signingInputs = listOf(releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
+val signRelease = signingInputs.any { it != null }
+require(!signRelease || signingInputs.all { !it.isNullOrBlank() }) {
+    "Set all four Smart Hire signing environment variables together."
+}
+require(!signRelease || releaseApiUrl.isPresent) {
+    "Set smartHireReleaseApiUrl before signing a Smart Hire release."
+}
 
 android {
     namespace = "com.example.mobileapp"
@@ -37,6 +49,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (signRelease) {
+            create("smartHireRelease") {
+                storeFile = rootProject.file(checkNotNull(releaseKeystorePath))
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField("String", "API_BASE_URL", "\"${apiUrl(debugApiUrl.get(), allowLocalHttp = true)}\"")
@@ -44,6 +67,7 @@ android {
         release {
             val url = releaseApiUrl.orNull?.let { apiUrl(it, allowLocalHttp = false) }.orEmpty()
             buildConfigField("String", "API_BASE_URL", "\"$url\"")
+            if (signRelease) signingConfig = signingConfigs.getByName("smartHireRelease")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -75,6 +99,7 @@ dependencies {
     implementation(libs.okhttp)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

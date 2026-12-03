@@ -42,4 +42,17 @@ class ServiceStatusScreenTest {
         }
         compose.onNodeWithText(context.getString(R.string.check_connection)).assertIsNotEnabled()
     }
+
+    @Test
+    fun displaysARequestActionWhenLocalPermissionIsMissing() {
+        var requests = 0
+        compose.setContent {
+            MobileAppTheme {
+                ServiceStatusScreen(StatusUiState.Result(ServiceStatus.LocalPermissionRequired)) { requests++ }
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.status_local_permission)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.allow_local_network)).performClick()
+        compose.runOnIdle { assertEquals(1, requests) }
+    }
 }

@@ -40,9 +40,9 @@ import com.example.mobileapp.domain.ServiceStatus
 import com.example.mobileapp.ui.theme.MobileAppTheme
 
 @Composable
-internal fun ServiceStatusRoute(model: ServiceStatusViewModel) {
+internal fun ServiceStatusRoute(model: ServiceStatusViewModel, onRefresh: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
-    ServiceStatusScreen(state, onRefresh = model::refresh)
+    ServiceStatusScreen(state, onRefresh)
 }
 
 @Composable
@@ -111,6 +111,7 @@ private fun ConnectionCard(state: StatusUiState, onRefresh: () -> Unit) {
         null -> R.string.status_checking to R.string.detail_checking
         ServiceStatus.Available -> R.string.status_available to R.string.detail_available
         ServiceStatus.NotConfigured -> R.string.status_not_configured to R.string.detail_not_configured
+        ServiceStatus.LocalPermissionRequired -> R.string.status_local_permission to R.string.detail_local_permission
         ServiceStatus.Offline -> R.string.status_offline to R.string.detail_offline
         ServiceStatus.ConnectionError -> R.string.status_connection_error to R.string.detail_connection_error
         ServiceStatus.Timeout -> R.string.status_timeout to R.string.detail_timeout
@@ -120,7 +121,7 @@ private fun ConnectionCard(state: StatusUiState, onRefresh: () -> Unit) {
     }
     val (indicator, indicatorBackground) = when (status) {
         null, ServiceStatus.Available -> colors.onPrimaryContainer to colors.primaryContainer
-        ServiceStatus.NotConfigured, ServiceStatus.Offline, ServiceStatus.RateLimited ->
+        ServiceStatus.NotConfigured, ServiceStatus.LocalPermissionRequired, ServiceStatus.Offline, ServiceStatus.RateLimited ->
             colors.onTertiaryContainer to colors.tertiaryContainer
         else -> colors.onErrorContainer to colors.errorContainer
     }
@@ -168,7 +169,12 @@ private fun ConnectionCard(state: StatusUiState, onRefresh: () -> Unit) {
                     enabled = status != null,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(R.string.check_connection))
+                    val action = if (status == ServiceStatus.LocalPermissionRequired) {
+                        R.string.allow_local_network
+                    } else {
+                        R.string.check_connection
+                    }
+                    Text(stringResource(action))
                 }
             }
         }

@@ -16,6 +16,7 @@ internal sealed interface StatusUiState {
 
 internal class ServiceStatusViewModel(
     private val repository: ServiceStatusRepository,
+    private val canReachLocalServer: () -> Boolean,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<StatusUiState>(StatusUiState.Checking)
     val state = mutableState.asStateFlow()
@@ -29,7 +30,8 @@ internal class ServiceStatusViewModel(
         if (check?.isActive == true) return
         check = viewModelScope.launch {
             mutableState.value = StatusUiState.Checking
-            mutableState.value = StatusUiState.Result(repository.check())
+            val status = if (canReachLocalServer()) repository.check() else ServiceStatus.LocalPermissionRequired
+            mutableState.value = StatusUiState.Result(status)
         }
     }
 }

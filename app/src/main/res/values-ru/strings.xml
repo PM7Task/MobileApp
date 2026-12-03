@@ -22,4 +22,7 @@
     <string name="status_unexpected">Неожиданный ответ</string>
     <string name="detail_unexpected">Убедитесь, что в настройках указан адрес Smart Hire API.</string>
     <string name="check_connection">Проверить подключение</string>
+    <string name="status_local_permission">Требуется доступ к локальной сети</string>
+    <string name="detail_local_permission">Разрешите доступ к локальной сети для связи с сервером разработки. Это можно сделать и в настройках приложения.</string>
+    <string name="allow_local_network">Разрешить доступ</string>
 </resources>
