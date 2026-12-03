@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Smart Hire</string>
+    <string name="brand_monogram">SH</string>
+    <string name="connection_title">Сервермен байланыс</string>
+    <string name="connection_description">Қызметкерлерді іріктеу сервисіне осы құрылғыдан қосылу мүмкіндігін тексеріңіз.</string>
+    <string name="status_checking">Байланыс тексерілуде…</string>
+    <string name="detail_checking">Smart Hire жауабы күтілуде.</string>
+    <string name="status_available">Сервер қолжетімді</string>
+    <string name="detail_available">Smart Hire байланыс тексеруіне жауап берді.</string>
+    <string name="status_not_configured">Сервер мекенжайы көрсетілмеген</string>
+    <string name="detail_not_configured">Қолданбаны құрастыру кезінде Smart Hire серверінің мекенжайын көрсетіңіз.</string>
+    <string name="status_offline">Желіге қосылмаған</string>
+    <string name="detail_offline">Wi-Fi немесе мобильді желіге қосылып, қайта тексеріңіз.</string>
+    <string name="status_connection_error">Қосылу қатесі</string>
+    <string name="detail_connection_error">Желі мен сервер мекенжайын тексеріп, қайталап көріңіз.</string>
+    <string name="status_timeout">Күту уақыты аяқталды</string>
+    <string name="detail_timeout">Сервер уақытында жауап бермеді. Қайта тексеріңіз.</string>
+    <string name="status_rate_limited">Сұраулар тым көп</string>
+    <string name="detail_rate_limited">Біраз күтіп, қайта тексеріңіз.</string>
+    <string name="status_service_error">Сервер қолжетімсіз</string>
+    <string name="detail_service_error">Сервер қате қайтарды. Кейінірек қайталаңыз.</string>
+    <string name="status_unexpected">Күтпеген жауап</string>
+    <string name="detail_unexpected">Көрсетілген мекенжай Smart Hire API серверіне тиесілі екенін тексеріңіз.</string>
+    <string name="check_connection">Байланысты тексеру</string>
+</resources>

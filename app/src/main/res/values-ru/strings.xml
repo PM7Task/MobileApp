@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Smart Hire</string>
+    <string name="brand_monogram">SH</string>
+    <string name="connection_title">Связь с сервером</string>
+    <string name="connection_description">Проверьте, доступен ли сервис подбора сотрудников с этого устройства.</string>
+    <string name="status_checking">Проверяем подключение…</string>
+    <string name="detail_checking">Ожидаем ответ от Smart Hire.</string>
+    <string name="status_available">Сервер доступен</string>
+    <string name="detail_available">Smart Hire ответил на проверку подключения.</string>
+    <string name="status_not_configured">Адрес сервера не задан</string>
+    <string name="detail_not_configured">Укажите адрес сервера Smart Hire при сборке приложения.</string>
+    <string name="status_offline">Нет подключения к сети</string>
+    <string name="detail_offline">Подключитесь к Wi-Fi или мобильной сети и повторите проверку.</string>
+    <string name="status_connection_error">Ошибка подключения</string>
+    <string name="detail_connection_error">Проверьте сеть и адрес сервера, затем попробуйте снова.</string>
+    <string name="status_timeout">Время ожидания истекло</string>
+    <string name="detail_timeout">Сервер не успел ответить. Повторите проверку.</string>
+    <string name="status_rate_limited">Слишком много запросов</string>
+    <string name="detail_rate_limited">Подождите немного и повторите проверку.</string>
+    <string name="status_service_error">Сервер недоступен</string>
+    <string name="detail_service_error">Сервер вернул ошибку. Попробуйте позже.</string>
+    <string name="status_unexpected">Неожиданный ответ</string>
+    <string name="detail_unexpected">Убедитесь, что в настройках указан адрес Smart Hire API.</string>
+    <string name="check_connection">Проверить подключение</string>
+</resources>
