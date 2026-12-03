@@ -8,6 +8,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.security.KeyStore
 import java.security.KeyStoreException
+import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -15,16 +16,20 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal class RefreshTokenStore(context: Context) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, "smarthire.refresh"))
+internal class RefreshTokenStore(context: Context, origin: String? = null) : SessionTokenStore {
+    private val suffix = origin?.let { value ->
+        MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+    }?.let { ".$it" }.orEmpty()
+    private val keyAlias = KEY_ALIAS + suffix
+    private val file = AtomicFile(File(context.noBackupFilesDir, "smarthire.refresh$suffix"))
 
-    suspend fun save(token: String) = withContext(Dispatchers.IO) {
+    override suspend fun save(token: String) = withContext(Dispatchers.IO) {
         val plaintext = token.toByteArray(Charsets.UTF_8)
         try {
             require(plaintext.isNotEmpty() && plaintext.size <= MAX_TOKEN_BYTES)
             synchronized(fileLock) {
                 val keys = keyStore()
-                val key = keys.getKey(KEY_ALIAS, null) as? SecretKey ?: generateKey()
+                val key = keys.getKey(keyAlias, null) as? SecretKey ?: generateKey()
                 val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key) }
                 check(cipher.iv.size == IV_BYTES)
                 val encrypted = byteArrayOf(FORMAT_VERSION) + cipher.iv + cipher.doFinal(plaintext)
@@ -42,7 +47,7 @@ internal class RefreshTokenStore(context: Context) {
         }
     }
 
-    suspend fun read(): String? = withContext(Dispatchers.IO) {
+    override suspend fun read(): String? = withContext(Dispatchers.IO) {
         synchronized(fileLock) {
             val encrypted = try {
                 file.readFully()
@@ -52,7 +57,7 @@ internal class RefreshTokenStore(context: Context) {
             }
             check(encrypted.size in (HEADER_BYTES + TAG_BYTES + 1)..(HEADER_BYTES + TAG_BYTES + MAX_TOKEN_BYTES))
             check(encrypted[0] == FORMAT_VERSION)
-            val key = keyStore().getKey(KEY_ALIAS, null) as? SecretKey
+            val key = keyStore().getKey(keyAlias, null) as? SecretKey
                 ?: throw KeyStoreException("Refresh token key is missing")
             val iv = GCMParameterSpec(TAG_BYTES * 8, encrypted, 1, IV_BYTES)
             val plaintext = Cipher.getInstance(TRANSFORMATION).apply {
@@ -66,10 +71,10 @@ internal class RefreshTokenStore(context: Context) {
         }
     }
 
-    suspend fun clear() = withContext(Dispatchers.IO) {
+    override suspend fun clear() = withContext(Dispatchers.IO) {
         synchronized(fileLock) {
-            keyStore().deleteEntry(KEY_ALIAS)
             file.delete()
+            keyStore().deleteEntry(keyAlias)
         }
     }
 
@@ -79,7 +84,7 @@ internal class RefreshTokenStore(context: Context) {
         .getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         .apply {
             init(
-                KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                     .setKeySize(256)

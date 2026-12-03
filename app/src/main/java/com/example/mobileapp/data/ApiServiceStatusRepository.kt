@@ -1,15 +1,11 @@
 package com.example.mobileapp.data
 
-import android.net.ConnectivityManager
 import com.example.mobileapp.domain.ServiceStatus
 import com.example.mobileapp.domain.ServiceStatusRepository
 import java.io.IOException
 import java.io.InterruptedIOException
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import retrofit2.Retrofit
 
 internal class ApiServiceStatusRepository(
     private val api: HealthApi?,
@@ -42,19 +38,4 @@ internal class ApiServiceStatusRepository(
             if (hasNetwork()) ServiceStatus.ConnectionError else ServiceStatus.Offline
         }
     }
-}
-
-internal fun serviceStatusRepository(
-    baseUrl: String,
-    connectivityManager: ConnectivityManager,
-): ServiceStatusRepository {
-    val api = baseUrl.takeIf(String::isNotBlank)?.let { url ->
-        val client = OkHttpClient.Builder()
-            .callTimeout(8, TimeUnit.SECONDS)
-            .followRedirects(false)
-            .retryOnConnectionFailure(false)
-            .build()
-        Retrofit.Builder().baseUrl(url).client(client).build().create(HealthApi::class.java)
-    }
-    return ApiServiceStatusRepository(api) { connectivityManager.activeNetwork != null }
 }

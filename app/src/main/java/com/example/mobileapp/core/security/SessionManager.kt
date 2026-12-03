@@ -1,0 +1,182 @@
+package com.example.mobileapp.core.security
+
+import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AuthIssue
+import com.example.mobileapp.domain.AuthRepository
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.IssuedSession
+import java.util.UUID
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+internal interface SessionTokenStore {
+    suspend fun read(): String?
+    suspend fun save(token: String)
+    suspend fun clear()
+}
+
+internal sealed interface SessionState {
+    data object Restoring : SessionState
+    data class SignedOut(val reason: AuthIssue? = null) : SessionState
+    data class Locked(val failure: AuthResult.Failure) : SessionState
+    data class Active(val account: Account, val refreshAt: Long) : SessionState
+}
+
+internal class SessionManager(
+    private val repository: AuthRepository,
+    private val storage: SessionTokenStore,
+    private val elapsedMillis: () -> Long,
+) {
+    private class Current(val issued: IssuedSession, val refreshAt: Long, val expiry: Long)
+
+    private val gate = Mutex()
+    private var current: Current? = null
+    private var refreshFailure: AuthResult.Failure? = null
+    private var nextRefreshAttempt = 0L
+    private val mutableState = MutableStateFlow<SessionState>(SessionState.Restoring)
+    val state = mutableState.asStateFlow()
+
+    suspend fun restore() = serialized {
+        if (current != null || state.value is SessionState.SignedOut) return@serialized
+        mutableState.value = SessionState.Restoring
+        val token = try {
+            storage.read()
+        } catch (_: Exception) {
+            clearLocal(AuthIssue.Storage)
+            return@serialized
+        }
+        if (token == null) {
+            mutableState.value = SessionState.SignedOut()
+        } else {
+            applyRefresh(repository.refresh(token))
+        }
+    }
+
+    suspend fun login(email: String, password: String, membershipId: UUID?) = serialized {
+        begin { repository.login(email, password, membershipId) }
+    }
+
+    suspend fun register(email: String, password: String, displayName: String) = serialized {
+        begin { repository.register(email, password, displayName) }
+    }
+
+    suspend fun refreshIfDue() = serialized {
+        val active = current ?: return@serialized AuthResult.Failure(AuthIssue.Unauthorized)
+        if (elapsedMillis() < active.refreshAt) return@serialized AuthResult.Success(Unit)
+        refreshCurrent(active)
+    }
+
+    suspend fun switchContext(membershipId: UUID?) = serialized {
+        when (val result = authorized { repository.switchContext(it, membershipId) }) {
+            is AuthResult.Success -> install(result.value)
+            is AuthResult.Failure -> result
+        }
+    }
+
+    suspend fun sessions(page: Int) = serialized {
+        authorized { repository.sessions(it, page) }
+    }
+
+    suspend fun revoke(id: UUID) = serialized {
+        authorized { repository.revoke(it, id) }
+    }
+
+    suspend fun logout(all: Boolean = false): AuthResult<Unit> = serialized {
+        val response = if (current == null) null else authorized { repository.logout(it, all) }
+        clearLocal() ?: response ?: AuthResult.Success(Unit)
+    }
+
+    private suspend fun begin(call: suspend () -> AuthResult<IssuedSession>): AuthResult<Unit> =
+        if (state.value !is SessionState.SignedOut) AuthResult.Failure(AuthIssue.Forbidden)
+        else when (val result = call()) {
+            is AuthResult.Success -> install(result.value)
+            is AuthResult.Failure -> result
+        }
+
+    private suspend fun <T> authorized(call: suspend (String) -> AuthResult<T>): AuthResult<T> {
+        val active = current ?: return AuthResult.Failure(AuthIssue.Unauthorized)
+        if (elapsedMillis() >= active.refreshAt) {
+            val result = refreshCurrent(active)
+            if (result is AuthResult.Failure && (current == null || elapsedMillis() >= active.expiry)) return result
+        }
+        val first = checkNotNull(current)
+        val result = call(first.issued.accessToken)
+        if (result !is AuthResult.Failure || result.issue != AuthIssue.Unauthorized) return result
+        val refreshed = refreshCurrent(first)
+        if (refreshed is AuthResult.Failure) {
+            if (current != null) mutableState.value = SessionState.Locked(refreshed)
+            return refreshed
+        }
+        val retried = call(checkNotNull(current).issued.accessToken)
+        if (retried is AuthResult.Failure && retried.issue == AuthIssue.Unauthorized) {
+            return clearLocal(AuthIssue.Unauthorized) ?: retried
+        }
+        return retried
+    }
+
+    private suspend fun refreshCurrent(active: Current): AuthResult<Unit> {
+        val previousFailure = refreshFailure
+        if (previousFailure != null && elapsedMillis() < nextRefreshAttempt) {
+            if (elapsedMillis() >= active.expiry) mutableState.value = SessionState.Locked(previousFailure)
+            return previousFailure
+        }
+        return applyRefresh(repository.refresh(active.issued.refreshToken))
+    }
+
+    private suspend fun applyRefresh(result: AuthResult<IssuedSession>): AuthResult<Unit> = when (result) {
+        is AuthResult.Success -> install(result.value)
+        is AuthResult.Failure -> {
+            if (result.issue == AuthIssue.Unauthorized) {
+                clearLocal(result.issue) ?: result
+            } else {
+                val now = elapsedMillis()
+                refreshFailure = result
+                nextRefreshAttempt = now + (result.retryAfterSeconds ?: 2).coerceIn(2, 86_400) * 1_000
+                val active = current
+                mutableState.value = if (active != null && now < active.expiry && state.value is SessionState.Active) {
+                    SessionState.Active(active.issued.account, minOf(active.expiry, nextRefreshAttempt))
+                } else {
+                    SessionState.Locked(result)
+                }
+                result
+            }
+        }
+    }
+
+    private suspend fun install(issued: IssuedSession): AuthResult<Unit> {
+        val now = elapsedMillis()
+        val lifetime = issued.expiresIn * 1_000L
+        try {
+            storage.save(issued.refreshToken)
+        } catch (_: Exception) {
+            clearLocal(AuthIssue.Storage)
+            repository.logout(issued.accessToken, all = false)
+            return AuthResult.Failure(AuthIssue.Storage)
+        }
+        refreshFailure = null
+        val active = Current(issued, now + lifetime - minOf(30_000, lifetime / 10), now + lifetime)
+        current = active
+        mutableState.value = SessionState.Active(issued.account, active.refreshAt)
+        return AuthResult.Success(Unit)
+    }
+
+    private suspend fun clearLocal(reason: AuthIssue? = null): AuthResult.Failure? {
+        current = null
+        refreshFailure = null
+        return try {
+            storage.clear()
+            mutableState.value = SessionState.SignedOut(reason)
+            null
+        } catch (_: Exception) {
+            AuthResult.Failure(AuthIssue.Storage).also { mutableState.value = SessionState.Locked(it) }
+        }
+    }
+
+    // Keep server-side rotation and the durable local update together, even across ViewModel cancellation.
+    private suspend fun <T> serialized(block: suspend () -> T): T =
+        gate.withLock { withContext(NonCancellable) { block() } }
+}

@@ -1,0 +1,231 @@
+package com.example.mobileapp
+
+import com.example.mobileapp.core.security.SessionManager
+import com.example.mobileapp.core.security.SessionState
+import com.example.mobileapp.core.security.SessionTokenStore
+import com.example.mobileapp.data.ApiAuthRepository
+import com.example.mobileapp.data.AuthApi
+import com.example.mobileapp.data.apiTransport
+import com.example.mobileapp.domain.AuthField
+import com.example.mobileapp.domain.AuthIssue
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.UserRole
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonObject
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class AuthSessionTest {
+    @get:Rule val server = MockWebServer()
+    private val json = Json { ignoreUnknownKeys = true }
+    private val storage = MemoryTokenStore()
+    private var elapsed = 0L
+    private val repository by lazy {
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(AuthApi::class.java)
+        ApiAuthRepository(api, json, Dispatchers.IO) { true }
+    }
+    private fun manager() = SessionManager(repository, storage) { elapsed }
+
+    @Test
+    fun registrationUsesCandidatePayloadAndRestoresFromRotatedRefreshOnly() = runTest {
+        val session = manager()
+        session.restore()
+        server.enqueue(tokens("first", 201))
+        assertEquals(AuthResult.Success(Unit), session.register("candidate@example.test", "ExamplePassword2!", "Candidate"))
+        val register = server.takeRequest()
+        assertEquals("POST", register.method)
+        assertEquals("/api/v1/auth/register", register.path)
+        assertEquals(setOf("email", "password", "displayName"), json.parseToJsonElement(register.body.readUtf8()).jsonObject.keys)
+        assertNull(register.getHeader("Authorization"))
+        assertEquals("refresh-first", storage.token)
+
+        server.enqueue(tokens("restored", quotedExpiry = true))
+        val restarted = manager()
+        restarted.restore()
+        val refresh = server.takeRequest()
+        assertEquals("/api/v1/auth/refresh", refresh.path)
+        assertEquals("""{"refreshToken":"refresh-first"}""", refresh.body.readUtf8())
+        assertEquals("refresh-restored", storage.token)
+        assertEquals(UserRole.Candidate, (restarted.state.value as SessionState.Active).account.context.role)
+    }
+
+    @Test
+    fun simultaneousRequestsShareOneRefreshAndUseItsAccessToken() = runTest {
+        val session = login()
+        elapsed = 95_000
+        server.enqueue(tokens("next"))
+        repeat(8) { server.enqueue(page()) }
+        val responses = List(8) { async { session.sessions(1) } }.awaitAll()
+        assertTrue(responses.all { it is AuthResult.Success })
+        assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
+        repeat(8) {
+            val request = server.takeRequest()
+            assertEquals("/api/v1/auth/sessions?page=1", request.path)
+            assertEquals("Bearer access-next", request.getHeader("Authorization"))
+        }
+        assertEquals("refresh-next", storage.token)
+        assertEquals(10, server.requestCount)
+    }
+
+    @Test
+    fun unauthorizedProtectedRequestRefreshesAndRetriesOnce() = runTest {
+        val session = login()
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(tokens("next"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.revoke(USER_ID))
+        assertEquals("Bearer access-initial", server.takeRequest().getHeader("Authorization"))
+        assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
+        val retried = server.takeRequest()
+        assertEquals("DELETE", retried.method)
+        assertEquals("/api/v1/auth/sessions/$USER_ID", retried.path)
+        assertEquals("Bearer access-next", retried.getHeader("Authorization"))
+    }
+
+    @Test
+    fun contextSwitchPersistsRotationAndUsesExplicitNullToReturnToCandidate() = runTest {
+        val session = login()
+        server.enqueue(tokens("staff", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        val switched = server.takeRequest()
+        assertEquals("/api/v1/auth/switch-context", switched.path)
+        assertEquals("""{"membershipId":"$USER_ID"}""", switched.body.readUtf8())
+        assertEquals(UserRole.Hr, (session.state.value as SessionState.Active).account.context.role)
+        assertEquals("refresh-staff", storage.token)
+
+        server.enqueue(tokens("candidate"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(null))
+        val returned = server.takeRequest()
+        assertEquals("Bearer access-staff", returned.getHeader("Authorization"))
+        assertEquals(JsonNull, json.parseToJsonElement(returned.body.readUtf8()).jsonObject["membershipId"])
+    }
+
+    @Test
+    fun refreshRateLimitDoesNotReplayRotatingTokenAndExpiredSessionLocks() = runTest {
+        val session = login()
+        elapsed = 100_000
+        server.enqueue(MockResponse().setResponseCode(429).addHeader("Retry-After", "20"))
+        val failures = List(4) { async { session.sessions(1) } }.awaitAll()
+        assertTrue(failures.all { it == AuthResult.Failure(AuthIssue.RateLimited, retryAfterSeconds = 20) })
+        assertEquals(2, server.requestCount)
+        assertTrue(session.state.value is SessionState.Locked)
+        assertEquals("refresh-initial", storage.token)
+        elapsed += 20_000
+        server.enqueue(MockResponse().setResponseCode(401))
+        session.refreshIfDue()
+        assertEquals(SessionState.SignedOut(AuthIssue.Unauthorized), session.state.value)
+        assertNull(storage.token)
+    }
+
+    @Test
+    fun logoutAllClearsLocalSessionOnServerFailure() = runTest {
+        val session = login()
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertEquals(AuthResult.Failure(AuthIssue.Unavailable), session.logout(all = true))
+        val request = server.takeRequest()
+        assertEquals("/api/v1/auth/logout-all", request.path)
+        assertEquals(0L, request.bodySize)
+        assertEquals("Bearer access-initial", request.getHeader("Authorization"))
+        assertEquals(SessionState.SignedOut(), session.state.value)
+        assertNull(storage.token)
+    }
+
+    @Test
+    fun loginMapsServerValidationAndContextRequirementWithoutReadingDetail() = runTest {
+        val session = manager()
+        session.restore()
+        server.enqueue(MockResponse().setResponseCode(400).setBody(
+            """{"detail":"private","errors":{"Email":["invalid"],"Body.Password":["invalid"],"unrecognized":["ignored"]}}""",
+        ))
+        assertEquals(
+            AuthResult.Failure(AuthIssue.InvalidInput, setOf(AuthField.Email, AuthField.Password)),
+            session.login("candidate@example.test", "test", null),
+        )
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"code":"context_required"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.ContextRequired), session.login("candidate@example.test", "test", USER_ID))
+        assertTrue(server.takeRequest().body.readUtf8().contains(""""membershipId":"$USER_ID""""))
+        assertNull(storage.token)
+    }
+
+    @Test
+    fun unknownRoleAndBrokenResponseCannotOpenProtectedSession() = runTest {
+        val session = manager()
+        session.restore()
+        server.enqueue(tokens("unknown", role = "newRole"))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.login("candidate@example.test", "test", null))
+        assertFalse(session.state.value is SessionState.Active)
+        assertNull(storage.token)
+    }
+
+    @Test
+    fun rotatedTokenStorageFailureRevokesIssuedSessionAndFailsClosed() = runTest {
+        val session = login()
+        elapsed = 100_000
+        storage.rejectWrites = true
+        server.enqueue(tokens("next"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Failure(AuthIssue.Storage), session.refreshIfDue())
+        server.takeRequest()
+        val revoke = server.takeRequest()
+        assertEquals("/api/v1/auth/logout", revoke.path)
+        assertEquals("Bearer access-next", revoke.getHeader("Authorization"))
+        assertNull(storage.token)
+        assertEquals(SessionState.SignedOut(AuthIssue.Storage), session.state.value)
+    }
+
+    private suspend fun login(): SessionManager = manager().also { session ->
+        session.restore()
+        server.enqueue(tokens("initial"))
+        assertEquals(AuthResult.Success(Unit), session.login("candidate@example.test", "test", null))
+        val login = server.takeRequest()
+        assertEquals("/api/v1/auth/login", login.path)
+        assertEquals(setOf("email", "password"), json.parseToJsonElement(login.body.readUtf8()).jsonObject.keys)
+    }
+
+    private fun tokens(
+        value: String,
+        status: Int = 200,
+        membership: UUID? = null,
+        role: String = "candidate",
+        quotedExpiry: Boolean = false,
+    ): MockResponse {
+        val member = membership?.let { "\"$it\"" } ?: "null"
+        val expiry = if (quotedExpiry) "\"100\"" else "100"
+        return MockResponse().setResponseCode(status).addHeader("Content-Type", "application/json")
+            .setBody(
+                """{"accessToken":"access-$value","refreshToken":"refresh-$value","expiresIn":$expiry,
+                "user":{"id":"$USER_ID","displayName":"Synthetic"},
+                "context":{"organizationId":$member,"membershipId":$member,"role":"$role","permissions":[]}}""",
+            )
+    }
+
+    private fun page() = MockResponse().setBody("""{"items":[],"page":1,"pageSize":20,"total":"0"}""")
+
+    private class MemoryTokenStore : SessionTokenStore {
+        var token: String? = null
+        var rejectWrites = false
+        override suspend fun read() = token
+        override suspend fun save(token: String) {
+            check(!rejectWrites)
+            this.token = token
+        }
+        override suspend fun clear() { token = null }
+    }
+
+    private companion object {
+        val USER_ID: UUID = UUID.fromString("8ac85f04-9b2b-47cd-92ad-0fe4d20290ff")
+    }
+}

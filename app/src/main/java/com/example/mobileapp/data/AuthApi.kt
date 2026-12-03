@@ -1,0 +1,90 @@
+package com.example.mobileapp.data
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+@Serializable
+internal class LoginRequest(val email: String, val password: String, val membershipId: String? = null)
+
+@Serializable
+internal class RegisterRequest(val email: String, val password: String, val displayName: String)
+
+@Serializable
+internal class RefreshRequest(val refreshToken: String)
+
+@Serializable
+internal class SwitchContextRequest(val membershipId: String?)
+
+@Serializable
+internal class AuthResponse(
+    val accessToken: String,
+    val refreshToken: String,
+    val expiresIn: Int,
+    val user: AuthUserResponse,
+    val context: AuthContextResponse,
+)
+
+@Serializable
+internal class AuthUserResponse(val id: String, val displayName: String)
+
+@Serializable
+internal class AuthContextResponse(
+    val organizationId: String?,
+    val membershipId: String?,
+    val role: String,
+    val permissions: List<String>,
+)
+
+@Serializable
+internal class SessionSummaryResponse(
+    val id: String,
+    val membershipId: String?,
+    val createdAt: String,
+    val expiresAt: String,
+    val current: Boolean,
+)
+
+@Serializable
+internal class SessionPageResponse(
+    val items: List<SessionSummaryResponse>,
+    val page: Int,
+    val pageSize: Int,
+    val total: Long,
+)
+
+@Serializable
+internal class ProblemResponse(val code: String? = null, val errors: Map<String, JsonElement>? = null)
+
+internal interface AuthApi {
+    @POST("api/v1/auth/login")
+    suspend fun login(@Body request: LoginRequest): Response<AuthResponse>
+
+    @POST("api/v1/auth/register")
+    suspend fun register(@Body request: RegisterRequest): Response<AuthResponse>
+
+    @POST("api/v1/auth/refresh")
+    suspend fun refresh(@Body request: RefreshRequest): Response<AuthResponse>
+
+    @POST("api/v1/auth/switch-context")
+    suspend fun switchContext(@Header("Authorization") bearer: String, @Body request: SwitchContextRequest): Response<AuthResponse>
+
+    @POST("api/v1/auth/logout")
+    suspend fun logout(@Header("Authorization") bearer: String): Response<Unit>
+
+    @POST("api/v1/auth/logout-all")
+    suspend fun logoutAll(@Header("Authorization") bearer: String): Response<Unit>
+
+    @GET("api/v1/auth/sessions")
+    suspend fun sessions(@Header("Authorization") bearer: String, @Query("page") page: Int): Response<SessionPageResponse>
+
+    @DELETE("api/v1/auth/sessions/{id}")
+    suspend fun revoke(@Header("Authorization") bearer: String, @Path("id") id: String): Response<Unit>
+}

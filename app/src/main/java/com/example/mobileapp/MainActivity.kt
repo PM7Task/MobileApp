@@ -3,7 +3,8 @@ package com.example.mobileapp
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.ConnectivityManager
+import javax.inject.Inject
+import dagger.hilt.android.AndroidEntryPoint
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,11 +19,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.mobileapp.data.AppearancePreferences
-import com.example.mobileapp.data.serviceStatusRepository
+import com.example.mobileapp.domain.ServiceStatusRepository
 import com.example.mobileapp.feature.settings.AppearanceViewModel
 import com.example.mobileapp.feature.status.ServiceStatusViewModel
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    @Inject
+    internal lateinit var statusRepository: ServiceStatusRepository
     private val appearance by viewModels<AppearanceViewModel> {
         viewModelFactory {
             initializer {
@@ -38,9 +42,8 @@ class MainActivity : AppCompatActivity() {
         viewModelFactory {
             initializer {
                 val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
-                val connectivity = app.getSystemService(ConnectivityManager::class.java)
                 ServiceStatusViewModel(
-                    serviceStatusRepository(BuildConfig.API_BASE_URL, connectivity),
+                    statusRepository,
                     canReachLocalServer = { canReachLocalServer(app) },
                 )
             }
@@ -68,7 +71,7 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-private fun canReachLocalServer(context: Context): Boolean {
+internal fun canReachLocalServer(context: Context): Boolean {
     val needsPermission = BuildConfig.DEBUG && Build.VERSION.SDK_INT >= 37 &&
         Uri.parse(BuildConfig.API_BASE_URL).host == "10.0.2.2"
     return !needsPermission ||
