@@ -35,24 +35,49 @@ internal class SessionManager(
 
     private val gate = Mutex()
     private var current: Current? = null
+    private var pendingLocalClear = false
     private var refreshFailure: AuthResult.Failure? = null
     private var nextRefreshAttempt = 0L
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Restoring)
     val state = mutableState.asStateFlow()
 
+    fun millisUntilRefresh(refreshAt: Long) = (refreshAt - elapsedMillis()).coerceAtLeast(0)
+
     suspend fun restore() = serialized {
         if (current != null || state.value is SessionState.SignedOut) return@serialized
+        restoreFromStorage()
+    }
+
+    private suspend fun restoreFromStorage() {
+        if (pendingLocalClear) {
+            clearLocal(AuthIssue.Storage)
+            return
+        }
+        val pending = refreshFailure
+        if (pending != null && elapsedMillis() < nextRefreshAttempt) return
         mutableState.value = SessionState.Restoring
         val token = try {
             storage.read()
         } catch (_: Exception) {
             clearLocal(AuthIssue.Storage)
-            return@serialized
+            return
         }
         if (token == null) {
             mutableState.value = SessionState.SignedOut()
         } else {
             applyRefresh(repository.refresh(token))
+        }
+    }
+
+    suspend fun retrySession(): AuthResult<Unit> = serialized {
+        val active = current
+        if (active != null) return@serialized refreshCurrent(active)
+        if (state.value is SessionState.SignedOut) return@serialized AuthResult.Failure(AuthIssue.Unauthorized)
+        restoreFromStorage()
+        when (val state = mutableState.value) {
+            is SessionState.Locked -> state.failure
+            is SessionState.SignedOut -> state.reason?.let { AuthResult.Failure(it) } ?: AuthResult.Success(Unit)
+            else -> AuthResult.Success(Unit)
         }
     }
 
@@ -106,6 +131,7 @@ internal class SessionManager(
         val first = checkNotNull(current)
         val result = call(first.issued.accessToken)
         if (result !is AuthResult.Failure || result.issue != AuthIssue.Unauthorized) return result
+        mutableState.value = SessionState.Restoring
         val refreshed = refreshCurrent(first)
         if (refreshed is AuthResult.Failure) {
             if (current != null) mutableState.value = SessionState.Locked(refreshed)
@@ -124,6 +150,7 @@ internal class SessionManager(
             if (elapsedMillis() >= active.expiry) mutableState.value = SessionState.Locked(previousFailure)
             return previousFailure
         }
+        if (elapsedMillis() >= active.expiry) mutableState.value = SessionState.Restoring
         return applyRefresh(repository.refresh(active.issued.refreshToken))
     }
 
@@ -169,9 +196,11 @@ internal class SessionManager(
         refreshFailure = null
         return try {
             storage.clear()
+            pendingLocalClear = false
             mutableState.value = SessionState.SignedOut(reason)
             null
         } catch (_: Exception) {
+            pendingLocalClear = true
             AuthResult.Failure(AuthIssue.Storage).also { mutableState.value = SessionState.Locked(it) }
         }
     }

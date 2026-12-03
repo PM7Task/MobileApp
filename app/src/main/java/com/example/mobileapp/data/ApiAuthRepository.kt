@@ -11,6 +11,7 @@ import com.example.mobileapp.domain.IssuedSession
 import com.example.mobileapp.domain.SessionPage
 import com.example.mobileapp.domain.SessionSummary
 import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.domain.parseUuid
 import java.io.IOException
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -131,8 +132,5 @@ private fun SessionPageResponse?.toPage(): SessionPage {
         page, pageSize, total,
     )
 }
-
-internal fun parseUuid(value: String): UUID =
-    UUID.fromString(value).also { require(it.toString().equals(value, ignoreCase = true)) }
 
 private fun String.bearer() = "Bearer $this"

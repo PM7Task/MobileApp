@@ -1,0 +1,164 @@
+package com.example.mobileapp.feature.auth
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.mobileapp.core.security.SessionManager
+import com.example.mobileapp.core.security.SessionState
+import com.example.mobileapp.domain.AuthField
+import com.example.mobileapp.domain.AuthIssue
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.SessionPage
+import com.example.mobileapp.domain.SessionSummary
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+internal data class AuthUiState(
+    val values: Map<AuthField, String> = emptyMap(),
+    val errors: Map<AuthField, FieldError> = emptyMap(),
+    val failure: AuthResult.Failure? = null,
+    val busy: Boolean = false,
+    val contextRequired: Boolean = false,
+    val logoutUnconfirmed: Boolean = false,
+    val sessions: SessionPage? = null,
+) {
+    fun value(field: AuthField) = values[field].orEmpty()
+
+    override fun toString() = "AuthUiState(busy=$busy)"
+}
+
+@HiltViewModel
+internal class AuthViewModel @Inject constructor(private val manager: SessionManager) : ViewModel() {
+    val session = manager.state
+    private val mutableUi = MutableStateFlow(AuthUiState())
+    val ui = mutableUi.asStateFlow()
+
+    init {
+        viewModelScope.launch { manager.restore() }
+        viewModelScope.launch {
+            session.collectLatest { state ->
+                if (state is SessionState.Active) {
+                    delay(manager.millisUntilRefresh(state.refreshAt))
+                    manager.refreshIfDue()
+                } else {
+                    mutableUi.update { it.copy(sessions = null) }
+                }
+            }
+        }
+    }
+
+    fun edit(field: AuthField, value: String) {
+        mutableUi.update {
+            it.copy(
+                values = it.values + (field to value),
+                errors = it.errors - field,
+                failure = null,
+                logoutUnconfirmed = false,
+            )
+        }
+    }
+
+    fun resetForm() {
+        mutableUi.update { it.copy(values = emptyMap(), errors = emptyMap(), failure = null, contextRequired = false) }
+    }
+
+    fun submit(register: Boolean) {
+        val form = ui.value
+        val email = form.value(AuthField.Email)
+        val password = form.value(AuthField.Password)
+        val name = form.value(AuthField.DisplayName).takeIf { register }
+        val membership = form.value(AuthField.MembershipId).takeUnless { register }
+        val errors = validateAuth(email, password, name, membership)
+        if (errors.isNotEmpty()) {
+            mutableUi.update { it.copy(errors = errors, failure = null) }
+            return
+        }
+        action {
+            val result = if (name != null) manager.register(email.trim(), password, name.trim())
+            else manager.login(email.trim(), password, membership?.let(::membershipUuid))
+            if (result is AuthResult.Success) resetForm()
+            result
+        }
+    }
+
+    fun retrySession() = action {
+        val result = manager.retrySession()
+        if (manager.state.value is SessionState.SignedOut) AuthResult.Success(Unit) else result
+    }
+
+    fun switchContext(membership: UUID?) = action {
+        val result = manager.switchContext(membership)
+        if (result is AuthResult.Success) mutableUi.update { it.copy(sessions = null) }
+        result
+    }
+
+    fun loadSessions(page: Int = 1) = action {
+        when (val result = manager.sessions(page)) {
+            is AuthResult.Success -> {
+                mutableUi.update { it.copy(sessions = result.value) }
+                AuthResult.Success(Unit)
+            }
+            is AuthResult.Failure -> result
+        }
+    }
+
+    fun revoke(item: SessionSummary) {
+        if (item.current) {
+            logout()
+            return
+        }
+        action {
+            val page = ui.value.sessions?.page ?: 1
+            val revoked = manager.revoke(item.id)
+            if (revoked is AuthResult.Failure) return@action revoked
+            mutableUi.update { it.copy(sessions = null) }
+            when (val result = manager.sessions(page)) {
+                is AuthResult.Success -> {
+                    mutableUi.update { it.copy(sessions = result.value) }
+                    AuthResult.Success(Unit)
+                }
+                is AuthResult.Failure -> result
+            }
+        }
+    }
+
+    fun logout(all: Boolean = false) = action {
+        val hadSession = session.value is SessionState.Active || session.value is SessionState.Locked
+        val result = manager.logout(all)
+        resetForm()
+        mutableUi.update {
+            it.copy(
+                sessions = null,
+                logoutUnconfirmed = hadSession && result is AuthResult.Failure,
+            )
+        }
+        result
+    }
+
+    private fun action(block: suspend () -> AuthResult<Unit>) {
+        if (ui.value.busy) return
+        mutableUi.update { it.copy(busy = true, errors = emptyMap(), failure = null, logoutUnconfirmed = false) }
+        viewModelScope.launch {
+            try {
+                val result = block()
+                if (result is AuthResult.Failure) {
+                    mutableUi.update {
+                        it.copy(
+                            failure = result,
+                            errors = result.fields.associateWith { FieldError.Server },
+                            contextRequired = it.contextRequired || result.issue == AuthIssue.ContextRequired,
+                        )
+                    }
+                }
+            } finally {
+                mutableUi.update { it.copy(busy = false) }
+            }
+        }
+    }
+}

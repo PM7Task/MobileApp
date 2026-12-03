@@ -64,3 +64,6 @@ internal interface AuthRepository {
     suspend fun sessions(accessToken: String, page: Int): AuthResult<SessionPage>
     suspend fun revoke(accessToken: String, id: UUID): AuthResult<Unit>
 }
+
+internal fun parseUuid(value: String): UUID =
+    UUID.fromString(value).also { require(it.toString().equals(value, ignoreCase = true)) }

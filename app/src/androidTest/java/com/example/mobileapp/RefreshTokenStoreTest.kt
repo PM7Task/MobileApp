@@ -31,4 +31,20 @@ class RefreshTokenStoreTest {
             first.clear()
         }
     }
+
+    @Test
+    fun aRefreshTokenIsOnlyReadableByItsApiOrigin() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val first = RefreshTokenStore(context, "https://first.example.test/")
+        val second = RefreshTokenStore(context, "https://second.example.test/")
+        try {
+            first.save("synthetic-origin-bound-token")
+            assertNull(second.read())
+            second.clear()
+            assertEquals("synthetic-origin-bound-token", first.read())
+        } finally {
+            first.clear()
+            second.clear()
+        }
+    }
 }

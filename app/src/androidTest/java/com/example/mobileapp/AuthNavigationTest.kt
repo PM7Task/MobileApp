@@ -1,0 +1,182 @@
+package com.example.mobileapp
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.mobileapp.core.security.SessionManager
+import com.example.mobileapp.core.security.SessionTokenStore
+import com.example.mobileapp.data.AppearancePreferences
+import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AuthContext
+import com.example.mobileapp.domain.AuthIssue
+import com.example.mobileapp.domain.AuthRepository
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.AuthUser
+import com.example.mobileapp.domain.IssuedSession
+import com.example.mobileapp.domain.ServiceStatus
+import com.example.mobileapp.domain.ServiceStatusRepository
+import com.example.mobileapp.domain.SessionPage
+import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.feature.auth.AuthViewModel
+import com.example.mobileapp.feature.settings.AppearanceViewModel
+import com.example.mobileapp.feature.status.ServiceStatusViewModel
+import java.util.UUID
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class AuthNavigationTest {
+    @get:Rule val compose = createComposeRule()
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun candidateRegistrationValidatesAndLogoutRemovesTheWorkspace() {
+        val backend = FixtureAuth()
+        mount(backend)
+        text(R.string.workspace_candidate).assertDoesNotExist()
+        click(R.string.auth_register)
+        text(R.string.auth_register_details).assertIsDisplayed()
+        click(R.string.auth_create_account)
+        text(R.string.auth_error_email).performScrollTo().assertIsDisplayed()
+        assertEquals(0, backend.registrations)
+        enter(R.string.auth_name, "Candidate")
+        enter(R.string.auth_email, "candidate@example.test")
+        enter(R.string.auth_new_password, "Example-password3!")
+        click(R.string.auth_create_account)
+        text(R.string.workspace_candidate).assertIsDisplayed()
+        assertEquals(1, backend.registrations)
+
+        click(R.string.auth_logout)
+        text(R.string.auth_confirm_logout).assertIsDisplayed()
+        compose.onNode(hasAnyAncestor(isDialog()) and hasClickAction() and hasText(context.getString(R.string.auth_logout))).performClick()
+        text(R.string.auth_login).assertIsDisplayed()
+        text(R.string.workspace_candidate).assertDoesNotExist()
+        text(R.string.auth_switch_context).assertDoesNotExist()
+    }
+
+    @Test
+    fun contextSwitchRebuildsTheWorkspaceUsingTheServerRole() {
+        val backend = FixtureAuth().apply { contextRole = UserRole.HiringManager }
+        mount(backend, savedToken = "refresh-synthetic")
+        text(R.string.workspace_manager).assertIsDisplayed()
+        text(R.string.workspace_candidate).assertDoesNotExist()
+        click(R.string.auth_switch_context)
+        enter(R.string.auth_membership, MEMBERSHIP.toString())
+        backend.nextRole = UserRole.Interviewer
+        click(R.string.auth_apply_context)
+        text(R.string.workspace_interviewer).assertIsDisplayed()
+        text(R.string.workspace_manager).assertDoesNotExist()
+        assertEquals(MEMBERSHIP, backend.switchedTo)
+    }
+
+    @Test
+    fun failedRestoreHidesAllProtectedScreensUntilRetry() {
+        val backend = FixtureAuth().apply {
+            contextRole = UserRole.Admin
+            refreshFailure = AuthResult.Failure(AuthIssue.Network)
+        }
+        var elapsed = 0L
+        mount(backend, savedToken = "refresh-synthetic", clock = { elapsed })
+        text(R.string.auth_session_locked).assertIsDisplayed()
+        text(R.string.workspace_admin).assertDoesNotExist()
+        text(R.string.auth_sessions).assertDoesNotExist()
+        compose.runOnIdle {
+            backend.refreshFailure = null
+            elapsed = 3_000
+        }
+        click(R.string.auth_retry)
+        text(R.string.workspace_admin).assertIsDisplayed()
+    }
+
+    @Test
+    fun pendingFlowsHaveNoSubmissionAndCanReturnToLogin() {
+        mount(FixtureAuth())
+        click(R.string.auth_invite)
+        text(R.string.auth_invite_pending).assertIsDisplayed()
+        text(R.string.auth_email).assertDoesNotExist()
+        click(R.string.auth_back_login)
+        click(R.string.auth_reset)
+        text(R.string.auth_reset_pending).assertIsDisplayed()
+        text(R.string.auth_email).assertDoesNotExist()
+    }
+
+    private fun mount(
+        backend: FixtureAuth,
+        savedToken: String? = null,
+        clock: () -> Long = android.os.SystemClock::elapsedRealtime,
+    ) {
+        val storage = object : SessionTokenStore {
+            private var token = savedToken
+            override suspend fun read() = token
+            override suspend fun save(token: String) { this.token = token }
+            override suspend fun clear() { token = null }
+        }
+        val serviceRepository = object : ServiceStatusRepository {
+            override suspend fun check() = ServiceStatus.Available
+        }
+        val service = ServiceStatusViewModel(serviceRepository) { true }
+        val appearance = AppearanceViewModel(AppearancePreferences(context))
+        val model = AuthViewModel(SessionManager(backend, storage, clock))
+        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}) }
+    }
+
+    private fun text(id: Int) = compose.onNodeWithText(context.getString(id))
+
+    private fun click(id: Int) {
+        text(id).performScrollTo().performClick()
+    }
+
+    private fun enter(id: Int, value: String) {
+        compose.onNode(hasSetTextAction() and hasText(context.getString(id))).performScrollTo().performTextInput(value)
+    }
+
+    private class FixtureAuth : AuthRepository {
+        var contextRole = UserRole.Candidate
+        var nextRole = UserRole.Hr
+        var registrations = 0
+        var switchedTo: UUID? = null
+        var refreshFailure: AuthResult.Failure? = null
+
+        override suspend fun login(email: String, password: String, membershipId: UUID?) = issued(contextRole)
+
+        override suspend fun register(email: String, password: String, displayName: String): AuthResult<IssuedSession> {
+            registrations++
+            return issued(UserRole.Candidate)
+        }
+
+        override suspend fun refresh(refreshToken: String) = refreshFailure ?: issued(contextRole)
+
+        override suspend fun switchContext(accessToken: String, membershipId: UUID?): AuthResult<IssuedSession> {
+            switchedTo = membershipId
+            return issued(nextRole, membershipId)
+        }
+
+        override suspend fun logout(accessToken: String, all: Boolean) = AuthResult.Success(Unit)
+
+        override suspend fun sessions(accessToken: String, page: Int) = AuthResult.Success(SessionPage(emptyList(), page, 20, 0))
+
+        override suspend fun revoke(accessToken: String, id: UUID) = AuthResult.Success(Unit)
+
+        private fun issued(role: UserRole, membership: UUID? = UUID(0, 2)): AuthResult<IssuedSession> {
+            val account = Account(
+                AuthUser(UUID(0, 1), "Synthetic"),
+                if (role == UserRole.Candidate) AuthContext(null, null, role, emptySet())
+                else AuthContext(UUID(0, 3), membership, role, emptySet()),
+            )
+            return AuthResult.Success(IssuedSession("access-synthetic", "refresh-synthetic", 900, account))
+        }
+    }
+
+    private companion object {
+        val MEMBERSHIP: UUID = UUID.fromString("b8a0e94b-119f-4931-891e-82a93346ba9b")
+    }
+}

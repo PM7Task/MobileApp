@@ -1,60 +1,217 @@
 package com.example.mobileapp
 
+import androidx.activity.compose.BackHandler
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.data.ThemeMode
+import com.example.mobileapp.domain.Account
+import com.example.mobileapp.feature.auth.AuthButton
+import com.example.mobileapp.feature.auth.AuthFailure
+import com.example.mobileapp.feature.auth.AuthForm
+import com.example.mobileapp.feature.auth.AuthPage
+import com.example.mobileapp.feature.auth.AuthTextAction
+import com.example.mobileapp.feature.auth.AuthUiState
+import com.example.mobileapp.feature.auth.AuthViewModel
+import com.example.mobileapp.feature.auth.ContextScreen
+import com.example.mobileapp.feature.auth.PendingAuthScreen
+import com.example.mobileapp.feature.auth.SessionsScreen
+import com.example.mobileapp.feature.auth.WorkspaceScreen
 import com.example.mobileapp.feature.settings.AppearanceScreen
 import com.example.mobileapp.feature.settings.AppearanceViewModel
 import com.example.mobileapp.feature.status.ServiceStatusRoute
 import com.example.mobileapp.feature.status.ServiceStatusViewModel
 import com.example.mobileapp.ui.theme.MobileAppTheme
 
+private const val LOGIN = "login"
+private const val REGISTER = "register"
 private const val STATUS = "status"
 private const val APPEARANCE = "appearance"
+private const val INVITE = "invitation"
+private const val RESET = "password-reset"
+private const val CONTEXT = "context"
+private const val SESSIONS = "sessions"
 
 @Composable
 internal fun SmartHireApp(
     service: ServiceStatusViewModel,
     appearance: AppearanceViewModel,
+    auth: AuthViewModel,
     onThemeApplied: (Boolean) -> Unit,
+    onLocalPermission: () -> Unit,
     onRefresh: () -> Unit,
 ) {
     val theme by appearance.theme.collectAsStateWithLifecycle()
+    val session by auth.session.collectAsStateWithLifecycle()
+    val ui by auth.ui.collectAsStateWithLifecycle()
     val darkTheme = when (theme) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
         ThemeMode.Dark -> true
     }
-    val navigation = rememberNavController()
     SideEffect { onThemeApplied(darkTheme) }
     MobileAppTheme(darkTheme = darkTheme) {
-        NavHost(navigation, startDestination = STATUS) {
-            composable(STATUS) {
-                ServiceStatusRoute(service, onRefresh) {
-                    navigation.navigate(APPEARANCE) { launchSingleTop = true }
-                }
+        when (val state = session) {
+            SessionState.Restoring -> AuthPage(R.string.auth_restoring, busy = true) {}
+            is SessionState.Locked -> AuthPage(R.string.auth_session_locked, ui.busy) {
+                AuthFailure(ui.failure ?: state.failure, onLocalPermission)
+                AuthButton(R.string.auth_retry, !ui.busy, auth::retrySession)
+                AuthTextAction(R.string.auth_forget_session, !ui.busy) { auth.logout() }
             }
-            composable(APPEARANCE) {
-                val saveStatus by appearance.saveStatus.collectAsStateWithLifecycle()
-                AppearanceScreen(
-                    theme = theme,
-                    saveStatus = saveStatus,
-                    languageTag = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag().orEmpty(),
-                    onThemeSelected = appearance::selectTheme,
-                    onLanguageSelected = { tag ->
-                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-                    },
-                    onBack = { navigation.popBackStack() },
-                )
+            is SessionState.SignedOut -> key("public") {
+                PublicNavigation(state, ui, auth, service, appearance, theme, onLocalPermission, onRefresh)
+            }
+            is SessionState.Active -> {
+                val account = state.account
+                key(account.user.id, account.context.organizationId, account.context.membershipId, account.context.role) {
+                    WorkspaceNavigation(account, ui, auth, appearance, theme, onLocalPermission)
+                }
             }
         }
     }
 }
+
+@Composable
+private fun PublicNavigation(
+    session: SessionState.SignedOut,
+    ui: AuthUiState,
+    auth: AuthViewModel,
+    service: ServiceStatusViewModel,
+    appearance: AppearanceViewModel,
+    theme: ThemeMode,
+    onLocalPermission: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val navigation = rememberNavController()
+    val closeRegistration = {
+        auth.resetForm()
+        navigation.popBackStack()
+        Unit
+    }
+    NavHost(navigation, startDestination = LOGIN) {
+        composable(LOGIN) {
+            AuthForm(
+                register = false,
+                state = ui,
+                onEdit = auth::edit,
+                onSubmit = { auth.submit(register = false) },
+                onChangeForm = {
+                    auth.resetForm()
+                    navigation.open(REGISTER)
+                },
+                onLocalPermission = onLocalPermission,
+                reason = session.reason,
+            ) {
+                AuthTextAction(R.string.auth_reset) {
+                    auth.resetForm()
+                    navigation.open(RESET)
+                }
+                AuthTextAction(R.string.auth_invite) {
+                    auth.resetForm()
+                    navigation.open(INVITE)
+                }
+                AuthTextAction(R.string.appearance_open) { navigation.open(APPEARANCE) }
+                AuthTextAction(R.string.connection_title) { navigation.open(STATUS) }
+            }
+        }
+        composable(REGISTER) {
+            BackHandler(enabled = !ui.busy, onBack = closeRegistration)
+            BackHandler(enabled = ui.busy) {}
+            AuthForm(
+                register = true,
+                state = ui,
+                onEdit = auth::edit,
+                onSubmit = { auth.submit(register = true) },
+                onChangeForm = closeRegistration,
+                onLocalPermission = onLocalPermission,
+                reason = null,
+            )
+        }
+        composable(STATUS) {
+            ServiceStatusRoute(service, onRefresh) { navigation.open(APPEARANCE) }
+        }
+        composable(INVITE) {
+            PendingAuthScreen(R.string.auth_invite, R.string.auth_invite_pending) { navigation.popBackStack() }
+        }
+        composable(RESET) {
+            PendingAuthScreen(R.string.auth_reset, R.string.auth_reset_pending) { navigation.popBackStack() }
+        }
+        appearance(navigation, appearance, theme)
+    }
+}
+
+@Composable
+private fun WorkspaceNavigation(
+    account: Account,
+    ui: AuthUiState,
+    auth: AuthViewModel,
+    appearance: AppearanceViewModel,
+    theme: ThemeMode,
+    onLocalPermission: () -> Unit,
+) {
+    val navigation = rememberNavController()
+    val home = "workspace/${account.context.role.wireName}"
+    NavHost(navigation, startDestination = home) {
+        composable(home) {
+            WorkspaceScreen(
+                account, ui,
+                onContext = {
+                    auth.resetForm()
+                    navigation.open(CONTEXT)
+                },
+                onSessions = {
+                    auth.resetForm()
+                    navigation.open(SESSIONS)
+                },
+                onSettings = { navigation.open(APPEARANCE) },
+                onLogout = { auth.logout() },
+                onLocalPermission = onLocalPermission,
+            )
+        }
+        composable(CONTEXT) {
+            ContextScreen(account, ui, auth::switchContext, { navigation.popBackStack() }, onLocalPermission)
+        }
+        composable(SESSIONS) {
+            LaunchedEffect(Unit) { auth.loadSessions() }
+            SessionsScreen(
+                state = ui,
+                onLoad = auth::loadSessions,
+                onRevoke = auth::revoke,
+                onLogoutAll = { auth.logout(all = true) },
+                onBack = { navigation.popBackStack() },
+                onLocalPermission = onLocalPermission,
+            )
+        }
+        appearance(navigation, appearance, theme)
+    }
+}
+
+private fun NavGraphBuilder.appearance(navigation: NavController, appearance: AppearanceViewModel, theme: ThemeMode) {
+    composable(APPEARANCE) {
+        val saveStatus by appearance.saveStatus.collectAsStateWithLifecycle()
+        AppearanceScreen(
+            theme = theme,
+            saveStatus = saveStatus,
+            languageTag = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag().orEmpty(),
+            onThemeSelected = appearance::selectTheme,
+            onLanguageSelected = { tag ->
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+            },
+            onBack = { navigation.popBackStack() },
+        )
+    }
+}
+
+private fun NavController.open(route: String) = navigate(route) { launchSingleTop = true }

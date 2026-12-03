@@ -186,6 +186,30 @@ class AuthSessionTest {
         assertEquals(SessionState.SignedOut(AuthIssue.Storage), session.state.value)
     }
 
+    @Test
+    fun deniedContextSwitchKeepsTheExistingAccountAndRefreshToken() = runTest {
+        val session = login()
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"code":"context_forbidden"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.switchContext(USER_ID))
+        assertEquals(UserRole.Candidate, (session.state.value as SessionState.Active).account.context.role)
+        assertEquals("refresh-initial", storage.token)
+    }
+
+    @Test
+    fun localClearFailureCannotRestoreTheSignedOutSession() = runTest {
+        val session = login()
+        storage.rejectClears = true
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Failure(AuthIssue.Storage), session.logout())
+        assertEquals(SessionState.Locked(AuthResult.Failure(AuthIssue.Storage)), session.state.value)
+        assertEquals("refresh-initial", storage.token)
+        storage.rejectClears = false
+        session.retrySession()
+        assertEquals(SessionState.SignedOut(AuthIssue.Storage), session.state.value)
+        assertNull(storage.token)
+        assertEquals(2, server.requestCount)
+    }
+
     private suspend fun login(): SessionManager = manager().also { session ->
         session.restore()
         server.enqueue(tokens("initial"))
@@ -217,12 +241,16 @@ class AuthSessionTest {
     private class MemoryTokenStore : SessionTokenStore {
         var token: String? = null
         var rejectWrites = false
+        var rejectClears = false
         override suspend fun read() = token
         override suspend fun save(token: String) {
             check(!rejectWrites)
             this.token = token
         }
-        override suspend fun clear() { token = null }
+        override suspend fun clear() {
+            check(!rejectClears)
+            token = null
+        }
     }
 
     private companion object {
