@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.domain.AuthField
+import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.PreferencesUpdate
@@ -127,6 +128,8 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
     suspend fun profile() = manager.profile()
 
     suspend fun updateProfile(displayName: String) = manager.updateProfile(displayName)
+
+    suspend fun updateCandidateDetails(details: CandidateDetails) = manager.updateCandidateDetails(details)
 
     suspend fun preferences() = manager.preferences()
 

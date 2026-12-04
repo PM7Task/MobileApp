@@ -159,4 +159,11 @@
     <string name="consent_revoked">Revoked %1$s</string>
     <string name="consent_revoke">Revoke consent</string>
     <string name="consent_confirm_revoke">Revoke the consent for %1$s?</string>
+    <string name="candidate_details">Contact and résumé details</string>
+    <string name="candidate_edit_details">Edit candidate details</string>
+    <string name="candidate_phone">Phone</string>
+    <string name="candidate_resume">Résumé title</string>
+    <string name="candidate_missing">Unspecified</string>
+    <string name="candidate_phone_invalid">Enter a number with a country code, for example +77010000000.</string>
+    <string name="candidate_resume_invalid">Enter a title of up to 160 characters.</string>
 </resources>

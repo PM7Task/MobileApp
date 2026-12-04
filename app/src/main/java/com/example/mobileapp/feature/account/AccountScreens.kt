@@ -18,6 +18,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.CandidateDetails
+import com.example.mobileapp.domain.UPDATE_CANDIDATE_DETAILS
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.INVITE_STAFF
@@ -47,6 +49,7 @@ internal fun AccountProfileScreen(
     onUpdate: (suspend (String) -> AuthResult<AccountProfile>)? = null,
     onPreferences: (() -> Unit)? = null,
     onConsentHistory: (() -> Unit)? = null,
+    onUpdateCandidate: (suspend (CandidateDetails) -> AuthResult<AccountProfile>)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
@@ -98,6 +101,10 @@ internal fun AccountProfileScreen(
                             saved = false
                         }
                     }
+                }
+                val candidateDetails = profile.value.candidateDetails
+                if (candidateDetails != null && onUpdateCandidate != null && UPDATE_CANDIDATE_DETAILS in profile.value.allowedActions) {
+                    CandidateDetailsSection(candidateDetails, !saving && !editing, onUpdateCandidate, onRetry, onLocalPermission)
                 }
                 if (READ_PREFERENCES in profile.value.allowedActions && onPreferences != null) {
                     AuthButton(R.string.profile_preferences, !saving, onPreferences)

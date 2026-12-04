@@ -7,10 +7,17 @@ internal class AccountProfileResponse(
     val user: AuthUserResponse,
     val context: AuthContextResponse,
     val allowedActions: List<String>,
+    val candidateProfile: CandidateProfileResponse? = null,
 )
 
 @Serializable
-internal class UpdateProfileRequest(val displayName: String)
+internal class UpdateProfileRequest(val displayName: String?, val candidateProfile: CandidateDetailsUpdateRequest? = null)
+
+@Serializable
+internal class CandidateProfileResponse(val phone: String?, val resumeTitle: String?)
+
+@Serializable
+internal class CandidateDetailsUpdateRequest(val phone: String?, val resumeTitle: String?)
 
 @Serializable
 internal class PreferencesResponse(val locale: String, val timeZone: String, val pushEnabled: Boolean, val emailEnabled: Boolean)

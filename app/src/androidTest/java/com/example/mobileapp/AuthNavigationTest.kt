@@ -23,11 +23,13 @@ import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.Department
 import com.example.mobileapp.domain.Consent
+import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.READ_ORGANIZATION
 import com.example.mobileapp.domain.READ_PREFERENCES
 import com.example.mobileapp.domain.UPDATE_PREFERENCES
 import com.example.mobileapp.domain.UPDATE_PROFILE
+import com.example.mobileapp.domain.UPDATE_CANDIDATE_DETAILS
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.LIST_CONSENTS
 import com.example.mobileapp.domain.REVOKE_CONSENT
@@ -205,6 +207,25 @@ class AuthNavigationTest {
         text(R.string.consent_revoke).assertDoesNotExist()
     }
 
+    @Test
+    fun candidateCanEditAndClearContactDetails() {
+        val backend = FixtureAuth().apply {
+            allowedActions = setOf(UPDATE_CANDIDATE_DETAILS)
+            candidateDetails = CandidateDetails("+77010000000", "Old heading")
+        }
+        mount(backend, savedToken = "refresh-synthetic")
+        click(R.string.account_profile)
+        click(R.string.candidate_edit_details)
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.candidate_phone)))
+            .performScrollTo().performTextReplacement("")
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.candidate_resume)))
+            .performScrollTo().performTextReplacement("New heading")
+        click(R.string.profile_save)
+        compose.waitUntil(10_000) { backend.candidateDetails == CandidateDetails(null, "New heading") }
+        compose.onNodeWithText("New heading").assertIsDisplayed()
+        text(R.string.candidate_missing).assertIsDisplayed()
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -240,6 +261,7 @@ class AuthNavigationTest {
         var allowedActions: Set<String> = emptySet()
         var staff: List<OrganizationMember> = emptyList()
         var revokedMembership: UUID? = null
+        var candidateDetails: CandidateDetails? = null
         var profileName = "Synthetic"
         var consentItems: List<Consent> = emptyList()
         var revokedConsent: UUID? = null
@@ -265,7 +287,12 @@ class AuthNavigationTest {
         override suspend fun profile(accessToken: String): AuthResult<AccountProfile> {
             val session = (issued(contextRole) as AuthResult.Success).value
             val account = session.account.copy(user = session.account.user.copy(displayName = profileName))
-            return AuthResult.Success(AccountProfile(account, allowedActions))
+            return AuthResult.Success(AccountProfile(account, allowedActions, candidateDetails))
+        }
+
+        override suspend fun updateCandidateDetails(accessToken: String, details: CandidateDetails): AuthResult<AccountProfile> {
+            candidateDetails = details
+            return profile(accessToken)
         }
 
         override suspend fun updateProfile(accessToken: String, displayName: String): AuthResult<AccountProfile> {

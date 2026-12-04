@@ -4,7 +4,7 @@ import com.example.mobileapp.domain.AuthField
 import com.example.mobileapp.domain.parseUuid
 import java.util.UUID
 
-internal enum class FieldError { Email, PasswordRequired, PasswordLength, DisplayName, MembershipId, PasswordComplexity, Token, TimeZone, Server }
+internal enum class FieldError { Email, PasswordRequired, PasswordLength, DisplayName, MembershipId, PasswordComplexity, Token, TimeZone, CandidatePhone, ResumeTitle, Server }
 
 internal fun validateAuth(
     email: String,

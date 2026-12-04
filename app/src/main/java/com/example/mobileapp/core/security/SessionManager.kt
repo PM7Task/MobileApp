@@ -2,6 +2,7 @@ package com.example.mobileapp.core.security
 
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthRepository
@@ -121,6 +122,11 @@ internal class SessionManager(
     suspend fun profile() = accountProfile { repository.profile(it) }
 
     suspend fun updateProfile(displayName: String) = accountProfile { repository.updateProfile(it, displayName) }
+
+    suspend fun updateCandidateDetails(details: CandidateDetails) = accountProfile { token ->
+        if (current?.issued?.account?.context?.role == UserRole.Candidate) repository.updateCandidateDetails(token, details)
+        else AuthResult.Failure(AuthIssue.Forbidden)
+    }
 
     suspend fun preferences() = serialized { authorized { repository.preferences(it) } }
 

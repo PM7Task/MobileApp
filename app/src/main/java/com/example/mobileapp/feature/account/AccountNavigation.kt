@@ -39,6 +39,7 @@ internal fun NavGraphBuilder.accountRoutes(
         AccountProfileScreen(
             profileResult(), onReload, goBack, onLocalPermission,
             onUpdate = auth::updateProfile,
+            onUpdateCandidate = auth::updateCandidateDetails,
             onPreferences = { navigation.navigate(PREFERENCES) { launchSingleTop = true } },
             onConsentHistory = { navigation.navigate(CONSENTS) { launchSingleTop = true } },
         )

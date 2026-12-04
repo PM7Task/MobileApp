@@ -159,4 +159,11 @@
     <string name="consent_revoked">Қайтарып алынған уақыты %1$s</string>
     <string name="consent_revoke">Келісімді қайтарып алу</string>
     <string name="consent_confirm_revoke">«%1$s» келісімін қайтарып алу керек пе?</string>
+    <string name="candidate_details">Байланыс деректері мен түйіндеме</string>
+    <string name="candidate_edit_details">Үміткер деректерін өзгерту</string>
+    <string name="candidate_phone">Телефон</string>
+    <string name="candidate_resume">Түйіндеме атауы</string>
+    <string name="candidate_missing">Көрсетілмеген</string>
+    <string name="candidate_phone_invalid">Нөмірді ел кодымен енгізіңіз, мысалы +77010000000.</string>
+    <string name="candidate_resume_invalid">160 таңбаға дейінгі атау енгізіңіз.</string>
 </resources>

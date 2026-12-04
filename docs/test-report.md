@@ -59,3 +59,7 @@ JVM покрывает формат восьми операций авториз
 - `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 31 JVM-тест, 16 Android-тестов на API 37, 0 ошибок lint и 33 предупреждения.
 - MockWebServer проверил GET и POST отзыва с Bearer. Compose подтвердил показ версии и обязательное подтверждение перед отзывом.
 - На TaskServer ddde18e прошёл PostgreSQL-тест `CandidateMetadataAndConsentHistoryArePrivateAndRevocationIsIdempotent`.
+
+## Данные кандидата · 2026-12-04
+
+- Gradle assembleDebug, testDebugUnitTest, lintDebug и connectedDebugAndroidTest прошли. 32 JVM-теста и 17 тестов на Android 17. Проверены защита служебного контекста и PATCH с очисткой телефона.

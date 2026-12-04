@@ -7,6 +7,7 @@ import com.example.mobileapp.data.ApiAuthRepository
 import com.example.mobileapp.data.AuthApi
 import com.example.mobileapp.data.apiTransport
 import com.example.mobileapp.domain.AuthField
+import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
@@ -429,6 +430,28 @@ class AuthSessionTest {
         assertEquals("/api/v1/me/consents/$consentId/revoke", revoke.path)
         assertEquals(0L, revoke.bodySize)
         assertEquals("Bearer access-initial", revoke.getHeader("Authorization"))
+    }
+
+    @Test
+    fun candidateDetailsPatchCanClearOneFieldWithoutChangingDisplayName() = runTest {
+        val session = login()
+        server.enqueue(MockResponse().setBody(
+            """{"user":{"id":"$USER_ID","displayName":"Original"},"context":{"role":"candidate",
+            "organizationId":null,"membershipId":null,"permissions":[]},"allowedActions":["candidateProfile.update"],
+            "candidateProfile":{"phone":null,"resumeTitle":"Engineer","resumeUpdatedAt":null}}""",
+        ))
+        val result = (session.updateCandidateDetails(CandidateDetails(null, "Engineer")) as AuthResult.Success).value
+        assertEquals("Original", result.account.user.displayName)
+        assertEquals(CandidateDetails(null, "Engineer"), result.candidateDetails)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("/api/v1/me", patch.path)
+        assertEquals("""{"displayName":null,"candidateProfile":{"phone":null,"resumeTitle":"Engineer"}}""", patch.body.readUtf8())
+
+        server.enqueue(tokens("staff", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.updateCandidateDetails(CandidateDetails(null, null)))
+        assertEquals(3, server.requestCount)
     }
 
     private suspend fun login(): SessionManager = manager().also { session ->

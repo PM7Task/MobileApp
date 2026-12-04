@@ -63,6 +63,7 @@ internal interface AuthRepository {
     suspend fun requestPasswordReset(email: String): AuthResult<Unit>
     suspend fun resetPassword(token: String, password: String): AuthResult<Unit>
     suspend fun profile(accessToken: String): AuthResult<AccountProfile>
+    suspend fun updateCandidateDetails(accessToken: String, details: CandidateDetails): AuthResult<AccountProfile>
     suspend fun updateProfile(accessToken: String, displayName: String): AuthResult<AccountProfile>
     suspend fun preferences(accessToken: String): AuthResult<AccountPreferences>
     suspend fun updatePreferences(accessToken: String, change: PreferencesUpdate): AuthResult<AccountPreferences>

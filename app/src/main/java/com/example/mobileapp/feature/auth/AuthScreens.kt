@@ -150,6 +150,8 @@ internal fun AuthTextField(
                     FieldError.PasswordComplexity -> R.string.auth_password_hint
                     FieldError.Token -> R.string.auth_invalid_token
                     FieldError.TimeZone -> R.string.preferences_invalid_time_zone
+                    FieldError.CandidatePhone -> R.string.candidate_phone_invalid
+                    FieldError.ResumeTitle -> R.string.candidate_resume_invalid
                     FieldError.Server -> R.string.auth_error_field
                     null -> R.string.auth_password_hint
                 }))

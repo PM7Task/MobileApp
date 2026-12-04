@@ -161,4 +161,11 @@
     <string name="consent_revoked">Отозвано %1$s</string>
     <string name="consent_revoke">Отозвать согласие</string>
     <string name="consent_confirm_revoke">Отозвать согласие «%1$s»?</string>
+    <string name="candidate_details">Контактные данные и резюме</string>
+    <string name="candidate_edit_details">Изменить данные кандидата</string>
+    <string name="candidate_phone">Телефон</string>
+    <string name="candidate_resume">Заголовок резюме</string>
+    <string name="candidate_missing">Не указано</string>
+    <string name="candidate_phone_invalid">Введите номер с кодом страны, например +77010000000.</string>
+    <string name="candidate_resume_invalid">Введите заголовок длиной до 160 символов.</string>
 </resources>

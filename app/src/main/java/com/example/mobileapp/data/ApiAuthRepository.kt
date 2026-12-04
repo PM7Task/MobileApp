@@ -7,6 +7,7 @@ import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.Department
 import com.example.mobileapp.domain.Consent
+import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.OrganizationMember
@@ -61,6 +62,11 @@ internal class ApiAuthRepository(
     override suspend fun updateProfile(accessToken: String, displayName: String) =
         request(200, { response: AccountProfileResponse? -> response.toProfile() }) {
             updateProfile(accessToken.bearer(), UpdateProfileRequest(displayName))
+        }
+
+    override suspend fun updateCandidateDetails(accessToken: String, details: CandidateDetails) =
+        request(200, { response: AccountProfileResponse? -> response.toProfile() }) {
+            updateProfile(accessToken.bearer(), UpdateProfileRequest(null, CandidateDetailsUpdateRequest(details.phone, details.resumeTitle)))
         }
 
     override suspend fun preferences(accessToken: String) =
@@ -237,7 +243,9 @@ private fun OrganizationMemberResponse.toMember(): OrganizationMember {
 
 private fun AccountProfileResponse?.toProfile(): AccountProfile {
     requireNotNull(this)
-    return AccountProfile(toAccount(user, context), allowedActions.toSet())
+    val account = toAccount(user, context)
+    require(candidateProfile == null || account.context.role == UserRole.Candidate)
+    return AccountProfile(account, allowedActions.toSet(), candidateProfile?.let { CandidateDetails(it.phone, it.resumeTitle) })
 }
 
 private fun PreferencesResponse?.toPreferences(): AccountPreferences {

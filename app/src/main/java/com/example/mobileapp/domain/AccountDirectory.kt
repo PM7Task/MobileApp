@@ -3,7 +3,15 @@ package com.example.mobileapp.domain
 import java.time.Instant
 import java.util.UUID
 
-internal data class AccountProfile(val account: Account, val allowedActions: Set<String>)
+internal data class AccountProfile(
+    val account: Account,
+    val allowedActions: Set<String>,
+    val candidateDetails: CandidateDetails? = null,
+)
+
+internal data class CandidateDetails(val phone: String?, val resumeTitle: String?)
+
+internal const val UPDATE_CANDIDATE_DETAILS = "candidateProfile.update"
 
 internal data class Membership(val id: UUID, val organizationId: UUID, val organizationName: String, val role: UserRole)
 
