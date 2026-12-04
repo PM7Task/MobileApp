@@ -25,6 +25,10 @@ import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.domain.StaffVacancyScope
+import com.example.mobileapp.feature.vacancies.STAFF_VACANCIES
+import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
+import com.example.mobileapp.feature.vacancies.staffVacancyRoutes
 import com.example.mobileapp.feature.vacancies.VACANCY_CATALOG
 import com.example.mobileapp.feature.vacancies.VacanciesViewModel
 import com.example.mobileapp.feature.vacancies.vacancyRoutes
@@ -69,6 +73,7 @@ internal fun SmartHireApp(
     onLocalPermission: () -> Unit,
     onRefresh: () -> Unit,
     vacancies: VacanciesViewModel? = null,
+    staffVacancies: StaffVacanciesViewModel? = null,
 ) {
     val theme by appearance.theme.collectAsStateWithLifecycle()
     val session by auth.session.collectAsStateWithLifecycle()
@@ -99,7 +104,7 @@ internal fun SmartHireApp(
                     account.context.departmentId,
                     account.context.role,
                 ) {
-                    WorkspaceNavigation(account, ui, auth, appearance, theme, onLocalPermission, vacancies)
+                    WorkspaceNavigation(account, ui, auth, appearance, theme, onLocalPermission, vacancies, staffVacancies)
                 }
             }
         }
@@ -211,6 +216,7 @@ private fun WorkspaceNavigation(
     theme: ThemeMode,
     onLocalPermission: () -> Unit,
     vacancies: VacanciesViewModel?,
+    staffVacancies: StaffVacanciesViewModel?,
 ) {
     val navigation = rememberNavController()
     var reloadProfile by remember { mutableIntStateOf(0) }
@@ -219,8 +225,10 @@ private fun WorkspaceNavigation(
         value = auth.profile()
     }
     val home = "workspace/${account.context.role.wireName}"
+    val staffScope = StaffVacancyScope.from(account)
     NavHost(navigation, startDestination = home) {
         accountRoutes(navigation, { profileResult }, { reloadProfile++ }, auth, onLocalPermission)
+        staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission)
         composable(home) {
             WorkspaceScreen(
                 (profileResult as? AuthResult.Success)?.value?.account ?: account, ui,
@@ -236,6 +244,9 @@ private fun WorkspaceNavigation(
                 onLogout = { auth.logout() },
                 onLocalPermission = onLocalPermission,
                 onProfile = { navigation.open(PROFILE) },
+                onStaffVacancies = if (staffScope != null && staffVacancies != null) {
+                    { navigation.open(STAFF_VACANCIES) }
+                } else null,
                 onVacancies = if (vacancies != null && account.context.role == UserRole.Candidate) {
                     { navigation.open(VACANCY_CATALOG) }
                 } else null,

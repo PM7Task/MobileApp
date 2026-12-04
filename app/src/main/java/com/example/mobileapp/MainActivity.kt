@@ -26,6 +26,7 @@ import com.example.mobileapp.feature.auth.AuthViewModel
 import com.example.mobileapp.feature.settings.AppearanceViewModel
 import com.example.mobileapp.feature.status.ServiceStatusViewModel
 import com.example.mobileapp.feature.vacancies.VacanciesViewModel
+import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -33,6 +34,7 @@ class MainActivity : AppCompatActivity() {
     internal lateinit var statusRepository: ServiceStatusRepository
     private val auth by viewModels<AuthViewModel>()
     private val vacancies by viewModels<VacanciesViewModel>()
+    private val staffVacancies by viewModels<StaffVacanciesViewModel>()
     private val appearance by viewModels<AppearanceViewModel> {
         viewModelFactory {
             initializer {
@@ -78,6 +80,7 @@ class MainActivity : AppCompatActivity() {
                     if (canReachLocalServer(this)) model.refresh() else requestLocalNetwork()
                 },
                 vacancies = vacancies,
+                staffVacancies = staffVacancies,
             )
         }
     }

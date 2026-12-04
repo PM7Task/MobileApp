@@ -27,6 +27,15 @@ import com.example.mobileapp.domain.VacancyCatalog
 import com.example.mobileapp.domain.VacancyDetails
 import com.example.mobileapp.domain.VacancyQuery
 import com.example.mobileapp.domain.VacancySummary
+import com.example.mobileapp.domain.StaffVacancyDetails
+import com.example.mobileapp.domain.StaffVacancyDraft
+import com.example.mobileapp.domain.StaffVacancyQuery
+import com.example.mobileapp.domain.StaffVacancyRepository
+import com.example.mobileapp.domain.StaffVacancyScope
+import com.example.mobileapp.domain.StaffVacancySummary
+import com.example.mobileapp.domain.VacancyAction
+import com.example.mobileapp.domain.VacancyStatus
+import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
 import com.example.mobileapp.feature.vacancies.VacanciesViewModel
 import com.example.mobileapp.domain.Department
 import com.example.mobileapp.domain.Consent
@@ -267,10 +276,49 @@ class AuthNavigationTest {
         text(R.string.workspace_candidate).assertDoesNotExist()
     }
 
+    @Test
+    fun assignedManagerCanApproveButCannotPublishFromStaffVacancy() {
+        val memberId = UUID(0, 2)
+        val vacancy = VacancySummary(MEMBERSHIP, "Synthetic vacancy", "Example company", "Almaty", EmploymentType.FullTime, null, null, null)
+        val original = StaffVacancyDetails(
+            StaffVacancySummary(vacancy, VacancyStatus.PendingApproval, 2, null),
+            VacancyDetails(vacancy, "Synthetic description", emptyList(), emptyList(), emptyList()),
+            setOf(memberId), memberId, null,
+        )
+        var acted: Pair<VacancyAction, Int>? = null
+        val staff = StaffVacanciesViewModel(object : StaffVacancyRepository {
+            override suspend fun list(scope: StaffVacancyScope, query: StaffVacancyQuery, page: Int) =
+                AuthResult.Success(AccountPage(listOf(original.summary), page, 20, 1))
+
+            override suspend fun detail(scope: StaffVacancyScope, id: UUID) = AuthResult.Success(original)
+
+            override suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft) = AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun act(scope: StaffVacancyScope, id: UUID, version: Int, action: VacancyAction, reason: String?): AuthResult<StaffVacancyDetails> {
+                acted = action to version
+                return AuthResult.Success(original.copy(summary = original.summary.copy(status = VacancyStatus.Approved, version = 3)))
+            }
+        })
+        mount(FixtureAuth().apply { contextRole = UserRole.HiringManager }, savedToken = "refresh-synthetic", staffVacancies = staff)
+        click(R.string.staff_vacancies)
+        compose.onNodeWithText(vacancy.title).assertIsDisplayed().performClick()
+        text(R.string.staff_publish).assertDoesNotExist()
+        click(R.string.staff_approve)
+        assertEquals(null, acted)
+        text(R.string.staff_confirm).performClick()
+        compose.waitUntil(10_000) { acted == (VacancyAction.Approve to 2) }
+        text(R.string.staff_approved).assertIsDisplayed()
+        text(R.string.staff_publish).assertDoesNotExist()
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
         vacancies: VacanciesViewModel? = null,
+        staffVacancies: StaffVacanciesViewModel? = null,
         clock: () -> Long = android.os.SystemClock::elapsedRealtime,
     ) {
         val storage = object : SessionTokenStore {
@@ -285,7 +333,7 @@ class AuthNavigationTest {
         val service = ServiceStatusViewModel(serviceRepository) { true }
         val appearance = AppearanceViewModel(AppearancePreferences(context))
         val model = AuthViewModel(SessionManager(backend, storage, clock))
-        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}, vacancies) }
+        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}, vacancies, staffVacancies) }
     }
 
     private fun text(id: Int) = compose.onNodeWithText(context.getString(id))

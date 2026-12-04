@@ -155,7 +155,7 @@ private fun VacancyFilter(@StringRes label: Int, @StringRes current: Int, conten
 }
 
 @Composable
-private fun ListingCard(title: String, company: String, onClick: () -> Unit, extra: @Composable () -> Unit) {
+internal fun ListingCard(title: String, company: String, onClick: () -> Unit, extra: @Composable () -> Unit) {
     OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -200,14 +200,14 @@ internal fun VacancyDetailsScreen(
 }
 
 @Composable
-private fun VacancyDetailList(@StringRes title: Int, items: List<String>) {
+internal fun VacancyDetailList(@StringRes title: Int, items: List<String>) {
     if (items.isEmpty()) return
     Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
     items.forEach { Text(it) }
 }
 
 @Composable
-private fun VacancySalary(summary: VacancySummary) {
+internal fun VacancySalary(summary: VacancySummary) {
     val code = summary.currency ?: return
     val currency = runCatching { Currency.getInstance(code) }.getOrNull() ?: return
     val scale = currency.defaultFractionDigits
@@ -225,7 +225,7 @@ private fun VacancySalary(summary: VacancySummary) {
 }
 
 @StringRes
-private fun employmentLabel(type: EmploymentType) = when (type) {
+internal fun employmentLabel(type: EmploymentType) = when (type) {
     EmploymentType.FullTime -> R.string.vacancies_full_time
     EmploymentType.PartTime -> R.string.vacancies_part_time
     EmploymentType.Contract -> R.string.vacancies_contract
@@ -234,7 +234,7 @@ private fun employmentLabel(type: EmploymentType) = when (type) {
 }
 
 @StringRes
-private fun sortLabel(order: VacancyOrder) = when (order) {
+internal fun sortLabel(order: VacancyOrder) = when (order) {
     VacancyOrder.Recent -> R.string.vacancies_recent
     VacancyOrder.Oldest -> R.string.vacancies_oldest
     VacancyOrder.Title -> R.string.vacancies_title_order
