@@ -18,6 +18,7 @@ import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.parseUuid
 import com.example.mobileapp.feature.auth.AuthViewModel
+import com.example.mobileapp.feature.applications.openStaffApplications
 import java.util.UUID
 
 internal const val STAFF_VACANCIES = "staff-vacancies"
@@ -39,6 +40,7 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
     scope: StaffVacancyScope?,
     auth: AuthViewModel,
     onLocalPermission: () -> Unit,
+    showApplications: Boolean = false,
 ) {
     if (model == null || scope == null) return
     val goBack = { navigation.popBackStack(); Unit }
@@ -81,7 +83,8 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
             { navigation.navigate("$EDIT/$id") { launchSingleTop = true } },
             { navigation.navigate("$PUBLICATIONS/$id") { launchSingleTop = true } },
             { navigation.navigate("$TRANSFER/$id") { launchSingleTop = true } },
-            goBack, onLocalPermission,
+            onApplications = if (showApplications) ({ navigation.openStaffApplications(id) }) else null,
+            onBack = goBack, onLocalPermission = onLocalPermission,
         )
     }
     composable("$PUBLICATIONS/{id}") { entry ->

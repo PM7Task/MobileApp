@@ -316,4 +316,8 @@
     <string name="applications_withdrawn">Withdrawn</string>
     <string name="applications_unknown">Unknown stage</string>
     <string name="applications_candidate_withdrew">The candidate withdrew the application.</string>
+    <string name="staff_applications_title">Candidate applications</string>
+    <string name="staff_applications_vacancy">Vacancy applications</string>
+    <string name="staff_applications_search">Search by vacancy or candidate name</string>
+    <string name="staff_applications_source">Placement ID: %1$s</string>
 </resources>

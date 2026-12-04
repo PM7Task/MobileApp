@@ -24,6 +24,7 @@ import com.example.mobileapp.data.AppearancePreferences
 import com.example.mobileapp.domain.ServiceStatusRepository
 import com.example.mobileapp.feature.auth.AuthViewModel
 import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
+import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.feature.settings.AppearanceViewModel
 import com.example.mobileapp.feature.status.ServiceStatusViewModel
 import com.example.mobileapp.feature.vacancies.VacanciesViewModel
@@ -36,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private val auth by viewModels<AuthViewModel>()
     private val vacancies by viewModels<VacanciesViewModel>()
     private val applications by viewModels<CandidateApplicationsViewModel>()
+    private val staffApplications by viewModels<StaffApplicationsViewModel>()
     private val staffVacancies by viewModels<StaffVacanciesViewModel>()
     private val appearance by viewModels<AppearanceViewModel> {
         viewModelFactory {
@@ -84,6 +86,7 @@ class MainActivity : AppCompatActivity() {
                 vacancies = vacancies,
                 staffVacancies = staffVacancies,
                 applications = applications,
+                staffApplications = staffApplications,
             )
         }
     }

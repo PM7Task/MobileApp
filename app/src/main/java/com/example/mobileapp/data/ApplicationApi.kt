@@ -30,7 +30,34 @@ internal class ApplicationBody(
 @Serializable
 internal class ApplicationEventBody(val version: Int, val canonicalStage: String, val statusReason: String?, val occurredAt: String)
 
-internal interface CandidateApplicationApi {
+@Serializable
+internal class StaffApplicationBody(
+    val id: String,
+    val vacancyId: String,
+    val vacancyTitle: String,
+    val candidateId: String,
+    val candidateDisplayName: String,
+    val publicationId: String?,
+    val canonicalStage: String,
+    val statusReason: String?,
+    val version: Int,
+    val updatedAt: String,
+)
+
+internal interface ApplicationApi {
+    @GET("api/v1/applications")
+    suspend fun staffList(
+        @Header("Authorization") authorization: String,
+        @Query("page") page: Int,
+        @Query("vacancyId") vacancyId: String?,
+        @Query("search") search: String?,
+        @Query("stage") stage: String?,
+        @Query("sort") sort: String,
+    ): Response<AccountPageResponse<StaffApplicationBody>>
+
+    @GET("api/v1/applications/{id}")
+    suspend fun staffDetail(@Header("Authorization") authorization: String, @Path("id") id: String): Response<StaffApplicationBody>
+
     @POST("api/v1/applications")
     suspend fun apply(
         @Header("Authorization") authorization: String,

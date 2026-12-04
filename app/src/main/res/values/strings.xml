@@ -318,4 +318,8 @@
     <string name="applications_withdrawn">Отозван</string>
     <string name="applications_unknown">Этап не определён</string>
     <string name="applications_candidate_withdrew">Кандидат отозвал отклик.</string>
+    <string name="staff_applications_title">Отклики кандидатов</string>
+    <string name="staff_applications_vacancy">Отклики на вакансию</string>
+    <string name="staff_applications_search">Поиск по вакансии или имени кандидата</string>
+    <string name="staff_applications_source">ID размещения: %1$s</string>
 </resources>

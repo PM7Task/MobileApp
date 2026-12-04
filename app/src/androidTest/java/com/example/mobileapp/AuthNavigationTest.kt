@@ -21,6 +21,9 @@ import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.domain.CandidateApplication
 import com.example.mobileapp.domain.CandidateApplicationRepository
 import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
+import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
+import com.example.mobileapp.domain.StaffApplication
+import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionTokenStore
 import com.example.mobileapp.data.AppearancePreferences
@@ -350,7 +353,26 @@ class AuthNavigationTest {
                 return AuthResult.Success(original.copy(summary = original.summary.copy(status = VacancyStatus.Approved, version = 3)))
             }
         })
-        mount(FixtureAuth().apply { contextRole = UserRole.HiringManager }, savedToken = "refresh-synthetic", staffVacancies = staff)
+        var filteredVacancy: UUID? = null
+        val record = StaffApplication(UUID(0, 150), vacancy.id, vacancy.title, UUID(0, 151), "Synthetic Candidate",
+            UUID(0, 152), ApplicationStage.New, null, Instant.EPOCH)
+        val staffApplications = StaffApplicationsViewModel(object : StaffApplicationRepository {
+            override suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery): AuthResult<AccountPage<StaffApplication>> {
+                filteredVacancy = vacancyId
+                return AuthResult.Success(AccountPage(listOf(record), page, 20, 1))
+            }
+
+            override suspend fun detail(scope: StaffVacancyScope, id: UUID) = AuthResult.Success(record)
+
+            override suspend fun timeline(scope: StaffVacancyScope, id: UUID, page: Int) =
+                AuthResult.Success(AccountPage(listOf(ApplicationEvent(1, ApplicationStage.New, null, Instant.EPOCH)), page, 20, 1))
+        })
+        mount(FixtureAuth().apply { contextRole = UserRole.HiringManager }, savedToken = "refresh-synthetic",
+            staffVacancies = staff, staffApplications = staffApplications)
+        click(R.string.staff_applications_title)
+        text(R.string.staff_applications_title).assertIsDisplayed()
+        assertEquals(null, filteredVacancy)
+        click(R.string.appearance_back)
         click(R.string.staff_vacancies)
         compose.onNodeWithText(vacancy.title).assertIsDisplayed().performClick()
         text(R.string.staff_publish).assertDoesNotExist()
@@ -366,6 +388,15 @@ class AuthNavigationTest {
         compose.onNodeWithText("https://example.test/job").assertIsDisplayed()
         text(R.string.publication_register).assertDoesNotExist()
         text(R.string.publication_edit).assertDoesNotExist()
+        click(R.string.appearance_back)
+        click(R.string.staff_applications_title)
+        text(R.string.staff_applications_vacancy).assertIsDisplayed()
+        compose.onNodeWithText(record.candidateName).performScrollTo().performClick()
+        assertEquals(vacancy.id, filteredVacancy)
+        text(R.string.applications_withdraw).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.staff_applications_source, record.publicationId.toString())).assertIsDisplayed()
+        click(R.string.applications_history)
+        text(R.string.applications_new).assertIsDisplayed()
     }
 
     @Test
@@ -473,6 +504,7 @@ class AuthNavigationTest {
         vacancies: VacanciesViewModel? = null,
         staffVacancies: StaffVacanciesViewModel? = null,
         applications: CandidateApplicationsViewModel? = null,
+        staffApplications: StaffApplicationsViewModel? = null,
         clock: () -> Long = android.os.SystemClock::elapsedRealtime,
     ) {
         val storage = object : SessionTokenStore {
@@ -487,7 +519,7 @@ class AuthNavigationTest {
         val service = ServiceStatusViewModel(serviceRepository) { true }
         val appearance = AppearanceViewModel(AppearancePreferences(context))
         val model = AuthViewModel(SessionManager(backend, storage, clock))
-        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}, vacancies, staffVacancies, applications) }
+        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}, vacancies, staffVacancies, applications, staffApplications) }
     }
 
     private fun text(id: Int) = compose.onNodeWithText(context.getString(id))

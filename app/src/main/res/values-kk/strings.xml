@@ -316,4 +316,8 @@
     <string name="applications_withdrawn">Қайтарылды</string>
     <string name="applications_unknown">Кезең белгісіз</string>
     <string name="applications_candidate_withdrew">Кандидат өтінімді қайтарып алды.</string>
+    <string name="staff_applications_title">Кандидаттардың өтінімдері</string>
+    <string name="staff_applications_vacancy">Бос орынға берілген өтінімдер</string>
+    <string name="staff_applications_search">Бос орын немесе кандидат аты бойынша іздеу</string>
+    <string name="staff_applications_source">Орналастыру ID: %1$s</string>
 </resources>

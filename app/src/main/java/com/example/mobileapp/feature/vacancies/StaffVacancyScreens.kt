@@ -134,6 +134,7 @@ internal fun StaffVacancyDetailScreen(
     onEdit: () -> Unit,
     onPublications: () -> Unit,
     onTransfer: () -> Unit,
+    onApplications: (() -> Unit)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -167,6 +168,7 @@ internal fun StaffVacancyDetailScreen(
                     AuthButton(vacancyActionLabel(action, detail.summary.status)) { selected = action }
                 }
             }
+            onApplications?.let { AuthTextAction(R.string.staff_applications_title, onClick = it) }
             AuthTextAction(R.string.publication_title, onClick = onPublications)
             detail.template?.let { Text(stringResource(R.string.templates_origin, it.id.toString(), it.version)) }
             Text(detail.content.description)

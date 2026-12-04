@@ -4,8 +4,8 @@ import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.core.security.SessionTokenStore
 import com.example.mobileapp.data.ApiAuthRepository
-import com.example.mobileapp.data.ApiCandidateApplicationRepository
-import com.example.mobileapp.data.CandidateApplicationApi
+import com.example.mobileapp.data.ApiApplicationRepository
+import com.example.mobileapp.data.ApplicationApi
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.data.AuthApi
@@ -765,8 +765,8 @@ class AuthSessionTest {
     @Test
     fun candidateApplicationPathsPayloadsAndVersionsFollowOpenApi() = runTest {
         val session = login()
-        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(CandidateApplicationApi::class.java)
-        val repo = ApiCandidateApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
         val id = UUID(0, 141)
         val vacancy = UUID(0, 142)
         val key = UUID(0, 143)
@@ -809,8 +809,8 @@ class AuthSessionTest {
     @Test
     fun candidateApplicationDuplicateAndSessionChangeAreHandled() = runTest {
         val session = login()
-        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(CandidateApplicationApi::class.java)
-        val repo = ApiCandidateApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
         val id = UUID(0, 144)
         server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"application_exists"}"""))
         assertEquals(AuthResult.Failure(AuthIssue.ApplicationExists), repo.apply(USER_ID, id, id))
@@ -820,6 +820,64 @@ class AuthSessionTest {
         server.takeRequest()
         assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.timeline(USER_ID, id, 1))
         assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun staffApplicationsUseVacancyFilterAndStaffOnlyFields() = runTest {
+        val session = login()
+        val org = UUID(0, 150)
+        val vacancy = UUID(0, 151)
+        val id = UUID(0, 152)
+        val candidate = UUID(0, 153)
+        val placement = UUID(0, 154)
+        server.enqueue(tokens("hr", membership = org, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val body = applicationBody(id, vacancy).dropLast(1) +
+            ""","candidateId":"$candidate","candidateDisplayName":"Example Candidate","publicationId":"$placement"}"""
+        val query = ApplicationQuery("Example", ApplicationStage.New, true)
+        val page = """{"items":[$body],"page":2,"pageSize":20,"total":"21"}"""
+        server.enqueue(MockResponse().setBody(page))
+        val record = (repo.list(scope, vacancy, 2, query) as AuthResult.Success).value.items.single()
+        assertEquals(candidate, record.candidateId)
+        assertEquals(placement, record.publicationId)
+        val list = server.takeRequest()
+        assertEquals("/api/v1/applications?page=2&vacancyId=$vacancy&search=Example&stage=new&sort=updatedAt", list.path)
+        assertEquals("Bearer access-hr", list.getHeader("Authorization"))
+
+        server.enqueue(MockResponse().setBody(body))
+        assertEquals(record, (repo.detail(scope, id) as AuthResult.Success).value)
+        assertEquals("/api/v1/applications/$id", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody(page))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.list(scope, UUID(0, 155), 2, query))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"code":"not_found"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.NotFound), repo.timeline(scope, id, 1))
+        assertEquals("/api/v1/applications/$id/timeline?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun staffApplicationsCheckMembershipAgainBeforeRetryingAfterRefresh() = runTest {
+        val session = login()
+        val org = UUID(0, 156)
+        val other = UUID(0, 157)
+        server.enqueue(tokens("manager", membership = org, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.list(scope.copy(role = UserRole.Admin), null, 1, ApplicationQuery()))
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(tokens("different-context", membership = other, role = "hiringManager"))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.detail(scope, UUID(0, 158)))
+        assertEquals("Bearer access-manager", server.takeRequest().getHeader("Authorization"))
+        assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
+        assertEquals(4, server.requestCount)
     }
 
     private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {

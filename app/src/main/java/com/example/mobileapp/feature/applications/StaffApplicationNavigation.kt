@@ -1,0 +1,113 @@
+package com.example.mobileapp.feature.applications
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.example.mobileapp.R
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.StaffApplication
+import com.example.mobileapp.domain.StaffVacancyScope
+import com.example.mobileapp.domain.parseUuid
+import com.example.mobileapp.feature.auth.AuthButton
+import com.example.mobileapp.feature.auth.AuthFailure
+import com.example.mobileapp.feature.auth.AuthPage
+import com.example.mobileapp.feature.auth.AuthTextAction
+import com.example.mobileapp.feature.vacancies.ListingCard
+import java.util.UUID
+
+private const val LIST = "staff-applications"
+private const val DETAIL = "staff-application"
+private const val TIMELINE = "staff-application-timeline"
+
+internal fun NavController.openStaffApplications(vacancyId: UUID? = null) {
+    navigate(if (vacancyId == null) LIST else "$LIST?vacancyId=$vacancyId") { launchSingleTop = true }
+}
+
+internal fun NavGraphBuilder.staffApplicationRoutes(
+    navigation: NavController,
+    scope: StaffVacancyScope,
+    model: StaffApplicationsViewModel,
+    onLocalPermission: () -> Unit,
+) {
+    if (!scope.canBrowse) return
+    val back = { navigation.popBackStack(); Unit }
+    composable("$LIST?vacancyId={vacancyId}", arguments = listOf(navArgument("vacancyId") {
+        type = NavType.StringType
+        nullable = true
+        defaultValue = null
+    })) { entry ->
+        val filter = entry.arguments?.getString("vacancyId")
+        val vacancyId = filter?.let(::applicationId)
+        if (filter == null || vacancyId != null) ApplicationListScreen(
+            if (vacancyId == null) R.string.staff_applications_title else R.string.staff_applications_vacancy,
+            R.string.staff_applications_search,
+            { page, query -> model.list(scope, vacancyId, page, query) },
+            back, onLocalPermission,
+        ) { application ->
+            ListingCard(application.candidateName, application.vacancyTitle, {
+                navigation.navigate("$DETAIL/${application.id}") { launchSingleTop = true }
+            }) {
+                Text(stringResource(stageLabel(application.stage)))
+                Text(applicationDate(application.updatedAt))
+            }
+        }
+    }
+    composable("$DETAIL/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let(::applicationId)
+        if (id != null) StaffApplicationDetailScreen(
+            { model.detail(scope, id) },
+            { navigation.navigate("$TIMELINE/$id") { launchSingleTop = true } },
+            back, onLocalPermission,
+        )
+    }
+    composable("$TIMELINE/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let(::applicationId)
+        if (id != null) ApplicationTimelineScreen({ page -> model.timeline(scope, id, page) }, back, onLocalPermission)
+    }
+}
+
+private fun applicationId(value: String) = runCatching { parseUuid(value) }.getOrNull()
+
+@Composable
+private fun StaffApplicationDetailScreen(
+    load: suspend () -> AuthResult<StaffApplication>,
+    onHistory: () -> Unit,
+    onBack: () -> Unit,
+    onLocalPermission: () -> Unit,
+) {
+    var revision by remember { mutableIntStateOf(0) }
+    RefreshApplicationsOnResume { revision++ }
+    val result by produceState<AuthResult<StaffApplication>?>(null, revision) {
+        value = null
+        value = load()
+    }
+    AuthPage(R.string.applications_detail, result == null) {
+        when (val response = result) {
+            is AuthResult.Success -> {
+                val item = response.value
+                Text(item.candidateName, style = MaterialTheme.typography.headlineSmall)
+                Text(item.vacancyTitle)
+                Text(stringResource(stageLabel(item.stage)))
+                ApplicationReason(item.statusReason)
+                Text(applicationDate(item.updatedAt))
+                item.publicationId?.let { Text(stringResource(R.string.staff_applications_source, it.toString())) }
+                AuthButton(R.string.applications_history, onClick = onHistory)
+            }
+            is AuthResult.Failure -> AuthFailure(response, onLocalPermission)
+            null -> Unit
+        }
+        AuthTextAction(R.string.staff_reload, result != null) { revision++ }
+        AuthTextAction(R.string.appearance_back, onClick = onBack)
+    }
+}

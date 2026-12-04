@@ -1,6 +1,7 @@
 package com.example.mobileapp.feature.applications
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,22 @@ internal fun ApplicationsList(
     onOpen: (UUID) -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+) = ApplicationListScreen(
+    R.string.applications_title, R.string.applications_search, load, onBack, onLocalPermission,
+) { item ->
+    ListingCard(item.vacancyTitle, stringResource(stageLabel(item.stage)), { onOpen(item.id) }) {
+        Text(applicationDate(item.updatedAt))
+    }
+}
+
+@Composable
+internal fun <T> ApplicationListScreen(
+    @StringRes title: Int,
+    @StringRes searchLabel: Int,
+    load: suspend (Int, ApplicationQuery) -> AuthResult<AccountPage<T>>,
+    onBack: () -> Unit,
+    onLocalPermission: () -> Unit,
+    row: @Composable (T) -> Unit,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var stage by rememberSaveable { mutableStateOf<ApplicationStage?>(null) }
@@ -58,12 +75,12 @@ internal fun ApplicationsList(
     var page by rememberSaveable { mutableIntStateOf(1) }
     var revision by remember { mutableIntStateOf(0) }
     RefreshApplicationsOnResume { revision++ }
-    val records by produceState<AuthResult<AccountPage<CandidateApplication>>?>(null, page, revision) {
+    val records by produceState<AuthResult<AccountPage<T>>?>(null, page, revision) {
         value = null
         value = load(page, ApplicationQuery(appliedSearch, appliedStage, appliedOldest))
     }
-    AuthPage(R.string.applications_title, records == null) {
-        AuthTextField(search, { search = it.take(128) }, R.string.applications_search, false, null)
+    AuthPage(title, records == null) {
+        AuthTextField(search, { search = it.take(128) }, searchLabel, false, null)
         StaffPicker(R.string.applications_stage, stage, listOf<ApplicationStage?>(null) + ApplicationStage.entries,
             { if (it == null) R.string.applications_any_stage else stageLabel(it) }) { stage = it }
         StaffPicker(R.string.vacancies_order, oldest, listOf(false, true),
@@ -78,11 +95,7 @@ internal fun ApplicationsList(
         when (val response = records) {
             is AuthResult.Success -> {
                 if (response.value.items.isEmpty()) Text(stringResource(R.string.applications_empty))
-                response.value.items.forEach { item ->
-                    ListingCard(item.vacancyTitle, stringResource(stageLabel(item.stage)), { onOpen(item.id) }) {
-                        Text(applicationDate(item.updatedAt))
-                    }
-                }
+                response.value.items.forEach { row(it) }
                 DirectoryPagination(response.value) { page = it }
             }
             is AuthResult.Failure -> AuthFailure(response, onLocalPermission)
@@ -225,7 +238,7 @@ internal fun VacancyApplicationAction(
 }
 
 @Composable
-private fun RefreshApplicationsOnResume(refresh: () -> Unit) {
+internal fun RefreshApplicationsOnResume(refresh: () -> Unit) {
     var paused by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { paused = true }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -237,19 +250,19 @@ private fun RefreshApplicationsOnResume(refresh: () -> Unit) {
 }
 
 @Composable
-private fun applicationDate(value: Instant): String {
+internal fun applicationDate(value: Instant): String {
     val locale = LocalConfiguration.current.locales[0]
     val format = remember(locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(locale) }
     return format.withZone(ZoneId.systemDefault()).format(value)
 }
 
 @Composable
-private fun ApplicationReason(value: String?) {
+internal fun ApplicationReason(value: String?) {
     if (value == "candidate_withdrew") Text(stringResource(R.string.applications_candidate_withdrew))
     else if (!value.isNullOrBlank()) Text(value)
 }
 
-private fun stageLabel(stage: ApplicationStage?) = when (stage) {
+internal fun stageLabel(stage: ApplicationStage?) = when (stage) {
     ApplicationStage.New -> R.string.applications_new
     ApplicationStage.Screening -> R.string.applications_screening
     ApplicationStage.Interview -> R.string.applications_interview

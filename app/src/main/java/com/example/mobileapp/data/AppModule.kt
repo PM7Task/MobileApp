@@ -13,6 +13,7 @@ import com.example.mobileapp.domain.ServiceStatusRepository
 import com.example.mobileapp.domain.PublicVacancyRepository
 import com.example.mobileapp.domain.StaffVacancyRepository
 import com.example.mobileapp.domain.CandidateApplicationRepository
+import com.example.mobileapp.domain.StaffApplicationRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -61,12 +62,18 @@ internal object AppModule {
 
     @Provides
     @Singleton
-    fun candidateApplications(
+    fun applicationRepository(
         transport: ApiTransport, session: SessionManager, json: Json, @ApplicationContext context: Context,
-    ): CandidateApplicationRepository =
-        ApiCandidateApplicationRepository(transport.retrofit?.create(CandidateApplicationApi::class.java), session, json, Dispatchers.IO) {
+    ): ApiApplicationRepository =
+        ApiApplicationRepository(transport.retrofit?.create(ApplicationApi::class.java), session, json, Dispatchers.IO) {
             canReachLocalServer(context)
         }
+
+    @Provides
+    fun candidateApplications(repository: ApiApplicationRepository): CandidateApplicationRepository = repository
+
+    @Provides
+    fun staffApplications(repository: ApiApplicationRepository): StaffApplicationRepository = repository
 
     @Provides
     @Singleton
