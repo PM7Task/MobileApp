@@ -3,11 +3,14 @@ package com.example.mobileapp.data
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.SystemClock
+import androidx.room.Room
 import com.example.mobileapp.BuildConfig
 import com.example.mobileapp.canReachLocalServer
 import com.example.mobileapp.core.security.RefreshTokenStore
+import com.example.mobileapp.core.database.PublicListingsCache
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.domain.ServiceStatusRepository
+import com.example.mobileapp.domain.PublicVacancyRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -35,6 +38,16 @@ internal object AppModule {
         return ApiServiceStatusRepository(transport.retrofit?.create(HealthApi::class.java)) {
             connectivity.activeNetwork != null
         }
+    }
+
+    @Provides
+    @Singleton
+    fun publicVacancies(transport: ApiTransport, @ApplicationContext context: Context): PublicVacancyRepository {
+        val database = Room.databaseBuilder(context, PublicListingsCache::class.java, "public-listings.db").build()
+        return ApiPublicVacancyRepository(
+            transport.retrofit?.create(PublicVacancyApi::class.java), database.listings(),
+            BuildConfig.API_BASE_URL, Dispatchers.IO, System::currentTimeMillis,
+        ) { canReachLocalServer(context) }
     }
 
     @Provides

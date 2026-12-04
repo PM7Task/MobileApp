@@ -200,7 +200,7 @@ internal class ApiAuthRepository(
     }
 }
 
-private fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failure {
+internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failure {
     val issue = when (code()) {
         400 -> when (problem?.code) {
             "registration_failed" -> AuthIssue.RegistrationFailed

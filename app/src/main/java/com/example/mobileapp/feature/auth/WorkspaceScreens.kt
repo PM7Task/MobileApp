@@ -47,6 +47,7 @@ internal fun WorkspaceScreen(
     onLogout: () -> Unit,
     onLocalPermission: () -> Unit,
     onProfile: (() -> Unit)? = null,
+    onVacancies: (() -> Unit)? = null,
     onOrganization: (() -> Unit)? = null,
 ) {
     var confirmLogout by remember { mutableStateOf(false) }
@@ -58,6 +59,7 @@ internal fun WorkspaceScreen(
             else stringResource(R.string.auth_current_organization, organization.toString()),
         )
         AuthFailure(state.failure, onLocalPermission)
+        onVacancies?.let { AuthButton(R.string.vacancies_title, !state.busy, it) }
         onProfile?.let { AuthButton(R.string.account_profile, !state.busy, it) }
         onOrganization?.let { AuthButton(R.string.account_organization, !state.busy, it) }
         AuthButton(R.string.auth_switch_context, !state.busy, onContext)

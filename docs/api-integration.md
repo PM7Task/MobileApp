@@ -1,6 +1,6 @@
 # Интеграция с API
 
-[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer ddde18e](https://github.com/PM7Task/TaskServer/blob/ddde18e1f527b1b3b1aa36bc2f6f7e9c6683b769/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
+[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer 12cbd7e](https://github.com/PM7Task/TaskServer/blob/12cbd7e2bd1afd0268ed53fa31af365f2269c69c/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
 
 | Операция | Запрос | Результат |
 | --- | --- | --- |
@@ -31,6 +31,8 @@
 | PATCH `/api/v1/organizations/{id}` | Bearer, `name` и прочитанная `version` | 200 с новой версией или 409 при конфликте |
 | POST `/api/v1/organizations/{id}/invitations` | Bearer, `email` и служебная роль | 201 с подтверждением сервера |
 
-Опциональный departmentId из AuthContext участвует в проверке текущего контекста и пересоздании защищённого графа. Администратор управляет членствами через POST /api/v1/organizations/{id}/memberships и PATCH/DELETE /api/v1/organizations/{id}/memberships/{membershipId}. PATCH передаёт версию строки, роль и nullable departmentId. Назначаются роли HR, руководителя и интервьюера. Коды из приглашения и восстановления вводятся вручную. Локальная доставка требует серверной настройки `AuthDelivery__Directory`. Содержимое кодов и пароли хранятся в памяти формы. `ProblemDetails` обрабатывается по статусу, коду и ключам полей.
+Опциональный departmentId из AuthContext участвует в проверке текущего контекста и пересоздании защищённого графа. Администратор управляет членствами через POST /api/v1/organizations/{id}/memberships и PATCH/DELETE /api/v1/organizations/{id}/memberships/{membershipId}. PATCH передаёт версию строки, роль и nullable departmentId. Назначаются роли HR, руководителя и интервьюера. Публичная часть вакансий доступна без Bearer через `GET /api/v1/public/vacancies` и `GET /api/v1/public/vacancies/{id}`. Каталог передаёт `page`, `search`, `location`, `employmentType` и `sort`; карточка запрашивается отдельно. Список отображает только `published`. При сетевой ошибке или 5xx базовый запрос первой страницы может показать помеченный кэш до 15 минут. Карточки загружаются с сервера.
+
+Коды из приглашения и восстановления вводятся вручную. Локальная доставка требует серверной настройки `AuthDelivery__Directory`. Содержимое кодов и пароли хранятся в памяти формы. `ProblemDetails` обрабатывается по статусу, коду и ключам полей.
 
 Debug по умолчанию использует `http://10.0.2.2:5085`. Для альтернативного сервера задаётся `smartHireDebugApiUrl`. Для release `smartHireReleaseApiUrl` задаётся как HTTPS origin. OkHttp отключает HTTP-перенаправления и автоматические повторы. Клиент повторяет защищённый запрос один раз после 401 и успешного refresh.

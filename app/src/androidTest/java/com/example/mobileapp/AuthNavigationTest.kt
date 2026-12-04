@@ -21,6 +21,13 @@ import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
+import com.example.mobileapp.domain.PublicVacancyRepository
+import com.example.mobileapp.domain.EmploymentType
+import com.example.mobileapp.domain.VacancyCatalog
+import com.example.mobileapp.domain.VacancyDetails
+import com.example.mobileapp.domain.VacancyQuery
+import com.example.mobileapp.domain.VacancySummary
+import com.example.mobileapp.feature.vacancies.VacanciesViewModel
 import com.example.mobileapp.domain.Department
 import com.example.mobileapp.domain.Consent
 import com.example.mobileapp.domain.CandidateDetails
@@ -242,9 +249,28 @@ class AuthNavigationTest {
         assertEquals(Department(MEMBERSHIP, null, "New department", 1), backend.departmentItems.single())
     }
 
+    @Test
+    fun publicCatalogAndVacancyDetailsAreReachableWithoutSession() {
+        val listing = VacancySummary(MEMBERSHIP, "Synthetic Android role", "Example company", "Almaty", EmploymentType.FullTime, null, null, null)
+        val vacancies = VacanciesViewModel(object : PublicVacancyRepository {
+            override suspend fun catalog(query: VacancyQuery, page: Int) =
+                AuthResult.Success(VacancyCatalog.Live(AccountPage(listOf(listing), page, 20, 1)))
+
+            override suspend fun vacancy(id: UUID) =
+                AuthResult.Success(VacancyDetails(listing, "Synthetic description", listOf("Kotlin"), emptyList(), emptyList()))
+        })
+        mount(FixtureAuth(), vacancies = vacancies)
+        click(R.string.vacancies_title)
+        compose.onNodeWithText(listing.title).assertIsDisplayed().performClick()
+        compose.onNodeWithText("Synthetic description").assertIsDisplayed()
+        compose.onNodeWithText("Kotlin").assertIsDisplayed()
+        text(R.string.workspace_candidate).assertDoesNotExist()
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
+        vacancies: VacanciesViewModel? = null,
         clock: () -> Long = android.os.SystemClock::elapsedRealtime,
     ) {
         val storage = object : SessionTokenStore {
@@ -259,7 +285,7 @@ class AuthNavigationTest {
         val service = ServiceStatusViewModel(serviceRepository) { true }
         val appearance = AppearanceViewModel(AppearancePreferences(context))
         val model = AuthViewModel(SessionManager(backend, storage, clock))
-        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}) }
+        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}, vacancies) }
     }
 
     private fun text(id: Int) = compose.onNodeWithText(context.getString(id))

@@ -24,6 +24,10 @@ import com.example.mobileapp.data.ThemeMode
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.feature.vacancies.VACANCY_CATALOG
+import com.example.mobileapp.feature.vacancies.VacanciesViewModel
+import com.example.mobileapp.feature.vacancies.vacancyRoutes
 import com.example.mobileapp.feature.account.ORGANIZATION
 import com.example.mobileapp.feature.account.PROFILE
 import com.example.mobileapp.feature.account.accountRoutes
@@ -64,6 +68,7 @@ internal fun SmartHireApp(
     onThemeApplied: (Boolean) -> Unit,
     onLocalPermission: () -> Unit,
     onRefresh: () -> Unit,
+    vacancies: VacanciesViewModel? = null,
 ) {
     val theme by appearance.theme.collectAsStateWithLifecycle()
     val session by auth.session.collectAsStateWithLifecycle()
@@ -83,7 +88,7 @@ internal fun SmartHireApp(
                 AuthTextAction(R.string.auth_forget_session, !ui.busy) { auth.logout() }
             }
             is SessionState.SignedOut -> key("public") {
-                PublicNavigation(state, ui, auth, service, appearance, theme, onLocalPermission, onRefresh)
+                PublicNavigation(state, ui, auth, service, appearance, theme, onLocalPermission, onRefresh, vacancies)
             }
             is SessionState.Active -> {
                 val account = state.account
@@ -94,7 +99,7 @@ internal fun SmartHireApp(
                     account.context.departmentId,
                     account.context.role,
                 ) {
-                    WorkspaceNavigation(account, ui, auth, appearance, theme, onLocalPermission)
+                    WorkspaceNavigation(account, ui, auth, appearance, theme, onLocalPermission, vacancies)
                 }
             }
         }
@@ -111,6 +116,7 @@ private fun PublicNavigation(
     theme: ThemeMode,
     onLocalPermission: () -> Unit,
     onRefresh: () -> Unit,
+    vacancies: VacanciesViewModel? = null,
 ) {
     val navigation = rememberNavController()
     val closeRegistration = {
@@ -140,6 +146,7 @@ private fun PublicNavigation(
                     auth.resetForm()
                     navigation.open(INVITE)
                 }
+                if (vacancies != null) AuthTextAction(R.string.vacancies_title) { navigation.open(VACANCY_CATALOG) }
                 AuthTextAction(R.string.appearance_open) { navigation.open(APPEARANCE) }
                 AuthTextAction(R.string.connection_title) { navigation.open(STATUS) }
             }
@@ -163,6 +170,7 @@ private fun PublicNavigation(
         recovery(INVITE, AccountFlow.Invitation, navigation, auth, ui, onLocalPermission)
         recovery(RESET, AccountFlow.RequestReset, navigation, auth, ui, onLocalPermission)
         recovery(RESET_CODE, AccountFlow.Reset, navigation, auth, ui, onLocalPermission)
+        vacancyRoutes(navigation, vacancies, onLocalPermission)
         appearance(navigation, appearance, theme)
     }
 }
@@ -202,6 +210,7 @@ private fun WorkspaceNavigation(
     appearance: AppearanceViewModel,
     theme: ThemeMode,
     onLocalPermission: () -> Unit,
+    vacancies: VacanciesViewModel?,
 ) {
     val navigation = rememberNavController()
     var reloadProfile by remember { mutableIntStateOf(0) }
@@ -227,6 +236,9 @@ private fun WorkspaceNavigation(
                 onLogout = { auth.logout() },
                 onLocalPermission = onLocalPermission,
                 onProfile = { navigation.open(PROFILE) },
+                onVacancies = if (vacancies != null && account.context.role == UserRole.Candidate) {
+                    { navigation.open(VACANCY_CATALOG) }
+                } else null,
                 onOrganization = if (activeOrganization(profileResult) != null) {
                     { navigation.open(ORGANIZATION) }
                 } else null,
@@ -246,6 +258,7 @@ private fun WorkspaceNavigation(
                 onLocalPermission = onLocalPermission,
             )
         }
+        vacancyRoutes(navigation, vacancies, onLocalPermission)
         appearance(navigation, appearance, theme)
     }
 }

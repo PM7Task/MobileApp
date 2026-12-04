@@ -25,12 +25,14 @@ import com.example.mobileapp.domain.ServiceStatusRepository
 import com.example.mobileapp.feature.auth.AuthViewModel
 import com.example.mobileapp.feature.settings.AppearanceViewModel
 import com.example.mobileapp.feature.status.ServiceStatusViewModel
+import com.example.mobileapp.feature.vacancies.VacanciesViewModel
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject
     internal lateinit var statusRepository: ServiceStatusRepository
     private val auth by viewModels<AuthViewModel>()
+    private val vacancies by viewModels<VacanciesViewModel>()
     private val appearance by viewModels<AppearanceViewModel> {
         viewModelFactory {
             initializer {
@@ -72,13 +74,11 @@ class MainActivity : AppCompatActivity() {
                 auth,
                 onThemeApplied = ::updateSystemBars,
                 onLocalPermission = ::requestLocalNetwork,
-            ) {
-                if (canReachLocalServer(this)) {
-                    model.refresh()
-                } else {
-                    requestLocalNetwork()
-                }
-            }
+                onRefresh = {
+                    if (canReachLocalServer(this)) model.refresh() else requestLocalNetwork()
+                },
+                vacancies = vacancies,
+            )
         }
     }
 

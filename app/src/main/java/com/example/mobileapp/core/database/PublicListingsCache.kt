@@ -7,6 +7,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 
 // Allowlist public presentation fields. Account and tenant data have no table in this schema.
 @Entity(tableName = "public_listing", primaryKeys = ["origin", "id"])
@@ -25,6 +26,15 @@ internal interface PublicListingsDao {
 
     @Query("SELECT * FROM public_listing WHERE origin = :origin AND expiresAtMillis > :now ORDER BY title, id")
     suspend fun fresh(origin: String, now: Long): List<PublicListing>
+
+    @Query("DELETE FROM public_listing WHERE origin = :origin")
+    suspend fun clearOrigin(origin: String)
+
+    @Transaction
+    suspend fun replaceSnapshot(origin: String, listings: List<PublicListing>) {
+        clearOrigin(origin)
+        upsert(listings)
+    }
 
     @Query("DELETE FROM public_listing WHERE expiresAtMillis <= :now")
     suspend fun prune(now: Long)
