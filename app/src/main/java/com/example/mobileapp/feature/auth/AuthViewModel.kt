@@ -132,6 +132,10 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
 
     suspend fun updatePreferences(change: PreferencesUpdate) = manager.updatePreferences(change)
 
+    suspend fun consents(page: Int) = manager.consents(page)
+
+    suspend fun revokeConsent(id: UUID) = manager.revokeConsent(id)
+
     suspend fun memberships(page: Int) = manager.memberships(page)
 
     suspend fun organization(id: UUID) = manager.organization(id)

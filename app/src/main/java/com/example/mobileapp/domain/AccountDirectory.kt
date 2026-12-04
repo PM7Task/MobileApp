@@ -1,5 +1,6 @@
 package com.example.mobileapp.domain
 
+import java.time.Instant
 import java.util.UUID
 
 internal data class AccountProfile(val account: Account, val allowedActions: Set<String>)
@@ -41,6 +42,16 @@ internal data class PreferencesUpdate(
     val isEmpty: Boolean get() = locale == null && timeZone == null && pushEnabled == null && emailEnabled == null
 }
 
+internal data class Consent(
+    val id: UUID,
+    val purpose: String,
+    val policyVersion: String,
+    val grantedAt: Instant,
+    val revokedAt: Instant?,
+)
+
+internal const val LIST_CONSENTS = "consent.list"
+internal const val REVOKE_CONSENT = "consent.revoke"
 internal const val UPDATE_PROFILE = "profile.update"
 internal const val READ_PREFERENCES = "preferences.read"
 internal const val UPDATE_PREFERENCES = "preferences.update"

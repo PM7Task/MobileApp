@@ -151,4 +151,12 @@
     <string name="preferences_invalid_time_zone">Enter a time zone such as Asia/Almaty or UTC.</string>
     <string name="preferences_push">Push notifications</string>
     <string name="preferences_email">Email notifications</string>
+    <string name="consent_history">Consent history</string>
+    <string name="consent_empty">There are no consents on this page.</string>
+    <string name="consent_recruitment">Recruitment</string>
+    <string name="consent_version">Policy version %1$s</string>
+    <string name="consent_granted">Granted %1$s</string>
+    <string name="consent_revoked">Revoked %1$s</string>
+    <string name="consent_revoke">Revoke consent</string>
+    <string name="consent_confirm_revoke">Revoke the consent for %1$s?</string>
 </resources>

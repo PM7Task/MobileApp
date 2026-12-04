@@ -108,6 +108,15 @@ internal interface AuthApi {
         @Body request: UpdatePreferencesRequest,
     ): Response<PreferencesResponse>
 
+    @GET("api/v1/me/consents")
+    suspend fun consents(
+        @Header("Authorization") bearer: String,
+        @Query("page") page: Int,
+    ): Response<AccountPageResponse<ConsentResponse>>
+
+    @POST("api/v1/me/consents/{id}/revoke")
+    suspend fun revokeConsent(@Header("Authorization") bearer: String, @Path("id") id: String): Response<Unit>
+
     @GET("api/v1/me/memberships")
     suspend fun memberships(@Header("Authorization") bearer: String, @Query("page") page: Int): Response<AccountPageResponse<MembershipResponse>>
 

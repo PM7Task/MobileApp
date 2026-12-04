@@ -66,6 +66,8 @@ internal interface AuthRepository {
     suspend fun updateProfile(accessToken: String, displayName: String): AuthResult<AccountProfile>
     suspend fun preferences(accessToken: String): AuthResult<AccountPreferences>
     suspend fun updatePreferences(accessToken: String, change: PreferencesUpdate): AuthResult<AccountPreferences>
+    suspend fun consents(accessToken: String, page: Int): AuthResult<AccountPage<Consent>>
+    suspend fun revokeConsent(accessToken: String, id: UUID): AuthResult<Unit>
     suspend fun memberships(accessToken: String, page: Int): AuthResult<AccountPage<Membership>>
     suspend fun organization(accessToken: String, id: UUID): AuthResult<Organization>
     suspend fun departments(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<Department>>

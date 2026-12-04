@@ -24,6 +24,7 @@ import com.example.mobileapp.domain.INVITE_STAFF
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.READ_PREFERENCES
+import com.example.mobileapp.domain.LIST_CONSENTS
 import com.example.mobileapp.domain.UPDATE_PROFILE
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.feature.auth.AuthButton
@@ -45,6 +46,7 @@ internal fun AccountProfileScreen(
     onLocalPermission: () -> Unit,
     onUpdate: (suspend (String) -> AuthResult<AccountProfile>)? = null,
     onPreferences: (() -> Unit)? = null,
+    onConsentHistory: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
@@ -99,6 +101,9 @@ internal fun AccountProfileScreen(
                 }
                 if (READ_PREFERENCES in profile.value.allowedActions && onPreferences != null) {
                     AuthButton(R.string.profile_preferences, !saving, onPreferences)
+                }
+                if (LIST_CONSENTS in profile.value.allowedActions && onConsentHistory != null) {
+                    AuthButton(R.string.consent_history, !saving, onConsentHistory)
                 }
             }
             is AuthResult.Failure -> {

@@ -405,6 +405,32 @@ class AuthSessionTest {
         assertEquals("""{"displayName":"Updated"}""", patch.body.readUtf8())
     }
 
+    @Test
+    fun consentHistoryAndRevocationUseOnlyTheAuthenticatedAccount() = runTest {
+        val session = login()
+        val consentId = UUID(0, 125)
+        server.enqueue(MockResponse().setBody(
+            """{"items":[{"id":"$consentId","purpose":"recruitment","policyVersion":"v1",
+            "grantedAt":"2026-12-04T00:00:00Z","revokedAt":null}],"page":2,"pageSize":20,"total":21}""",
+        ))
+        val record = (session.consents(2) as AuthResult.Success).value.items.single()
+        assertEquals(consentId, record.id)
+        assertEquals("v1", record.policyVersion)
+        assertNull(record.revokedAt)
+        val list = server.takeRequest()
+        assertEquals("GET", list.method)
+        assertEquals("/api/v1/me/consents?page=2", list.path)
+        assertEquals("Bearer access-initial", list.getHeader("Authorization"))
+
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.revokeConsent(consentId))
+        val revoke = server.takeRequest()
+        assertEquals("POST", revoke.method)
+        assertEquals("/api/v1/me/consents/$consentId/revoke", revoke.path)
+        assertEquals(0L, revoke.bodySize)
+        assertEquals("Bearer access-initial", revoke.getHeader("Authorization"))
+    }
+
     private suspend fun login(): SessionManager = manager().also { session ->
         session.restore()
         server.enqueue(tokens("initial"))

@@ -153,4 +153,12 @@
     <string name="preferences_invalid_time_zone">Укажи часовой пояс, например Asia/Almaty или UTC.</string>
     <string name="preferences_push">Push-уведомления</string>
     <string name="preferences_email">Уведомления по почте</string>
+    <string name="consent_history">История согласий</string>
+    <string name="consent_empty">На этой странице нет согласий.</string>
+    <string name="consent_recruitment">Подбор персонала</string>
+    <string name="consent_version">Версия политики %1$s</string>
+    <string name="consent_granted">Выдано %1$s</string>
+    <string name="consent_revoked">Отозвано %1$s</string>
+    <string name="consent_revoke">Отозвать согласие</string>
+    <string name="consent_confirm_revoke">Отозвать согласие «%1$s»?</string>
 </resources>

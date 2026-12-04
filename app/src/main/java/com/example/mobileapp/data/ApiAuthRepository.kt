@@ -6,6 +6,7 @@ import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.Department
+import com.example.mobileapp.domain.Consent
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.OrganizationMember
@@ -69,6 +70,16 @@ internal class ApiAuthRepository(
         request(200, { response: PreferencesResponse? -> response.toPreferences() }) {
             updatePreferences(accessToken.bearer(), UpdatePreferencesRequest(change.locale, change.timeZone, change.pushEnabled, change.emailEnabled))
         }
+
+    override suspend fun consents(accessToken: String, page: Int) =
+        request(200, { response: AccountPageResponse<ConsentResponse>? ->
+            response.toAccountPage {
+                Consent(parseUuid(it.id), it.purpose, it.policyVersion, Instant.parse(it.grantedAt), it.revokedAt?.let(Instant::parse))
+            }
+        }) { consents(accessToken.bearer(), page) }
+
+    override suspend fun revokeConsent(accessToken: String, id: UUID) =
+        request(204, { _: Unit? -> Unit }) { revokeConsent(accessToken.bearer(), id.toString()) }
 
     override suspend fun memberships(accessToken: String, page: Int) =
         request(200, { response: AccountPageResponse<MembershipResponse>? ->

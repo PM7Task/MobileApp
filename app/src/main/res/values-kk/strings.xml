@@ -151,4 +151,12 @@
     <string name="preferences_invalid_time_zone">Уақыт белдеуін енгізіңіз, мысалы Asia/Almaty немесе UTC.</string>
     <string name="preferences_push">Push хабарландырулары</string>
     <string name="preferences_email">Электрондық пошта хабарландырулары</string>
+    <string name="consent_history">Келісімдер тарихы</string>
+    <string name="consent_empty">Бұл бетте келісімдер жоқ.</string>
+    <string name="consent_recruitment">Қызметкерлерді іріктеу</string>
+    <string name="consent_version">Саясат нұсқасы %1$s</string>
+    <string name="consent_granted">Берілген уақыты %1$s</string>
+    <string name="consent_revoked">Қайтарып алынған уақыты %1$s</string>
+    <string name="consent_revoke">Келісімді қайтарып алу</string>
+    <string name="consent_confirm_revoke">«%1$s» келісімін қайтарып алу керек пе?</string>
 </resources>

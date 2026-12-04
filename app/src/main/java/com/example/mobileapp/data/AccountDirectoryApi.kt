@@ -24,6 +24,15 @@ internal class UpdatePreferencesRequest(
 )
 
 @Serializable
+internal class ConsentResponse(
+    val id: String,
+    val purpose: String,
+    val policyVersion: String,
+    val grantedAt: String,
+    val revokedAt: String?,
+)
+
+@Serializable
 internal class AccountPageResponse<T>(val items: List<T>, val page: Int, val pageSize: Int, val total: Long)
 
 @Serializable

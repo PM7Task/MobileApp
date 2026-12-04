@@ -22,12 +22,15 @@ import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.Department
+import com.example.mobileapp.domain.Consent
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.READ_ORGANIZATION
 import com.example.mobileapp.domain.READ_PREFERENCES
 import com.example.mobileapp.domain.UPDATE_PREFERENCES
 import com.example.mobileapp.domain.UPDATE_PROFILE
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
+import com.example.mobileapp.domain.LIST_CONSENTS
+import com.example.mobileapp.domain.REVOKE_CONSENT
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.OrganizationMember
 import com.example.mobileapp.domain.AuthContext
@@ -43,6 +46,7 @@ import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.feature.auth.AuthViewModel
 import com.example.mobileapp.feature.settings.AppearanceViewModel
 import com.example.mobileapp.feature.status.ServiceStatusViewModel
+import java.time.Instant
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -182,6 +186,25 @@ class AuthNavigationTest {
         assertEquals(PreferencesUpdate(emailEnabled = true), backend.lastPreferencesUpdate)
     }
 
+    @Test
+    fun consentHistoryShowsServerVersionAndConfirmsRevocation() {
+        val backend = FixtureAuth().apply {
+            allowedActions = setOf(LIST_CONSENTS, REVOKE_CONSENT)
+            consentItems = listOf(Consent(MEMBERSHIP, "recruitment", "v1", Instant.EPOCH, null))
+        }
+        mount(backend, savedToken = "refresh-synthetic")
+        click(R.string.account_profile)
+        click(R.string.consent_history)
+        compose.onNodeWithText(context.getString(R.string.consent_version, "v1")).assertIsDisplayed()
+        click(R.string.consent_revoke)
+        assertEquals(null, backend.revokedConsent)
+        compose.onNode(
+            hasAnyAncestor(isDialog()) and hasClickAction() and hasText(context.getString(R.string.consent_revoke)),
+        ).performClick()
+        compose.waitUntil(10_000) { backend.revokedConsent == MEMBERSHIP }
+        text(R.string.consent_revoke).assertDoesNotExist()
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -218,6 +241,8 @@ class AuthNavigationTest {
         var staff: List<OrganizationMember> = emptyList()
         var revokedMembership: UUID? = null
         var profileName = "Synthetic"
+        var consentItems: List<Consent> = emptyList()
+        var revokedConsent: UUID? = null
         var lastPreferencesUpdate: PreferencesUpdate? = null
         var nextRole = UserRole.Hr
         var registrations = 0
@@ -254,6 +279,15 @@ class AuthNavigationTest {
         override suspend fun updatePreferences(accessToken: String, change: PreferencesUpdate): AuthResult<AccountPreferences> {
             lastPreferencesUpdate = change
             return AuthResult.Success(AccountPreferences("ru", "UTC", false, change.emailEnabled ?: false))
+        }
+
+        override suspend fun consents(accessToken: String, page: Int) =
+            AuthResult.Success(AccountPage(consentItems, page, 20, consentItems.size.toLong()))
+
+        override suspend fun revokeConsent(accessToken: String, id: UUID): AuthResult<Unit> {
+            revokedConsent = id
+            consentItems = consentItems.map { if (it.id == id) it.copy(revokedAt = Instant.EPOCH.plusSeconds(1)) else it }
+            return AuthResult.Success(Unit)
         }
 
         override suspend fun memberships(accessToken: String, page: Int) = AuthResult.Success(

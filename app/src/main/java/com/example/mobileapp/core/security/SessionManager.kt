@@ -145,6 +145,10 @@ internal class SessionManager(
         }
     }
 
+    suspend fun consents(page: Int) = serialized { authorized { repository.consents(it, page) } }
+
+    suspend fun revokeConsent(id: UUID) = serialized { authorized { repository.revokeConsent(it, id) } }
+
     suspend fun memberships(page: Int) = serialized { authorized { repository.memberships(it, page) } }
 
     suspend fun organization(id: UUID) = organizationRequest(id) { repository.organization(it, id) }
