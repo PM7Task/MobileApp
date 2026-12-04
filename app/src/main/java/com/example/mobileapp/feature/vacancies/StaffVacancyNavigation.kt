@@ -7,6 +7,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.VacancyTemplate
+import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.domain.StaffVacancyDetails
 import com.example.mobileapp.feature.auth.AuthPage
 import com.example.mobileapp.feature.auth.AuthTextAction
@@ -19,6 +21,11 @@ import com.example.mobileapp.feature.auth.AuthViewModel
 import java.util.UUID
 
 internal const val STAFF_VACANCIES = "staff-vacancies"
+internal const val VACANCY_TEMPLATES = "vacancy-templates"
+private const val TEMPLATE = "vacancy-template"
+private const val TEMPLATE_CREATE = "vacancy-template-create"
+private const val TEMPLATE_EDIT = "vacancy-template-edit"
+private const val TEMPLATE_USE = "vacancy-template-use"
 private const val DETAILS = "staff-vacancy"
 private const val CREATE = "staff-vacancy-create"
 private const val EDIT = "staff-vacancy-edit"
@@ -45,19 +52,23 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
             )
         }
     }
-    if (!scope.canBrowse) return
-    val canCreate = scope.role == UserRole.Hr
     fun openSaved(id: UUID) {
         navigation.navigate("$DETAILS/$id") {
             popUpTo(STAFF_VACANCIES)
             launchSingleTop = true
         }
     }
+    if (scope.canReadTemplates) {
+        vacancyTemplateRoutes(navigation, model, scope, auth, ::openSaved, goBack, onLocalPermission)
+    }
+    if (!scope.canBrowse) return
+    val canCreate = scope.role == UserRole.Hr
     composable(STAFF_VACANCIES) {
         StaffVacancyList(
             load = { query, page -> model.list(scope, query, page) },
             onOpen = { id -> navigation.navigate("$DETAILS/$id") { launchSingleTop = true } },
             onCreate = if (canCreate) ({ navigation.navigate(CREATE) { launchSingleTop = true } }) else null,
+            onTemplates = if (canCreate) ({ navigation.navigate(VACANCY_TEMPLATES) { launchSingleTop = true } }) else null,
             onBack = goBack,
             onLocalPermission = onLocalPermission,
         )
@@ -122,5 +133,86 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
                 onSaved = ::openSaved, onBack = goBack, onLocalPermission = onLocalPermission,
             )
         }
+    }
+}
+
+
+private fun NavGraphBuilder.vacancyTemplateRoutes(
+    navigation: NavController,
+    model: StaffVacanciesViewModel,
+    scope: StaffVacancyScope,
+    auth: AuthViewModel,
+    openVacancy: (UUID) -> Unit,
+    goBack: () -> Unit,
+    onLocalPermission: () -> Unit,
+) {
+    val admin = scope.role == UserRole.Admin
+    fun openDetail(id: UUID) {
+        navigation.navigate("$TEMPLATE/$id") {
+            popUpTo(VACANCY_TEMPLATES)
+            launchSingleTop = true
+        }
+    }
+    composable(VACANCY_TEMPLATES) {
+        VacancyTemplateCatalog(
+            { page, search, sort -> model.templates(scope, page, search, sort) }, ::openDetail,
+            if (admin) ({ navigation.navigate(TEMPLATE_CREATE) { launchSingleTop = true } }) else null,
+            goBack, onLocalPermission,
+        )
+    }
+    composable("$TEMPLATE/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let(::vacancyFormId)
+        if (id != null) VacancyTemplateDetail(
+            load = { model.template(scope, id, it) },
+            archive = if (admin) ({ model.archiveTemplate(scope, it) }) else null,
+            onEdit = if (admin) ({ navigation.navigate("$TEMPLATE_EDIT/$id") { launchSingleTop = true } }) else null,
+            onUse = if (!admin) ({ ref -> navigation.navigate("$TEMPLATE_USE/$id/${ref.version}") { launchSingleTop = true } }) else null,
+            onArchived = {
+                navigation.navigate(VACANCY_TEMPLATES) {
+                    popUpTo(VACANCY_TEMPLATES) { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+            onBack = goBack, onLocalPermission = onLocalPermission,
+        )
+    }
+    if (admin) {
+        composable(TEMPLATE_CREATE) {
+            VacancyTemplateEditor(null, { model.saveTemplate(scope, null, it) }, ::openDetail, goBack, onLocalPermission)
+        }
+        composable("$TEMPLATE_EDIT/{id}") { entry ->
+            val id = entry.arguments?.getString("id")?.let(::vacancyFormId)
+            if (id != null) {
+                val result by produceState<AuthResult<VacancyTemplate>?>(null, scope, id) { value = model.template(scope, id, null) }
+                val template = (result as? AuthResult.Success)?.value
+                if (template != null) VacancyTemplateEditor(
+                    template, { model.saveTemplate(scope, template.ref, it) }, ::openDetail, goBack, onLocalPermission,
+                ) else TemplateRouteStatus(result, goBack, onLocalPermission)
+            }
+        }
+    } else {
+        composable("$TEMPLATE_USE/{id}/{version}") { entry ->
+            val id = entry.arguments?.getString("id")?.let(::vacancyFormId)
+            val version = entry.arguments?.getString("version")?.toIntOrNull()?.takeIf { it > 0 }
+            if (id != null && version != null) {
+                val result by produceState<AuthResult<VacancyTemplate>?>(null, scope, id, version) {
+                    value = model.template(scope, id, version)
+                }
+                val template = (result as? AuthResult.Success)?.value
+                if (template != null) VacancyFromTemplateForm(
+                    template, scope.departmentId, { auth.departments(scope.organizationId, it) },
+                    { manager, department -> model.createFromTemplate(scope, template.ref, manager, department) },
+                    openVacancy, goBack, onLocalPermission,
+                ) else TemplateRouteStatus(result, goBack, onLocalPermission)
+            }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun TemplateRouteStatus(result: AuthResult<VacancyTemplate>?, goBack: () -> Unit, onLocalPermission: () -> Unit) {
+    AuthPage(R.string.templates_detail, result == null) {
+        AuthFailure(result as? AuthResult.Failure, onLocalPermission)
+        AuthTextAction(R.string.appearance_back, onClick = goBack)
     }
 }

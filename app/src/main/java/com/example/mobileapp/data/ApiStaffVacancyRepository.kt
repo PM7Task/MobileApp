@@ -19,6 +19,12 @@ import com.example.mobileapp.domain.VacancyAction
 import com.example.mobileapp.domain.VacancyDetails
 import com.example.mobileapp.domain.VacancyStatus
 import com.example.mobileapp.domain.VacancySummary
+import com.example.mobileapp.domain.VacancyDraftFields
+import com.example.mobileapp.domain.VacancyTemplate
+import com.example.mobileapp.domain.VacancyTemplateDraft
+import com.example.mobileapp.domain.VacancyTemplateOrder
+import com.example.mobileapp.domain.VacancyTemplateRef
+import com.example.mobileapp.domain.VacancyTemplateSummary
 import com.example.mobileapp.domain.parseUuid
 import java.io.IOException
 import java.time.Instant
@@ -85,6 +91,50 @@ internal class ApiStaffVacancyRepository(
         )
     }
 
+    override suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder) =
+        templateRequest(scope, scope.role, 200, { result: AccountPageResponse<TemplateSummaryBody> ->
+            require(result.page == page && result.pageSize in 1..100 && result.total >= 0)
+            AccountPage(result.items.map { VacancyTemplateSummary(readTemplateRef(it.id, it.version), it.name) },
+                result.page, result.pageSize, result.total)
+        }) { bearer -> templates(bearer, page, search.ifBlank { null }, order.wireName) }
+
+    override suspend fun template(scope: StaffVacancyScope, id: UUID, version: Int?) =
+        templateRequest(scope, scope.role, 200, { body: TemplateDetailBody -> body.toTemplate(id, version) }) {
+            bearer -> template(bearer, id.toString(), version)
+        }
+
+    override suspend fun createTemplate(scope: StaffVacancyScope, draft: VacancyTemplateDraft) =
+        templateRequest(scope, UserRole.Admin, 201, { body: TemplateDetailBody -> body.toTemplate(version = 1) }) {
+            bearer -> createTemplate(bearer, draft.toBody())
+        }
+
+    override suspend fun updateTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef, draft: VacancyTemplateDraft) =
+        templateRequest(scope, UserRole.Admin, 200, { body: TemplateDetailBody -> body.toTemplate(template.id, template.version + 1) }) {
+            bearer -> updateTemplate(bearer, template.id.toString(), UpdateTemplateBody(template.version, draft.toBody()))
+        }
+
+    override suspend fun archiveTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef): AuthResult<Unit> {
+        if (scope.role != UserRole.Admin) return AuthResult.Failure(AuthIssue.Forbidden)
+        return responseRequest(scope, UserRole.Admin, 204, { _: Response<Unit> -> Unit }) { bearer ->
+            archiveTemplate(bearer, template.id.toString(), template.version)
+        }
+    }
+
+    override suspend fun createFromTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef, manager: UUID, department: UUID?) =
+        request(scope, UserRole.Hr, 201, { body: StaffVacancyResponse ->
+            details(scope, null)(body).also { require(it.template == template) }
+        }) { bearer -> createFromTemplate(bearer, CreateFromTemplateBody(
+            TemplateReferenceBody(template.id.toString(), template.version), manager.toString(), department?.toString(),
+        )) }
+
+    private suspend fun <T, R> templateRequest(
+        scope: StaffVacancyScope, role: UserRole, expectedStatus: Int, map: (T) -> R,
+        call: suspend StaffVacancyApi.(String) -> Response<T>,
+    ): AuthResult<R> {
+        if (!scope.canReadTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        return responseRequest(scope, role, expectedStatus, { map(requireNotNull(it.body())) }, call)
+    }
+
     override suspend fun reassignRecruiter(
         scope: StaffVacancyScope, id: UUID, version: Int, recruiterId: UUID,
     ): AuthResult<Unit> {
@@ -138,6 +188,26 @@ internal class ApiStaffVacancyRepository(
     }
 }
 
+private fun readTemplateRef(id: String, version: Int): VacancyTemplateRef {
+    require(version > 0)
+    return VacancyTemplateRef(parseUuid(id), version)
+}
+
+private fun TemplateDetailBody.toTemplate(id: UUID? = null, version: Int? = null): VacancyTemplate {
+    val ref = readTemplateRef(this.id, this.version)
+    require((id == null || ref.id == id) && (version == null || ref.version == version))
+    val employment = requireNotNull(EmploymentType.entries.firstOrNull { it.wireName == draft.employmentType })
+    val content = draft.content
+    return VacancyTemplate(ref, VacancyTemplateDraft(draft.name, VacancyDraftFields(
+        draft.title, draft.location, employment, content.description, content.requirements, content.responsibilities,
+        content.criteria, content.salaryMinMinor, content.salaryMaxMinor, content.currency,
+    )))
+}
+
+private fun VacancyTemplateDraft.toBody() = TemplateDraftBody(name, fields.title, fields.location, fields.employmentType.wireName,
+    VacancyContentRequest(fields.description, fields.requirements, fields.responsibilities, fields.criteria,
+        fields.salaryMinMinor, fields.salaryMaxMinor, fields.currency))
+
 private fun PublicationCost.toBody() = PublicationCostBody(amountMinor, currency)
 
 private fun VacancyPublicationResponse.toPublication(expectedVacancy: UUID, expectedId: UUID? = null): VacancyPublication {
@@ -166,7 +236,7 @@ private fun details(scope: StaffVacancyScope, expectedId: UUID?): (StaffVacancyR
         summary,
         VacancyDetails(summary.vacancy, requireNotNull(wire.description), requireNotNull(wire.requirements),
             requireNotNull(wire.responsibilities), requireNotNull(wire.criteria)),
-        owners, manager, wire.approvalRejectionReason,
+        owners, manager, wire.approvalRejectionReason, wire.template?.let { readTemplateRef(it.id, it.version) },
     )
 }
 

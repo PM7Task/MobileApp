@@ -273,4 +273,21 @@
     <string name="staff_transfer_saved">Ответственный HR сохранён.</string>
     <string name="staff_transfer_stale">Возьмите актуальную версию из внутренней карточки вакансии.</string>
     <string name="staff_invalid_recruiter">Выберите активного HR этой организации с доступом к подразделению вакансии.</string>
+    <string name="templates_title">Шаблоны вакансий</string>
+    <string name="templates_create">Создать шаблон</string>
+    <string name="templates_detail">Карточка шаблона</string>
+    <string name="templates_edit">Новая редакция</string>
+    <string name="templates_archive">Архивировать шаблон</string>
+    <string name="templates_archive_confirm">Архивировать шаблон «%1$s»? Созданные из него вакансии сохранятся.</string>
+    <string name="templates_search">Поиск по названию шаблона</string>
+    <string name="templates_empty">Шаблоны по этим условиям не найдены.</string>
+    <string name="templates_open">Открыть шаблон</string>
+    <string name="templates_version">Редакция %1$d</string>
+    <string name="templates_previous">Предыдущая редакция</string>
+    <string name="templates_latest">Загрузить последнюю редакцию</string>
+    <string name="templates_use">Создать вакансию из шаблона</string>
+    <string name="templates_name">Название шаблона</string>
+    <string name="templates_form_hint">Укажите название шаблона, должность и город. Проверьте условия оплаты и длину полей.</string>
+    <string name="templates_conflict">Шаблон изменился. Загрузите последнюю редакцию перед сохранением.</string>
+    <string name="templates_origin">Исходный шаблон %1$s · редакция %2$d</string>
 </resources>

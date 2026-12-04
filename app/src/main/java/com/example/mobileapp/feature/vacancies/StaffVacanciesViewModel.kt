@@ -10,6 +10,9 @@ import com.example.mobileapp.domain.StaffVacancyRepository
 import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.VacancyAction
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.example.mobileapp.domain.VacancyTemplateDraft
+import com.example.mobileapp.domain.VacancyTemplateOrder
+import com.example.mobileapp.domain.VacancyTemplateRef
 import java.util.UUID
 import javax.inject.Inject
 
@@ -20,6 +23,14 @@ internal class StaffVacanciesViewModel @Inject constructor(private val repositor
     suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft) = repository.create(scope, draft)
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
         repository.revise(scope, id, version, draft)
+    suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder) =
+        repository.templates(scope, page, search, order)
+    suspend fun template(scope: StaffVacancyScope, id: UUID, version: Int?) = repository.template(scope, id, version)
+    suspend fun saveTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef?, draft: VacancyTemplateDraft) =
+        if (template == null) repository.createTemplate(scope, draft) else repository.updateTemplate(scope, template, draft)
+    suspend fun archiveTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef) = repository.archiveTemplate(scope, template)
+    suspend fun createFromTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef, manager: UUID, department: UUID?) =
+        repository.createFromTemplate(scope, template, manager, department)
     suspend fun reassignRecruiter(scope: StaffVacancyScope, id: UUID, version: Int, recruiterId: UUID) =
         repository.reassignRecruiter(scope, id, version, recruiterId)
     suspend fun publications(scope: StaffVacancyScope, vacancyId: UUID, page: Int) =

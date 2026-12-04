@@ -32,6 +32,11 @@ import com.example.mobileapp.domain.PublicationChanges
 import com.example.mobileapp.domain.PublicationCost
 import com.example.mobileapp.domain.VacancyPublication
 import com.example.mobileapp.domain.StaffVacancyDetails
+import com.example.mobileapp.domain.VacancyDraftFields
+import com.example.mobileapp.domain.VacancyTemplate
+import com.example.mobileapp.domain.VacancyTemplateDraft
+import com.example.mobileapp.domain.VacancyTemplateRef
+import com.example.mobileapp.domain.VacancyTemplateOrder
 import com.example.mobileapp.domain.StaffVacancyDraft
 import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.domain.StaffVacancyRepository
@@ -301,6 +306,24 @@ class AuthNavigationTest {
             override suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
+            override suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun template(scope: StaffVacancyScope, id: UUID, version: Int?) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun createTemplate(scope: StaffVacancyScope, draft: VacancyTemplateDraft) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun updateTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef, draft: VacancyTemplateDraft) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun archiveTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun createFromTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef, manager: UUID, department: UUID?) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun reassignRecruiter(scope: StaffVacancyScope, id: UUID, version: Int, recruiterId: UUID) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -362,6 +385,27 @@ class AuthNavigationTest {
         compose.waitUntil(10_000) { request != null }
         assertEquals(Triple(vacancy, 5, recruiter), request)
         text(R.string.staff_transfer_saved).assertIsDisplayed()
+    }
+
+    @Test
+    fun recruiterCanUseAnEarlierTemplateRevisionWithoutAdminActions() {
+        val templateId = UUID(0, 35)
+        var selected: VacancyTemplateRef? = null
+        val fields = VacancyDraftFields("Android", "Almaty", EmploymentType.FullTime, "Description",
+            emptyList(), emptyList(), emptyList(), null, null, null)
+        compose.setContent {
+            com.example.mobileapp.feature.vacancies.VacancyTemplateDetail(
+                load = { version -> AuthResult.Success(VacancyTemplate(VacancyTemplateRef(templateId, version ?: 2),
+                    VacancyTemplateDraft("Engineering", fields))) },
+                archive = null, onEdit = null, onUse = { selected = it }, onArchived = {}, onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.templates_previous)
+        compose.onNodeWithText(context.getString(R.string.templates_version, 1)).performScrollTo().assertIsDisplayed()
+        click(R.string.templates_use)
+        assertEquals(VacancyTemplateRef(templateId, 1), selected)
+        text(R.string.templates_edit).assertDoesNotExist()
+        text(R.string.templates_archive).assertDoesNotExist()
     }
 
     private fun mount(

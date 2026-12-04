@@ -3,6 +3,7 @@ package com.example.mobileapp.data
 import kotlinx.serialization.Serializable
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.PATCH
@@ -30,6 +31,7 @@ internal class StaffVacancyResponse(
     val responsibilities: List<String>? = null,
     val criteria: List<String>? = null,
     val approvalRejectionReason: String? = null,
+    val template: TemplateReferenceBody? = null,
 )
 
 @Serializable
@@ -95,7 +97,58 @@ internal class VacancyPublicationResponse(
 @Serializable
 internal class ReassignRecruiterBody(val version: Int, val recruiterMembershipId: String)
 
+@Serializable
+internal class TemplateReferenceBody(val id: String, val version: Int)
+
+@Serializable
+internal class TemplateSummaryBody(val id: String, val name: String, val version: Int)
+
+@Serializable
+internal class TemplateDraftBody(
+    val name: String,
+    val title: String,
+    val location: String,
+    val employmentType: String,
+    val content: VacancyContentRequest,
+)
+
+@Serializable
+internal class TemplateDetailBody(val id: String, val version: Int, val draft: TemplateDraftBody)
+
+@Serializable
+internal class UpdateTemplateBody(val version: Int, val draft: TemplateDraftBody)
+
+@Serializable
+internal class CreateFromTemplateBody(
+    val template: TemplateReferenceBody,
+    val hiringManagerMembershipId: String,
+    val departmentId: String?,
+)
+
 internal interface StaffVacancyApi {
+    @GET("api/v1/templates/vacancy")
+    suspend fun templates(
+        @Header("Authorization") authorization: String,
+        @Query("page") page: Int,
+        @Query("search") search: String?,
+        @Query("sort") sort: String,
+    ): Response<AccountPageResponse<TemplateSummaryBody>>
+
+    @GET("api/v1/templates/vacancy/{id}")
+    suspend fun template(@Header("Authorization") authorization: String, @Path("id") id: String, @Query("version") version: Int?): Response<TemplateDetailBody>
+
+    @POST("api/v1/templates/vacancy")
+    suspend fun createTemplate(@Header("Authorization") authorization: String, @Body body: TemplateDraftBody): Response<TemplateDetailBody>
+
+    @PATCH("api/v1/templates/vacancy/{id}")
+    suspend fun updateTemplate(@Header("Authorization") authorization: String, @Path("id") id: String, @Body body: UpdateTemplateBody): Response<TemplateDetailBody>
+
+    @DELETE("api/v1/templates/vacancy/{id}")
+    suspend fun archiveTemplate(@Header("Authorization") authorization: String, @Path("id") id: String, @Query("version") version: Int): Response<Unit>
+
+    @POST("api/v1/vacancies")
+    suspend fun createFromTemplate(@Header("Authorization") authorization: String, @Body body: CreateFromTemplateBody): Response<StaffVacancyResponse>
+
     @PATCH("api/v1/vacancies/{id}")
     suspend fun reassignRecruiter(
         @Header("Authorization") authorization: String,

@@ -12,6 +12,10 @@ import com.example.mobileapp.data.StaffVacancyApi
 import com.example.mobileapp.domain.EmploymentType
 import com.example.mobileapp.domain.PublicationChanges
 import com.example.mobileapp.domain.PublicationCost
+import com.example.mobileapp.domain.VacancyDraftFields
+import com.example.mobileapp.domain.VacancyTemplateDraft
+import com.example.mobileapp.domain.VacancyTemplateRef
+import com.example.mobileapp.domain.VacancyTemplateOrder
 import com.example.mobileapp.domain.StaffVacancyDraft
 import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.domain.StaffVacancyScope
@@ -675,6 +679,84 @@ class AuthSessionTest {
         assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.reassignRecruiter(scope(), vacancy, 4, recruiter))
         server.takeRequest()
     }
+
+    @Test
+    fun adminListsReadsVersionsAndWritesTemplatesWithExactContract() = runTest {
+        val session = login()
+        server.enqueue(tokens("admin", membership = USER_ID, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 102)
+        val path = "/api/v1/templates/vacancy"
+        val draft = VacancyTemplateDraft("Engineering", VacancyDraftFields("Android", "Almaty", EmploymentType.FullTime, "",
+            emptyList(), emptyList(), listOf("Kotlin"), 2500, null, "KZT"))
+
+        server.enqueue(MockResponse().setBody("""{"items":[{"id":"$id","name":"Engineering","version":2}],"page":2,"pageSize":20,"total":"21"}"""))
+        val listed = (repo.templates(scope, 2, "Engineering", VacancyTemplateOrder.Name) as AuthResult.Success).value.items.single()
+        assertEquals(VacancyTemplateRef(id, 2), listed.ref)
+        val list = server.takeRequest()
+        assertEquals("$path?page=2&search=Engineering&sort=name", list.path)
+        assertEquals("Bearer access-admin", list.getHeader("Authorization"))
+
+        server.enqueue(MockResponse().setBody(templateDetail(id, 1)))
+        assertEquals(draft, (repo.template(scope, id, 1) as AuthResult.Success).value.draft)
+        assertEquals("$path/$id?version=1", server.takeRequest().path)
+        server.enqueue(MockResponse().setResponseCode(201).setBody(templateDetail(id, 1)))
+        assertEquals(VacancyTemplateRef(id, 1), (repo.createTemplate(scope, draft) as AuthResult.Success).value.ref)
+        val post = server.takeRequest()
+        assertEquals(path, post.path)
+        assertEquals(setOf("name", "title", "location", "employmentType", "content"),
+            json.parseToJsonElement(post.body.readUtf8()).jsonObject.keys)
+
+        server.enqueue(MockResponse().setBody(templateDetail(id, 2)))
+        assertEquals(VacancyTemplateRef(id, 2),
+            (repo.updateTemplate(scope, VacancyTemplateRef(id, 1), draft) as AuthResult.Success).value.ref)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals(setOf("version", "draft"), json.parseToJsonElement(patch.body.readUtf8()).jsonObject.keys)
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.archiveTemplate(scope, VacancyTemplateRef(id, 1)))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), repo.archiveTemplate(scope, VacancyTemplateRef(id, 2)))
+        val delete = server.takeRequest()
+        assertEquals("DELETE", delete.method)
+        assertEquals("$path/$id?version=2", delete.path)
+    }
+
+    @Test
+    fun hrCreatesDraftFromOnePinnedTemplateVersionWithoutSendingContent() = runTest {
+        val session = login()
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 104)
+        val vacancy = UUID(0, 105)
+        val manager = UUID(0, 106)
+        val template = VacancyTemplateRef(id, 3)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.archiveTemplate(scope, template))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.template(scope.copy(organizationId = id), id, 3))
+        val response = staffVacancy(vacancy, manager, "draft", 1).dropLast(1) +
+            ""","template":{"id":"$id","version":3}}"""
+        server.enqueue(MockResponse().setResponseCode(201).setBody(response))
+        assertEquals(template, (repo.createFromTemplate(scope, template, manager, null) as AuthResult.Success).value.template)
+        val post = server.takeRequest()
+        assertEquals("/api/v1/vacancies", post.path)
+        assertEquals("""{"template":{"id":"$id","version":3},"hiringManagerMembershipId":"$manager","departmentId":null}""",
+            post.body.readUtf8())
+        assertEquals(3, server.requestCount)
+    }
+
+    private fun templateDetail(id: UUID, version: Int) =
+        """{"id":"$id","version":$version,"draft":{"name":"Engineering","title":"Android","location":"Almaty",
+        "employmentType":"fullTime","content":{"description":"","requirements":[],"responsibilities":[],"criteria":["Kotlin"],
+        "salaryMinMinor":2500,"salaryMaxMinor":null,"currency":"KZT"}}}"""
 
     private fun publication(vacancy: UUID, id: UUID, version: Int) =
         """{"id":"$id","vacancyId":"$vacancy","source":"job-board","url":"https://example.test/job","cost":null,

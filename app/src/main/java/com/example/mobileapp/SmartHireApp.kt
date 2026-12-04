@@ -30,6 +30,7 @@ import com.example.mobileapp.feature.vacancies.STAFF_VACANCIES
 import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
 import com.example.mobileapp.feature.vacancies.staffVacancyRoutes
 import com.example.mobileapp.feature.vacancies.ADMIN_RECRUITER_TRANSFER
+import com.example.mobileapp.feature.vacancies.VACANCY_TEMPLATES
 import com.example.mobileapp.feature.vacancies.VACANCY_CATALOG
 import com.example.mobileapp.feature.vacancies.VacanciesViewModel
 import com.example.mobileapp.feature.vacancies.vacancyRoutes
@@ -252,6 +253,9 @@ private fun WorkspaceNavigation(
                 onProfile = { navigation.open(PROFILE) },
                 onStaffVacancies = if (staffScope?.canBrowse == true && staffVacancies != null) {
                     { navigation.open(STAFF_VACANCIES) }
+                } else null,
+                onVacancyTemplates = if (staffScope?.role == UserRole.Admin && staffVacancies != null) {
+                    { navigation.open(VACANCY_TEMPLATES) }
                 } else null,
                 onVacancies = if (vacancies != null && account.context.role == UserRole.Candidate) {
                     { navigation.open(VACANCY_CATALOG) }

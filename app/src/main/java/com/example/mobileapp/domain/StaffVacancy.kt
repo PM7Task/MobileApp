@@ -10,6 +10,7 @@ internal data class StaffVacancyScope(
     val role: UserRole,
 ) {
     val canBrowse: Boolean get() = role == UserRole.Hr || role == UserRole.HiringManager
+    val canReadTemplates: Boolean get() = role == UserRole.Hr || role == UserRole.Admin
     val canReassign: Boolean get() = role == UserRole.Hr || role == UserRole.Admin
 
     companion object {
@@ -58,6 +59,7 @@ internal data class StaffVacancyDetails(
     val owners: Set<UUID>,
     val managerMembershipId: UUID?,
     val rejectionReason: String?,
+    val template: VacancyTemplateRef? = null,
 ) {
     private fun ownsDraft(scope: StaffVacancyScope) =
         scope.role == UserRole.Hr && scope.membershipId in owners && scope.membershipId != managerMembershipId
@@ -103,6 +105,12 @@ internal interface StaffVacancyRepository {
     suspend fun detail(scope: StaffVacancyScope, id: UUID): AuthResult<StaffVacancyDetails>
     suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
+    suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder): AuthResult<AccountPage<VacancyTemplateSummary>>
+    suspend fun template(scope: StaffVacancyScope, id: UUID, version: Int?): AuthResult<VacancyTemplate>
+    suspend fun createTemplate(scope: StaffVacancyScope, draft: VacancyTemplateDraft): AuthResult<VacancyTemplate>
+    suspend fun updateTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef, draft: VacancyTemplateDraft): AuthResult<VacancyTemplate>
+    suspend fun archiveTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef): AuthResult<Unit>
+    suspend fun createFromTemplate(scope: StaffVacancyScope, template: VacancyTemplateRef, manager: UUID, department: UUID?): AuthResult<StaffVacancyDetails>
     suspend fun reassignRecruiter(scope: StaffVacancyScope, id: UUID, version: Int, recruiterId: UUID): AuthResult<Unit>
     suspend fun publications(scope: StaffVacancyScope, vacancyId: UUID, page: Int): AuthResult<AccountPage<VacancyPublication>>
     suspend fun registerPublication(scope: StaffVacancyScope, vacancyId: UUID, source: String, url: String, cost: PublicationCost?): AuthResult<VacancyPublication>

@@ -271,4 +271,21 @@
     <string name="staff_transfer_saved">Жауапты HR сақталды.</string>
     <string name="staff_transfer_stale">Ағымдағы нұсқаны бос орынның ішкі карточкасынан алыңыз.</string>
     <string name="staff_invalid_recruiter">Бос орын бөлімшесіне қолжетімділігі бар осы ұйымның белсенді HR қызметкерін таңдаңыз.</string>
+    <string name="templates_title">Бос орын үлгілері</string>
+    <string name="templates_create">Үлгі жасау</string>
+    <string name="templates_detail">Үлгі карточкасы</string>
+    <string name="templates_edit">Жаңа нұсқа</string>
+    <string name="templates_archive">Үлгіні мұрағаттау</string>
+    <string name="templates_archive_confirm">«%1$s» үлгісі мұрағатталсын ба? Осы үлгімен жасалған бос орындар сақталады.</string>
+    <string name="templates_search">Үлгі атауы бойынша іздеу</string>
+    <string name="templates_empty">Осы шарттарға сай үлгілер табылмады.</string>
+    <string name="templates_open">Үлгіні ашу</string>
+    <string name="templates_version">%1$d-нұсқа</string>
+    <string name="templates_previous">Алдыңғы нұсқа</string>
+    <string name="templates_latest">Соңғы нұсқаны жүктеу</string>
+    <string name="templates_use">Үлгіден бос орын жасау</string>
+    <string name="templates_name">Үлгі атауы</string>
+    <string name="templates_form_hint">Үлгі атауын, лауазымды және қаланы енгізіңіз. Жалақыны және өрістердің ұзындығын тексеріңіз.</string>
+    <string name="templates_conflict">Үлгі өзгерді. Сақтамас бұрын соңғы нұсқаны жүктеңіз.</string>
+    <string name="templates_origin">Бастапқы үлгі %1$s · %2$d-нұсқа</string>
 </resources>

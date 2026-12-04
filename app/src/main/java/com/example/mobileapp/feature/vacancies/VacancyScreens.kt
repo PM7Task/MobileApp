@@ -207,14 +207,18 @@ internal fun VacancyDetailList(@StringRes title: Int, items: List<String>) {
 }
 
 @Composable
-internal fun VacancySalary(summary: VacancySummary) {
-    val code = summary.currency ?: return
+internal fun VacancySalary(summary: VacancySummary) =
+    VacancySalary(summary.currency, summary.salaryMinMinor, summary.salaryMaxMinor)
+
+@Composable
+internal fun VacancySalary(code: String?, minMinor: Long?, maxMinor: Long?) {
+    if (code == null) return
     val currency = runCatching { Currency.getInstance(code) }.getOrNull() ?: return
     val scale = currency.defaultFractionDigits
     if (scale < 0) return
     val formatter = NumberFormat.getCurrencyInstance(LocalConfiguration.current.locales[0]).apply { this.currency = currency }
-    val min = summary.salaryMinMinor?.let { formatter.format(BigDecimal.valueOf(it, scale)) }
-    val max = summary.salaryMaxMinor?.let { formatter.format(BigDecimal.valueOf(it, scale)) }
+    val min = minMinor?.let { formatter.format(BigDecimal.valueOf(it, scale)) }
+    val max = maxMinor?.let { formatter.format(BigDecimal.valueOf(it, scale)) }
     val salary = when {
         min != null && max != null && min != max -> stringResource(R.string.vacancies_salary_range, min, max)
         min != null && max == null -> stringResource(R.string.vacancies_salary_from, min)

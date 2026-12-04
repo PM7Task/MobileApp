@@ -62,6 +62,7 @@ internal fun StaffVacancyList(
     load: suspend (StaffVacancyQuery, Int) -> AuthResult<AccountPage<StaffVacancySummary>>,
     onOpen: (UUID) -> Unit,
     onCreate: (() -> Unit)?,
+    onTemplates: (() -> Unit)?,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -88,6 +89,7 @@ internal fun StaffVacancyList(
                         style = MaterialTheme.typography.headlineMedium)
                     AuthTextAction(R.string.appearance_back, onClick = onBack)
                     if (onCreate != null) AuthButton(R.string.staff_create, onClick = onCreate)
+                    if (onTemplates != null) AuthTextAction(R.string.templates_title, onClick = onTemplates)
                     AuthTextField(search, { search = it.take(128) }, R.string.staff_search, false, null)
                     StaffPicker<VacancyStatus?>(R.string.staff_status, status,
                         listOf<VacancyStatus?>(null) + VacancyStatus.entries, { it?.let(::vacancyStatusLabel) ?: R.string.staff_any_status }) { status = it }
@@ -166,6 +168,7 @@ internal fun StaffVacancyDetailScreen(
                 }
             }
             AuthTextAction(R.string.publication_title, onClick = onPublications)
+            detail.template?.let { Text(stringResource(R.string.templates_origin, it.id.toString(), it.version)) }
             Text(detail.content.description)
             VacancyDetailList(R.string.vacancies_requirements, detail.content.requirements)
             VacancyDetailList(R.string.vacancies_responsibilities, detail.content.responsibilities)

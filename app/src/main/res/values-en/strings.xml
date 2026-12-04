@@ -271,4 +271,21 @@
     <string name="staff_transfer_saved">The recruiter assignment was saved.</string>
     <string name="staff_transfer_stale">Get the current version from the internal vacancy details.</string>
     <string name="staff_invalid_recruiter">Choose an active HR member in this organization with access to the vacancy department.</string>
+    <string name="templates_title">Vacancy templates</string>
+    <string name="templates_create">Create template</string>
+    <string name="templates_detail">Template details</string>
+    <string name="templates_edit">New revision</string>
+    <string name="templates_archive">Archive template</string>
+    <string name="templates_archive_confirm">Archive the template “%1$s”? Vacancies already created from it will be kept.</string>
+    <string name="templates_search">Search by template name</string>
+    <string name="templates_empty">No matching templates.</string>
+    <string name="templates_open">Open template</string>
+    <string name="templates_version">Revision %1$d</string>
+    <string name="templates_previous">Previous revision</string>
+    <string name="templates_latest">Load latest revision</string>
+    <string name="templates_use">Create vacancy from template</string>
+    <string name="templates_name">Template name</string>
+    <string name="templates_form_hint">Enter the template name, job title, and city. Check the salary and field lengths.</string>
+    <string name="templates_conflict">The template changed. Load the latest revision before saving.</string>
+    <string name="templates_origin">Source template %1$s · revision %2$d</string>
 </resources>
