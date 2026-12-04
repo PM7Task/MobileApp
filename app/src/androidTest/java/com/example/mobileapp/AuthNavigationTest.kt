@@ -226,6 +226,22 @@ class AuthNavigationTest {
         text(R.string.candidate_missing).assertIsDisplayed()
     }
 
+    @Test
+    fun administratorCanAddADepartment() {
+        val backend = FixtureAuth().apply {
+            contextRole = UserRole.Admin
+            allowedActions = setOf(READ_ORGANIZATION, MANAGE_ORGANIZATION)
+        }
+        mount(backend, savedToken = "refresh-synthetic")
+        click(R.string.account_organization)
+        click(R.string.organization_departments)
+        click(R.string.department_create)
+        enter(R.string.department_name, "New department")
+        text(R.string.profile_save).performClick()
+        compose.onNodeWithText("New department").assertIsDisplayed()
+        assertEquals(Department(MEMBERSHIP, null, "New department", 1), backend.departmentItems.single())
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -262,6 +278,7 @@ class AuthNavigationTest {
         var staff: List<OrganizationMember> = emptyList()
         var revokedMembership: UUID? = null
         var candidateDetails: CandidateDetails? = null
+        var departmentItems: List<Department> = emptyList()
         var profileName = "Synthetic"
         var consentItems: List<Consent> = emptyList()
         var revokedConsent: UUID? = null
@@ -324,8 +341,16 @@ class AuthNavigationTest {
         override suspend fun organization(accessToken: String, id: UUID): AuthResult<Organization> =
             AuthResult.Success(Organization(id, "Synthetic organization", 1))
 
-        override suspend fun departments(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<Department>> =
-            AuthResult.Failure(AuthIssue.Forbidden)
+        override suspend fun departments(accessToken: String, id: UUID, page: Int) =
+            AuthResult.Success(AccountPage(departmentItems, page, 20, departmentItems.size.toLong()))
+
+        override suspend fun createDepartment(accessToken: String, id: UUID, name: String, parentId: UUID?): AuthResult<Unit> {
+            departmentItems = departmentItems + Department(MEMBERSHIP, parentId, name, 1)
+            return AuthResult.Success(Unit)
+        }
+
+        override suspend fun updateDepartment(accessToken: String, id: UUID, departmentId: UUID, name: String, parentId: UUID?, version: Int) =
+            AuthResult.Success(Unit)
 
         override suspend fun organizationMembers(accessToken: String, id: UUID, page: Int) =
             AuthResult.Success(AccountPage(staff, page, 20, staff.size.toLong()))

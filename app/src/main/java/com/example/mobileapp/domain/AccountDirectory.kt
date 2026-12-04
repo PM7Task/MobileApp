@@ -17,7 +17,7 @@ internal data class Membership(val id: UUID, val organizationId: UUID, val organ
 
 internal data class Organization(val id: UUID, val name: String, val version: Int)
 
-internal data class Department(val id: UUID, val parentId: UUID?, val name: String)
+internal data class Department(val id: UUID, val parentId: UUID?, val name: String, val version: Int)
 
 internal data class OrganizationMember(
     val id: UUID,

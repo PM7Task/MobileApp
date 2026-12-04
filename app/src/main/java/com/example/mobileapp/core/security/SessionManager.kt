@@ -161,24 +161,33 @@ internal class SessionManager(
 
     suspend fun departments(id: UUID, page: Int) = organizationRequest(id) { repository.departments(it, id, page) }
 
+    suspend fun createDepartment(id: UUID, name: String, parentId: UUID?) =
+        adminOrganizationRequest(id) { repository.createDepartment(it, id, name, parentId) }
+
+    suspend fun updateDepartment(id: UUID, departmentId: UUID, name: String, parentId: UUID?, version: Int) =
+        adminOrganizationRequest(id) { token ->
+            if (parentId == departmentId || version <= 0) AuthResult.Failure(AuthIssue.DepartmentHierarchy)
+            else repository.updateDepartment(token, id, departmentId, name, parentId, version)
+        }
+
     suspend fun organizationMembers(id: UUID, page: Int) = organizationRequest(id) { repository.organizationMembers(it, id, page) }
 
     suspend fun createMembership(id: UUID, userId: UUID, role: UserRole, departmentId: UUID?) =
-        staffMembershipRequest(id) { token ->
+        adminOrganizationRequest(id) { token ->
             if (role in delegatableRoles) repository.createMembership(token, id, userId, role, departmentId)
             else AuthResult.Failure(AuthIssue.Forbidden)
         }
 
     suspend fun updateMembership(id: UUID, memberId: UUID, role: UserRole, departmentId: UUID?, version: Int) =
-        staffMembershipRequest(id) { token ->
+        adminOrganizationRequest(id) { token ->
             if (role in delegatableRoles && version > 0) repository.updateMembership(token, id, memberId, role, departmentId, version)
             else AuthResult.Failure(AuthIssue.Forbidden)
         }
 
     suspend fun revokeMembership(id: UUID, memberId: UUID) =
-        staffMembershipRequest(id) { repository.revokeMembership(it, id, memberId) }
+        adminOrganizationRequest(id) { repository.revokeMembership(it, id, memberId) }
 
-    private suspend fun staffMembershipRequest(id: UUID, request: suspend (String) -> AuthResult<Unit>) =
+    private suspend fun adminOrganizationRequest(id: UUID, request: suspend (String) -> AuthResult<Unit>) =
         organizationRequest(id) { token ->
             if (current?.issued?.account?.context?.role == UserRole.Admin) request(token)
             else AuthResult.Failure(AuthIssue.Forbidden)

@@ -101,11 +101,21 @@ internal class ApiAuthRepository(
 
     override suspend fun departments(accessToken: String, id: UUID, page: Int) =
         request(200, { response: AccountPageResponse<DepartmentResponse>? ->
-            response.toAccountPage {
-                require(parseUuid(it.organizationId) == id)
-                Department(parseUuid(it.id), it.parentId?.let(::parseUuid), it.name)
-            }
+            response.toAccountPage { it.toDepartment(id) }
         }) { departments(accessToken.bearer(), id.toString(), page) }
+
+    override suspend fun createDepartment(accessToken: String, id: UUID, name: String, parentId: UUID?) =
+        request(201, { response: DepartmentResponse? ->
+            require(requireNotNull(response).toDepartment(id).parentId == parentId)
+        }) { createDepartment(accessToken.bearer(), id.toString(), CreateDepartmentRequest(name, parentId?.toString())) }
+
+    override suspend fun updateDepartment(accessToken: String, id: UUID, departmentId: UUID, name: String, parentId: UUID?, version: Int) =
+        request(200, { response: DepartmentResponse? ->
+            val department = requireNotNull(response).toDepartment(id)
+            require(department.id == departmentId && department.parentId == parentId && department.version >= version)
+        }) {
+            updateDepartment(accessToken.bearer(), id.toString(), departmentId.toString(), UpdateDepartmentRequest(name, parentId?.toString(), version))
+        }
 
     override suspend fun organizationMembers(accessToken: String, id: UUID, page: Int) =
         request(200, { response: AccountPageResponse<OrganizationMemberResponse>? ->
@@ -192,7 +202,11 @@ internal class ApiAuthRepository(
 
 private fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failure {
     val issue = when (code()) {
-        400 -> if (problem?.code == "registration_failed") AuthIssue.RegistrationFailed else AuthIssue.InvalidInput
+        400 -> when (problem?.code) {
+            "registration_failed" -> AuthIssue.RegistrationFailed
+            "invalid_parent_department", "department_cycle" -> AuthIssue.DepartmentHierarchy
+            else -> AuthIssue.InvalidInput
+        }
         401 -> AuthIssue.Unauthorized
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
@@ -234,6 +248,11 @@ private fun toAccount(user: AuthUserResponse, context: AuthContextResponse): Acc
         AuthUser(parseUuid(user.id), user.displayName),
         AuthContext(organization, membership, role, context.permissions.toSet(), department),
     )
+}
+
+private fun DepartmentResponse.toDepartment(expectedOrganization: UUID): Department {
+    require(parseUuid(organizationId) == expectedOrganization && version > 0)
+    return Department(parseUuid(id), parentId?.let(::parseUuid), name, version)
 }
 
 private fun OrganizationMemberResponse.toMember(): OrganizationMember {

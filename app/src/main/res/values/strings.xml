@@ -168,4 +168,13 @@
     <string name="candidate_missing">Не указано</string>
     <string name="candidate_phone_invalid">Введите номер с кодом страны, например +77010000000.</string>
     <string name="candidate_resume_invalid">Введите заголовок длиной до 160 символов.</string>
+    <string name="department_create">Добавить подразделение</string>
+    <string name="department_edit">Изменить подразделение</string>
+    <string name="department_name">Название подразделения</string>
+    <string name="department_parent">Вышестоящее подразделение</string>
+    <string name="department_no_parent">Верхний уровень</string>
+    <string name="department_current_parent">Текущее вышестоящее подразделение</string>
+    <string name="department_invalid_parent">Выберите допустимое вышестоящее подразделение. Циклы в структуре запрещены.</string>
+    <string name="department_conflict">Подразделение изменилось. Обновите список перед повторным редактированием.</string>
+    <string name="department_reload">Обновить подразделения</string>
 </resources>

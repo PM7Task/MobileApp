@@ -26,6 +26,8 @@
 | GET `/api/v1/me/consents` | Bearer и `page` | 200 с историей и версиями политик |
 | POST `/api/v1/me/consents/{id}/revoke` | Bearer и ID согласия, пустое тело | 204 или 404 |
 | GET `/api/v1/organizations/{id}` и дочерние `/departments`, `/memberships` | Bearer, ID активной организации. Списки принимают `page` | 200 с организацией или страницей данных |
+| POST `/api/v1/organizations/{id}/departments` | Bearer, `name`, nullable `parentId` | 201 с подразделением |
+| PATCH `/api/v1/organizations/{id}/departments/{departmentId}` | Bearer, `name`, nullable `parentId`, `version` | 200 с подразделением или отказ при конфликте, чужом родителе и цикле |
 | PATCH `/api/v1/organizations/{id}` | Bearer, `name` и прочитанная `version` | 200 с новой версией или 409 при конфликте |
 | POST `/api/v1/organizations/{id}/invitations` | Bearer, `email` и служебная роль | 201 с подтверждением сервера |
 

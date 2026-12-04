@@ -454,6 +454,36 @@ class AuthSessionTest {
         assertEquals(3, server.requestCount)
     }
 
+    @Test
+    fun departmentChangesAreTenantScopedAndKeepTheServerVersion() = runTest {
+        val session = login()
+        val child = UUID(0, 502)
+        val parent = UUID(0, 503)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.createDepartment(USER_ID, "Team", null))
+        server.enqueue(tokens("admin", membership = USER_ID, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(
+            """{"id":"$child","organizationId":"$USER_ID","parentId":null,"name":"Team","version":1}""",
+        ))
+        assertEquals(AuthResult.Success(Unit), session.createDepartment(USER_ID, "Team", null))
+        val create = server.takeRequest()
+        assertEquals("POST", create.method)
+        assertEquals("/api/v1/organizations/$USER_ID/departments", create.path)
+        assertEquals("""{"name":"Team","parentId":null}""", create.body.readUtf8())
+
+        assertEquals(AuthResult.Failure(AuthIssue.DepartmentHierarchy), session.updateDepartment(USER_ID, child, "Team", child, 1))
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"code":"department_cycle"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.DepartmentHierarchy), session.updateDepartment(USER_ID, child, "Team", parent, 1))
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("/api/v1/organizations/$USER_ID/departments/$child", patch.path)
+        assertEquals("""{"name":"Team","parentId":"$parent","version":1}""", patch.body.readUtf8())
+        assertEquals("Bearer access-admin", patch.getHeader("Authorization"))
+        assertEquals(4, server.requestCount)
+    }
+
     private suspend fun login(): SessionManager = manager().also { session ->
         session.restore()
         server.enqueue(tokens("initial"))

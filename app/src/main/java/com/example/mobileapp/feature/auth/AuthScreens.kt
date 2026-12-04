@@ -184,6 +184,7 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
         AuthIssue.LocalPermission -> R.string.status_local_permission
         AuthIssue.Storage -> R.string.auth_storage
         AuthIssue.Conflict -> R.string.organization_version_conflict
+        AuthIssue.DepartmentHierarchy -> R.string.department_invalid_parent
     }
     val retryAfter = failure.retryAfterSeconds
     val message = if (failure.issue == AuthIssue.RateLimited && retryAfter != null && retryAfter > 0) {

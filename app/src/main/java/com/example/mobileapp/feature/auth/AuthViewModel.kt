@@ -145,6 +145,12 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
 
     suspend fun departments(id: UUID, page: Int) = manager.departments(id, page)
 
+    suspend fun createDepartment(id: UUID, name: String, parentId: UUID?) =
+        manager.createDepartment(id, name, parentId)
+
+    suspend fun updateDepartment(id: UUID, departmentId: UUID, name: String, parentId: UUID?, version: Int) =
+        manager.updateDepartment(id, departmentId, name, parentId, version)
+
     suspend fun organizationMembers(id: UUID, page: Int) = manager.organizationMembers(id, page)
 
     suspend fun createMembership(id: UUID, userId: UUID, role: UserRole, departmentId: UUID?) =

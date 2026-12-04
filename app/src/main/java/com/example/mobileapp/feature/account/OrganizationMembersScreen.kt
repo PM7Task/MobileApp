@@ -1,5 +1,7 @@
 package com.example.mobileapp.feature.account
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -169,40 +171,45 @@ private fun MembershipDialog(
 }
 
 @Composable
-private fun DepartmentSelector(
+internal fun DepartmentSelector(
     selected: String,
     enabled: Boolean,
     load: suspend (Int) -> AuthResult<AccountPage<Department>>,
     onLocalPermission: () -> Unit,
+    @StringRes title: Int = R.string.membership_scope,
+    @StringRes noDepartment: Int = R.string.membership_all_departments,
+    excludedId: UUID? = null,
     onSelected: (Department?) -> Unit,
 ) {
     var choosing by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.membership_scope))
-    TextButton(onClick = { choosing = true }, enabled = enabled) { Text(selected) }
-    if (choosing) {
-        var page by remember { mutableIntStateOf(1) }
-        var reload by remember { mutableIntStateOf(0) }
-        val options by produceState<AuthResult<AccountPage<Department>>?>(null, page, reload) {
-            value = null
-            value = load(page)
-        }
-        DropdownMenu(expanded = true, onDismissRequest = { choosing = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.membership_all_departments)) },
-                onClick = { onSelected(null); choosing = false },
-            )
-            when (val result = options) {
-                is AuthResult.Success -> {
-                    for (item in result.value.items) {
-                        DropdownMenuItem(text = { Text(item.name) }, onClick = { onSelected(item); choosing = false })
+    Text(stringResource(title))
+    Box {
+        TextButton(onClick = { choosing = true }, enabled = enabled) { Text(selected) }
+        if (choosing) {
+            var page by remember { mutableIntStateOf(1) }
+            var reload by remember { mutableIntStateOf(0) }
+            val options by produceState<AuthResult<AccountPage<Department>>?>(null, page, reload) {
+                value = null
+                value = load(page)
+            }
+            DropdownMenu(expanded = true, onDismissRequest = { choosing = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(noDepartment)) },
+                    onClick = { onSelected(null); choosing = false },
+                )
+                when (val result = options) {
+                    is AuthResult.Success -> {
+                        for (item in result.value.items.filterNot { it.id == excludedId }) {
+                            DropdownMenuItem(text = { Text(item.name) }, onClick = { onSelected(item); choosing = false })
+                        }
+                        DirectoryPagination(result.value) { page = it }
                     }
-                    DirectoryPagination(result.value) { page = it }
+                    is AuthResult.Failure -> {
+                        AuthFailure(result, onLocalPermission)
+                        AuthTextAction(R.string.auth_retry) { reload++ }
+                    }
+                    null -> Text(stringResource(R.string.auth_restoring))
                 }
-                is AuthResult.Failure -> {
-                    AuthFailure(result, onLocalPermission)
-                    AuthTextAction(R.string.auth_retry) { reload++ }
-                }
-                null -> Text(stringResource(R.string.auth_restoring))
             }
         }
     }

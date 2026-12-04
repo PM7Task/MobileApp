@@ -166,4 +166,13 @@
     <string name="candidate_missing">Көрсетілмеген</string>
     <string name="candidate_phone_invalid">Нөмірді ел кодымен енгізіңіз, мысалы +77010000000.</string>
     <string name="candidate_resume_invalid">160 таңбаға дейінгі атау енгізіңіз.</string>
+    <string name="department_create">Бөлімше қосу</string>
+    <string name="department_edit">Бөлімшені өзгерту</string>
+    <string name="department_name">Бөлімше атауы</string>
+    <string name="department_parent">Жоғары деңгейдегі бөлімше</string>
+    <string name="department_no_parent">Жоғарғы деңгей</string>
+    <string name="department_current_parent">Ағымдағы жоғары деңгейдегі бөлімше</string>
+    <string name="department_invalid_parent">Жарамды жоғары деңгейдегі бөлімшені таңдаңыз. Құрылымда цикл болмауы керек.</string>
+    <string name="department_conflict">Бөлімше өзгерді. Қайта өңдеу алдында тізімді жаңартыңыз.</string>
+    <string name="department_reload">Бөлімшелерді жаңарту</string>
 </resources>

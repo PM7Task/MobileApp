@@ -42,7 +42,7 @@ internal data class SessionPage(val items: List<SessionSummary>, val page: Int, 
 
 internal enum class AuthIssue {
     InvalidInput, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
-    RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict,
+    RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy,
 }
 
 internal enum class AuthField { Email, Password, DisplayName, MembershipId, Token }
@@ -72,6 +72,8 @@ internal interface AuthRepository {
     suspend fun memberships(accessToken: String, page: Int): AuthResult<AccountPage<Membership>>
     suspend fun organization(accessToken: String, id: UUID): AuthResult<Organization>
     suspend fun departments(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<Department>>
+    suspend fun createDepartment(accessToken: String, id: UUID, name: String, parentId: UUID?): AuthResult<Unit>
+    suspend fun updateDepartment(accessToken: String, id: UUID, departmentId: UUID, name: String, parentId: UUID?, version: Int): AuthResult<Unit>
     suspend fun organizationMembers(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<OrganizationMember>>
     suspend fun createMembership(accessToken: String, id: UUID, userId: UUID, role: UserRole, departmentId: UUID?): AuthResult<Unit>
     suspend fun updateMembership(accessToken: String, id: UUID, memberId: UUID, role: UserRole, departmentId: UUID?, version: Int): AuthResult<Unit>

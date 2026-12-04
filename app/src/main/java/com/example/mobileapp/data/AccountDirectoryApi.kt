@@ -49,7 +49,13 @@ internal class MembershipResponse(val id: String, val organizationId: String, va
 internal class OrganizationResponse(val id: String, val name: String, val version: Int)
 
 @Serializable
-internal class DepartmentResponse(val id: String, val organizationId: String, val parentId: String?, val name: String)
+internal class DepartmentResponse(val id: String, val organizationId: String, val parentId: String?, val name: String, val version: Int)
+
+@Serializable
+internal class CreateDepartmentRequest(val name: String, val parentId: String?)
+
+@Serializable
+internal class UpdateDepartmentRequest(val name: String, val parentId: String?, val version: Int)
 
 @Serializable
 internal class OrganizationMemberResponse(

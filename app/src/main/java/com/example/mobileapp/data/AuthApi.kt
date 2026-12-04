@@ -126,6 +126,21 @@ internal interface AuthApi {
     @GET("api/v1/organizations/{id}/departments")
     suspend fun departments(@Header("Authorization") bearer: String, @Path("id") id: String, @Query("page") page: Int): Response<AccountPageResponse<DepartmentResponse>>
 
+    @POST("api/v1/organizations/{id}/departments")
+    suspend fun createDepartment(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+        @Body request: CreateDepartmentRequest,
+    ): Response<DepartmentResponse>
+
+    @PATCH("api/v1/organizations/{id}/departments/{departmentId}")
+    suspend fun updateDepartment(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: String,
+        @Path("departmentId") departmentId: String,
+        @Body request: UpdateDepartmentRequest,
+    ): Response<DepartmentResponse>
+
     @GET("api/v1/organizations/{id}/memberships")
     suspend fun organizationMembers(@Header("Authorization") bearer: String, @Path("id") id: String, @Query("page") page: Int): Response<AccountPageResponse<OrganizationMemberResponse>>
 

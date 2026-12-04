@@ -1,6 +1,5 @@
 package com.example.mobileapp.feature.account
 
-import androidx.compose.material3.Text
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -74,12 +73,12 @@ internal fun NavGraphBuilder.accountRoutes(
         }
     }
     composable(DEPARTMENTS) {
-        val id = activeOrganization(profileResult())?.account?.context?.organizationId
-        if (id != null) {
-            DirectoryPage(
-                R.string.organization_departments, R.string.organization_no_departments,
-                { auth.departments(id, it) }, goBack, onLocalPermission,
-            ) { Text(it.name) }
+        val profile = activeOrganization(profileResult())
+        val id = profile?.account?.context?.organizationId
+        if (profile != null && id != null) {
+            OrganizationDepartmentsScreen(
+                id, auth, MANAGE_ORGANIZATION in profile.allowedActions, goBack, onLocalPermission,
+            )
         } else {
             AccountProfileScreen(profileResult(), onReload, goBack, onLocalPermission)
         }
