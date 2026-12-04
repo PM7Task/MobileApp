@@ -221,6 +221,16 @@ internal class SessionManager(
         }
     }
 
+    suspend fun <T> candidateRequest(userId: UUID, call: suspend (String) -> AuthResult<T>): AuthResult<T> = serialized {
+        fun matches() = current?.issued?.account?.let {
+            it.user.id == userId && it.context.role == UserRole.Candidate &&
+                it.context.membershipId == null && it.context.organizationId == null
+        } == true
+
+        if (!matches()) return@serialized AuthResult.Failure(AuthIssue.Forbidden)
+        authorized { token -> if (matches()) call(token) else AuthResult.Failure(AuthIssue.Forbidden) }
+    }
+
     suspend fun sessions(page: Int) = serialized {
         authorized { repository.sessions(it, page) }
     }

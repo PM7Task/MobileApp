@@ -12,6 +12,7 @@ import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.domain.ServiceStatusRepository
 import com.example.mobileapp.domain.PublicVacancyRepository
 import com.example.mobileapp.domain.StaffVacancyRepository
+import com.example.mobileapp.domain.CandidateApplicationRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -55,6 +56,15 @@ internal object AppModule {
     @Singleton
     fun staffVacancies(transport: ApiTransport, session: SessionManager, json: Json, @ApplicationContext context: Context): StaffVacancyRepository =
         ApiStaffVacancyRepository(transport.retrofit?.create(StaffVacancyApi::class.java), session, json, Dispatchers.IO) {
+            canReachLocalServer(context)
+        }
+
+    @Provides
+    @Singleton
+    fun candidateApplications(
+        transport: ApiTransport, session: SessionManager, json: Json, @ApplicationContext context: Context,
+    ): CandidateApplicationRepository =
+        ApiCandidateApplicationRepository(transport.retrofit?.create(CandidateApplicationApi::class.java), session, json, Dispatchers.IO) {
             canReachLocalServer(context)
         }
 

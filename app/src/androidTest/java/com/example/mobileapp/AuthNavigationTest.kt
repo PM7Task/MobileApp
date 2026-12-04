@@ -14,6 +14,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.lifecycle.SavedStateHandle
+import com.example.mobileapp.domain.ApplicationEvent
+import com.example.mobileapp.domain.ApplicationQuery
+import com.example.mobileapp.domain.ApplicationStage
+import com.example.mobileapp.domain.CandidateApplication
+import com.example.mobileapp.domain.CandidateApplicationRepository
+import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionTokenStore
 import com.example.mobileapp.data.AppearancePreferences
@@ -408,11 +415,64 @@ class AuthNavigationTest {
         text(R.string.templates_archive).assertDoesNotExist()
     }
 
+    @Test
+    fun guestCanSignInRetryTheSameApplicationAndWithdrawAfterConfirmation() {
+        val vacancy = VacancySummary(UUID(0, 141), "Synthetic Android job", "Example", "Almaty", EmploymentType.FullTime, null, null, null)
+        val catalog = VacanciesViewModel(object : PublicVacancyRepository {
+            override suspend fun catalog(query: VacancyQuery, page: Int) =
+                AuthResult.Success(VacancyCatalog.Live(AccountPage(listOf(vacancy), page, 20, 1)))
+            override suspend fun vacancy(id: UUID) =
+                AuthResult.Success(VacancyDetails(vacancy, "Description", emptyList(), emptyList(), emptyList()))
+        })
+        var record = CandidateApplication(UUID(0, 142), vacancy.id, vacancy.title, ApplicationStage.New, null, 1, Instant.EPOCH, setOf("withdraw"))
+        val keys = mutableListOf<UUID>()
+        var withdrawnVersion: Int? = null
+        val applications = CandidateApplicationsViewModel(object : CandidateApplicationRepository {
+            override suspend fun apply(userId: UUID, vacancyId: UUID, key: UUID): AuthResult<CandidateApplication> {
+                keys.add(key)
+                return if (keys.size == 1) AuthResult.Failure(AuthIssue.Network) else AuthResult.Success(record)
+            }
+            override suspend fun list(userId: UUID, page: Int, query: ApplicationQuery) =
+                AuthResult.Success(AccountPage(listOf(record), page, 20, 1))
+            override suspend fun detail(userId: UUID, id: UUID) = AuthResult.Success(record)
+            override suspend fun timeline(userId: UUID, id: UUID, page: Int) =
+                AuthResult.Success(AccountPage(listOf(ApplicationEvent(2, ApplicationStage.Withdrawn, "candidate_withdrew", Instant.EPOCH)), page, 20, 1))
+            override suspend fun withdraw(userId: UUID, id: UUID, version: Int): AuthResult<CandidateApplication> {
+                withdrawnVersion = version
+                record = record.copy(stage = ApplicationStage.Withdrawn, statusReason = "candidate_withdrew", version = 2, allowedActions = emptySet())
+                return AuthResult.Success(record)
+            }
+        }, SavedStateHandle())
+        mount(FixtureAuth(), vacancies = catalog, applications = applications)
+        click(R.string.vacancies_title)
+        compose.onNodeWithText(vacancy.title).performClick()
+        click(R.string.applications_sign_in)
+        enter(R.string.auth_email, "candidate@example.test")
+        enter(R.string.auth_password, "ValidPass123!")
+        click(R.string.auth_sign_in)
+        click(R.string.applications_apply)
+        assertEquals(0, keys.size)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.auth_network).assertIsDisplayed()
+        click(R.string.applications_apply)
+        text(R.string.staff_confirm).performClick()
+        assertEquals(2, keys.size)
+        assertEquals(keys.first(), keys.last())
+        click(R.string.applications_withdraw)
+        assertEquals(null, withdrawnVersion)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.applications_withdrawn).assertIsDisplayed()
+        assertEquals(1, withdrawnVersion)
+        click(R.string.applications_history)
+        text(R.string.applications_candidate_withdrew).assertIsDisplayed()
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
         vacancies: VacanciesViewModel? = null,
         staffVacancies: StaffVacanciesViewModel? = null,
+        applications: CandidateApplicationsViewModel? = null,
         clock: () -> Long = android.os.SystemClock::elapsedRealtime,
     ) {
         val storage = object : SessionTokenStore {
@@ -427,7 +487,7 @@ class AuthNavigationTest {
         val service = ServiceStatusViewModel(serviceRepository) { true }
         val appearance = AppearanceViewModel(AppearancePreferences(context))
         val model = AuthViewModel(SessionManager(backend, storage, clock))
-        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}, vacancies, staffVacancies) }
+        compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}, vacancies, staffVacancies, applications) }
     }
 
     private fun text(id: Int) = compose.onNodeWithText(context.getString(id))

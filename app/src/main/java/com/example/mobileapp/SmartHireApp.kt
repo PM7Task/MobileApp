@@ -9,6 +9,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,6 +36,13 @@ import com.example.mobileapp.feature.vacancies.VACANCY_TEMPLATES
 import com.example.mobileapp.feature.vacancies.VACANCY_CATALOG
 import com.example.mobileapp.feature.vacancies.VacanciesViewModel
 import com.example.mobileapp.feature.vacancies.vacancyRoutes
+import com.example.mobileapp.feature.vacancies.openPublicVacancy
+import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
+import com.example.mobileapp.feature.applications.MY_APPLICATIONS
+import com.example.mobileapp.feature.applications.VacancyApplicationAction
+import com.example.mobileapp.feature.applications.applicationRoutes
+import com.example.mobileapp.feature.applications.openApplication
+import java.util.UUID
 import com.example.mobileapp.feature.account.ORGANIZATION
 import com.example.mobileapp.feature.account.PROFILE
 import com.example.mobileapp.feature.account.accountRoutes
@@ -76,7 +85,9 @@ internal fun SmartHireApp(
     onRefresh: () -> Unit,
     vacancies: VacanciesViewModel? = null,
     staffVacancies: StaffVacanciesViewModel? = null,
+    applications: CandidateApplicationsViewModel? = null,
 ) {
+    var pendingVacancy by rememberSaveable { mutableStateOf<String?>(null) }
     val theme by appearance.theme.collectAsStateWithLifecycle()
     val session by auth.session.collectAsStateWithLifecycle()
     val ui by auth.ui.collectAsStateWithLifecycle()
@@ -95,7 +106,10 @@ internal fun SmartHireApp(
                 AuthTextAction(R.string.auth_forget_session, !ui.busy) { auth.logout() }
             }
             is SessionState.SignedOut -> key("public") {
-                PublicNavigation(state, ui, auth, service, appearance, theme, onLocalPermission, onRefresh, vacancies)
+                PublicNavigation(
+                    state, ui, auth, service, appearance, theme, onLocalPermission, onRefresh, vacancies,
+                    if (applications != null) ({ id -> pendingVacancy = id.toString() }) else null,
+                )
             }
             is SessionState.Active -> {
                 val account = state.account
@@ -106,7 +120,10 @@ internal fun SmartHireApp(
                     account.context.departmentId,
                     account.context.role,
                 ) {
-                    WorkspaceNavigation(account, ui, auth, appearance, theme, onLocalPermission, vacancies, staffVacancies)
+                    WorkspaceNavigation(
+                        account, ui, auth, appearance, theme, onLocalPermission, vacancies, staffVacancies,
+                        applications, pendingVacancy, { pendingVacancy = null },
+                    )
                 }
             }
         }
@@ -124,6 +141,7 @@ private fun PublicNavigation(
     onLocalPermission: () -> Unit,
     onRefresh: () -> Unit,
     vacancies: VacanciesViewModel? = null,
+    onSignInToApply: ((UUID) -> Unit)? = null,
 ) {
     val navigation = rememberNavController()
     val closeRegistration = {
@@ -177,7 +195,13 @@ private fun PublicNavigation(
         recovery(INVITE, AccountFlow.Invitation, navigation, auth, ui, onLocalPermission)
         recovery(RESET, AccountFlow.RequestReset, navigation, auth, ui, onLocalPermission)
         recovery(RESET_CODE, AccountFlow.Reset, navigation, auth, ui, onLocalPermission)
-        vacancyRoutes(navigation, vacancies, onLocalPermission)
+        vacancyRoutes(navigation, vacancies, onLocalPermission) { id, _ ->
+            if (onSignInToApply != null) AuthButton(R.string.applications_sign_in) {
+                onSignInToApply(id)
+                auth.resetForm()
+                navigation.popBackStack(LOGIN, inclusive = false)
+            }
+        }
         appearance(navigation, appearance, theme)
     }
 }
@@ -219,6 +243,9 @@ private fun WorkspaceNavigation(
     onLocalPermission: () -> Unit,
     vacancies: VacanciesViewModel?,
     staffVacancies: StaffVacanciesViewModel?,
+    applications: CandidateApplicationsViewModel?,
+    pendingVacancy: String?,
+    clearPendingVacancy: () -> Unit,
 ) {
     val navigation = rememberNavController()
     var reloadProfile by remember { mutableIntStateOf(0) }
@@ -228,6 +255,17 @@ private fun WorkspaceNavigation(
     }
     val home = "workspace/${account.context.role.wireName}"
     val staffScope = StaffVacancyScope.from(account)
+    val candidateApplications = applications.takeIf { account.context.role == UserRole.Candidate }
+    LaunchedEffect(pendingVacancy) {
+        if (pendingVacancy != null) {
+            val id = runCatching { UUID.fromString(pendingVacancy) }.getOrNull()
+            if (candidateApplications != null && vacancies != null && id != null) {
+                navigation.open(VACANCY_CATALOG)
+                navigation.openPublicVacancy(id)
+            }
+            clearPendingVacancy()
+        }
+    }
     NavHost(navigation, startDestination = home) {
         accountRoutes(
             navigation, { profileResult }, { reloadProfile++ }, auth, onLocalPermission,
@@ -236,6 +274,7 @@ private fun WorkspaceNavigation(
             } else null,
         )
         staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission)
+        if (candidateApplications != null) applicationRoutes(navigation, account.user.id, candidateApplications, onLocalPermission)
         composable(home) {
             WorkspaceScreen(
                 (profileResult as? AuthResult.Success)?.value?.account ?: account, ui,
@@ -254,6 +293,7 @@ private fun WorkspaceNavigation(
                 onStaffVacancies = if (staffScope?.canBrowse == true && staffVacancies != null) {
                     { navigation.open(STAFF_VACANCIES) }
                 } else null,
+                onApplications = if (candidateApplications != null) ({ navigation.open(MY_APPLICATIONS) }) else null,
                 onVacancyTemplates = if (staffScope?.role == UserRole.Admin && staffVacancies != null) {
                     { navigation.open(VACANCY_TEMPLATES) }
                 } else null,
@@ -279,7 +319,18 @@ private fun WorkspaceNavigation(
                 onLocalPermission = onLocalPermission,
             )
         }
-        vacancyRoutes(navigation, vacancies, onLocalPermission)
+        vacancyRoutes(navigation, vacancies, onLocalPermission) { id, details ->
+            if (candidateApplications != null) VacancyApplicationAction(
+                details.summary.title,
+                apply = { candidateApplications.apply(account.user.id, id) },
+                onApplied = { applicationId ->
+                    navigation.open(MY_APPLICATIONS)
+                    navigation.openApplication(applicationId)
+                },
+                onApplications = { navigation.open(MY_APPLICATIONS) },
+                onLocalPermission = onLocalPermission,
+            )
+        }
         appearance(navigation, appearance, theme)
     }
 }

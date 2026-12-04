@@ -171,6 +171,7 @@ internal fun VacancyDetailsScreen(
     load: suspend (UUID) -> AuthResult<VacancyDetails>,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    applicationAction: @Composable (VacancyDetails) -> Unit = {},
 ) {
     var reload by rememberSaveable { mutableIntStateOf(0) }
     val result by produceState<AuthResult<VacancyDetails>?>(null, id, reload) {
@@ -190,6 +191,7 @@ internal fun VacancyDetailsScreen(
             Text(detail.summary.location)
             Text(stringResource(employmentLabel(detail.summary.employmentType)))
             VacancySalary(detail.summary)
+            applicationAction(detail)
             Text(detail.description)
             VacancyDetailList(R.string.vacancies_requirements, detail.requirements)
             VacancyDetailList(R.string.vacancies_responsibilities, detail.responsibilities)

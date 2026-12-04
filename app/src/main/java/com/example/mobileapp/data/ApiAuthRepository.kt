@@ -216,6 +216,8 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         409 -> when (problem?.code) {
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition
             "publication_exists" -> AuthIssue.PublicationExists
+            "application_exists" -> AuthIssue.ApplicationExists
+            "idempotency_conflict" -> AuthIssue.IdempotencyConflict
             else -> AuthIssue.Conflict
         }
         429 -> AuthIssue.RateLimited

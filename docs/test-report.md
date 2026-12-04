@@ -97,3 +97,9 @@ JVM покрывает формат восьми операций авториз
 - `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 46 JVM-тестов, 22 теста на Android 17, 0 ошибок lint и 33 предупреждения.
 - MockWebServer проверил список с поиском и сортировкой, выбор редакции, POST, PATCH и DELETE, конфликт версии и ограничения роли и организации. При создании черновика запрос содержит выбранную редакцию, руководителя и подразделение. Compose проверил доступ HR к предыдущей редакции и к действию создания черновика, а также отсутствие действий администратора.
 - Мобильная проверка на живой связке BLOCKED. [Серверная CI-проверка e6b01d0](https://github.com/PM7Task/TaskServer/actions/runs/47335686154) завершилась успешно.
+
+## Кандидатские отклики · 2026-12-05
+
+- `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 48 JVM-тестов, 23 теста Android 17, 0 ошибок lint и 33 предупреждения.
+- MockWebServer проверил пять маршрутов, Bearer, Idempotency-Key, фильтры и страницы, версию при отзыве, дублирование и запрет после смены контекста. Compose проверил вход с возвратом к вакансии, повтор подачи с тем же ключом после сетевого сбоя, подтверждение отзыва и показ истории.
+- Android-проверка живого сервера BLOCKED. Локальный API не установил соединение, Tailscale-имя не разрешилось с рабочей машины. [Серверные тесты и Compose для f907fad](https://github.com/PM7Task/TaskServer/actions/runs/47432370321) прошли.

@@ -4,6 +4,10 @@ import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.core.security.SessionTokenStore
 import com.example.mobileapp.data.ApiAuthRepository
+import com.example.mobileapp.data.ApiCandidateApplicationRepository
+import com.example.mobileapp.data.CandidateApplicationApi
+import com.example.mobileapp.domain.ApplicationQuery
+import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.data.AuthApi
 import com.example.mobileapp.data.apiTransport
 import com.example.mobileapp.domain.AuthField
@@ -757,6 +761,74 @@ class AuthSessionTest {
         """{"id":"$id","version":$version,"draft":{"name":"Engineering","title":"Android","location":"Almaty",
         "employmentType":"fullTime","content":{"description":"","requirements":[],"responsibilities":[],"criteria":["Kotlin"],
         "salaryMinMinor":2500,"salaryMaxMinor":null,"currency":"KZT"}}}"""
+
+    @Test
+    fun candidateApplicationPathsPayloadsAndVersionsFollowOpenApi() = runTest {
+        val session = login()
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(CandidateApplicationApi::class.java)
+        val repo = ApiCandidateApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 141)
+        val vacancy = UUID(0, 142)
+        val key = UUID(0, 143)
+        val application = applicationBody(id, vacancy)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.list(id, 1, ApplicationQuery()))
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(application))
+        assertEquals(id, (repo.apply(USER_ID, vacancy, key) as AuthResult.Success).value.id)
+        val apply = server.takeRequest()
+        assertEquals("POST", apply.method)
+        assertEquals("/api/v1/applications", apply.path)
+        assertEquals(key.toString(), apply.getHeader("Idempotency-Key"))
+        assertEquals("Bearer access-initial", apply.getHeader("Authorization"))
+        assertEquals("""{"vacancyId":"$vacancy"}""", apply.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody("""{"items":[$application],"page":2,"pageSize":20,"total":"21"}"""))
+        val list = repo.list(USER_ID, 2, ApplicationQuery("Android", ApplicationStage.New, true))
+        assertEquals(true, (list as AuthResult.Success).value.items.single().canWithdraw)
+        assertEquals("/api/v1/me/applications?page=2&search=Android&stage=new&sort=updatedAt", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody(application))
+        assertEquals(vacancy, (repo.detail(USER_ID, id) as AuthResult.Success).value.vacancyId)
+        assertEquals("/api/v1/applications/$id", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody("""{"items":[{"version":1,"canonicalStage":"new","statusReason":null,
+            "occurredAt":"2026-12-05T00:01:00+00:00"}],"page":1,"pageSize":20,"total":"1"}"""))
+        assertEquals(1, (repo.timeline(USER_ID, id, 1) as AuthResult.Success).value.items.single().version)
+        assertEquals("/api/v1/applications/$id/timeline?page=1", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.withdraw(USER_ID, id, 1))
+        assertEquals("""{"version":1}""", server.takeRequest().body.readUtf8())
+        server.enqueue(MockResponse().setBody(applicationBody(id, vacancy, withdrawn = true)))
+        assertEquals(ApplicationStage.Withdrawn, (repo.withdraw(USER_ID, id, 1) as AuthResult.Success).value.stage)
+        val withdraw = server.takeRequest()
+        assertEquals("/api/v1/applications/$id/withdraw", withdraw.path)
+        assertEquals("POST", withdraw.method)
+    }
+
+    @Test
+    fun candidateApplicationDuplicateAndSessionChangeAreHandled() = runTest {
+        val session = login()
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(CandidateApplicationApi::class.java)
+        val repo = ApiCandidateApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 144)
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"application_exists"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.ApplicationExists), repo.apply(USER_ID, id, id))
+        server.takeRequest()
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.timeline(USER_ID, id, 1))
+        assertEquals(3, server.requestCount)
+    }
+
+    private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {
+        val stage = if (withdrawn) "withdrawn" else "new"
+        val actions = if (withdrawn) "[]" else """["withdraw"]"""
+        val version = if (withdrawn) 2 else 1
+        return """{"id":"$id","vacancyId":"$vacancy","vacancyTitle":"Android","canonicalStage":"$stage",
+            "statusReason":null,"version":$version,"updatedAt":"2026-12-05T00:01:00+00:00","allowedActions":$actions}"""
+    }
 
     private fun publication(vacancy: UUID, id: UUID, version: Int) =
         """{"id":"$id","vacancyId":"$vacancy","source":"job-board","url":"https://example.test/job","cost":null,
