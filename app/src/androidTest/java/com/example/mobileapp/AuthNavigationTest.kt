@@ -27,6 +27,9 @@ import com.example.mobileapp.domain.VacancyCatalog
 import com.example.mobileapp.domain.VacancyDetails
 import com.example.mobileapp.domain.VacancyQuery
 import com.example.mobileapp.domain.VacancySummary
+import com.example.mobileapp.domain.PublicationChanges
+import com.example.mobileapp.domain.PublicationCost
+import com.example.mobileapp.domain.VacancyPublication
 import com.example.mobileapp.domain.StaffVacancyDetails
 import com.example.mobileapp.domain.StaffVacancyDraft
 import com.example.mobileapp.domain.StaffVacancyQuery
@@ -297,6 +300,17 @@ class AuthNavigationTest {
             override suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
+            override suspend fun publications(scope: StaffVacancyScope, vacancyId: UUID, page: Int) =
+                AuthResult.Success(AccountPage(listOf(VacancyPublication(
+                    UUID(0, 91), "job-board", "https://example.test/job", null, java.time.Instant.EPOCH, null, 4,
+                )), page, 20, 1))
+
+            override suspend fun registerPublication(scope: StaffVacancyScope, vacancyId: UUID, source: String, url: String, cost: PublicationCost?) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun revisePublication(scope: StaffVacancyScope, vacancyId: UUID, publicationId: UUID, version: Int, changes: PublicationChanges) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun act(scope: StaffVacancyScope, id: UUID, version: Int, action: VacancyAction, reason: String?): AuthResult<StaffVacancyDetails> {
                 acted = action to version
                 return AuthResult.Success(original.copy(summary = original.summary.copy(status = VacancyStatus.Approved, version = 3)))
@@ -312,6 +326,11 @@ class AuthNavigationTest {
         compose.waitUntil(10_000) { acted == (VacancyAction.Approve to 2) }
         text(R.string.staff_approved).assertIsDisplayed()
         text(R.string.staff_publish).assertDoesNotExist()
+        click(R.string.publication_title)
+        compose.onNodeWithText("job-board").assertIsDisplayed()
+        compose.onNodeWithText("https://example.test/job").assertIsDisplayed()
+        text(R.string.publication_register).assertDoesNotExist()
+        text(R.string.publication_edit).assertDoesNotExist()
     }
 
     private fun mount(

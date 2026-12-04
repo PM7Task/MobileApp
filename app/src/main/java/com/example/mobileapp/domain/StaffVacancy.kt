@@ -98,5 +98,8 @@ internal interface StaffVacancyRepository {
     suspend fun detail(scope: StaffVacancyScope, id: UUID): AuthResult<StaffVacancyDetails>
     suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
+    suspend fun publications(scope: StaffVacancyScope, vacancyId: UUID, page: Int): AuthResult<AccountPage<VacancyPublication>>
+    suspend fun registerPublication(scope: StaffVacancyScope, vacancyId: UUID, source: String, url: String, cost: PublicationCost?): AuthResult<VacancyPublication>
+    suspend fun revisePublication(scope: StaffVacancyScope, vacancyId: UUID, publicationId: UUID, version: Int, changes: PublicationChanges): AuthResult<VacancyPublication>
     suspend fun act(scope: StaffVacancyScope, id: UUID, version: Int, action: VacancyAction, reason: String?): AuthResult<StaffVacancyDetails>
 }

@@ -13,6 +13,7 @@ internal const val STAFF_VACANCIES = "staff-vacancies"
 private const val DETAILS = "staff-vacancy"
 private const val CREATE = "staff-vacancy-create"
 private const val EDIT = "staff-vacancy-edit"
+private const val PUBLICATIONS = "staff-vacancy-publications"
 
 internal fun NavGraphBuilder.staffVacancyRoutes(
     navigation: NavController,
@@ -45,8 +46,13 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
             id, scope, { model.detail(scope, id) },
             { version, action, reason -> model.act(scope, id, version, action, reason) },
             { navigation.navigate("$EDIT/$id") { launchSingleTop = true } },
+            { navigation.navigate("$PUBLICATIONS/$id") { launchSingleTop = true } },
             goBack, onLocalPermission,
         )
+    }
+    composable("$PUBLICATIONS/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+        if (id != null) VacancyPublicationScreen(id, scope, model, goBack, onLocalPermission)
     }
     if (canCreate) {
         composable(CREATE) {

@@ -1,6 +1,9 @@
 package com.example.mobileapp.feature.vacancies
 
 import androidx.lifecycle.ViewModel
+import com.example.mobileapp.domain.PublicationChanges
+import com.example.mobileapp.domain.PublicationCost
+import com.example.mobileapp.domain.VacancyPublication
 import com.example.mobileapp.domain.StaffVacancyDraft
 import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.domain.StaffVacancyRepository
@@ -17,6 +20,12 @@ internal class StaffVacanciesViewModel @Inject constructor(private val repositor
     suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft) = repository.create(scope, draft)
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
         repository.revise(scope, id, version, draft)
+    suspend fun publications(scope: StaffVacancyScope, vacancyId: UUID, page: Int) =
+        repository.publications(scope, vacancyId, page)
+    suspend fun registerPublication(scope: StaffVacancyScope, vacancyId: UUID, source: String, url: String, cost: PublicationCost?) =
+        repository.registerPublication(scope, vacancyId, source, url, cost)
+    suspend fun revisePublication(scope: StaffVacancyScope, vacancyId: UUID, record: VacancyPublication, changes: PublicationChanges) =
+        repository.revisePublication(scope, vacancyId, record.id, record.version, changes)
     suspend fun act(scope: StaffVacancyScope, id: UUID, version: Int, action: VacancyAction, reason: String?) =
         repository.act(scope, id, version, action, reason)
 }

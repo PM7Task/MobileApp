@@ -66,7 +66,55 @@ internal class ReviseStaffVacancyRequest(
 @Serializable
 internal class StaffVacancyActionRequest(val version: Int, val reason: String? = null)
 
+@Serializable
+internal class PublicationCostBody(val amountMinor: Long?, val currency: String?)
+
+@Serializable
+internal class CreatePublicationBody(val source: String, val url: String, val cost: PublicationCostBody? = null)
+
+@Serializable
+internal class RevisePublicationBody(
+    val version: Int,
+    val url: String? = null,
+    val cost: PublicationCostBody? = null,
+    val end: Boolean = false,
+)
+
+@Serializable
+internal class VacancyPublicationResponse(
+    val id: String,
+    val vacancyId: String,
+    val source: String,
+    val url: String,
+    val cost: PublicationCostBody?,
+    val publishedAt: String,
+    val endedAt: String?,
+    val version: Int,
+)
+
 internal interface StaffVacancyApi {
+    @GET("api/v1/vacancies/{id}/publications")
+    suspend fun publications(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Query("page") page: Int,
+    ): Response<AccountPageResponse<VacancyPublicationResponse>>
+
+    @POST("api/v1/vacancies/{id}/publications")
+    suspend fun registerPublication(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body request: CreatePublicationBody,
+    ): Response<VacancyPublicationResponse>
+
+    @PATCH("api/v1/vacancies/{id}/publications/{publicationId}")
+    suspend fun revisePublication(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Path("publicationId") publicationId: String,
+        @Body request: RevisePublicationBody,
+    ): Response<VacancyPublicationResponse>
+
     @GET("api/v1/vacancies")
     suspend fun list(
         @Header("Authorization") authorization: String,

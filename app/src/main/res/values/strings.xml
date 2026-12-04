@@ -243,4 +243,22 @@
     <string name="staff_salary_help">Например, 1000000 младших единиц KZT — это 10 000 тенге. Укажите валюту, если вводите сумму.</string>
     <string name="staff_form_help">Для сохранения проверьте название, город, UUID руководителя, длину текста и диапазон оплаты.</string>
     <string name="staff_edit_approved">После сохранения вакансия вернётся на согласование.</string>
+    <string name="publication_title">Внешние размещения</string>
+    <string name="publication_register">Добавить размещение</string>
+    <string name="publication_edit">Изменить размещение</string>
+    <string name="publication_empty">Размещений пока нет</string>
+    <string name="publication_source">Код источника</string>
+    <string name="publication_source_hint">Например, job-board. Используйте строчные латинские буквы, цифры и дефисы между словами.</string>
+    <string name="publication_url">Ссылка на размещение</string>
+    <string name="publication_invalid_url">Введите полный адрес HTTP или HTTPS без имени пользователя и пароля.</string>
+    <string name="publication_amount">Стоимость в минимальных единицах</string>
+    <string name="publication_cost_hint">Укажите целое неотрицательное число и трёхбуквенный код валюты или оставьте оба поля пустыми.</string>
+    <string name="publication_cost_value">Стоимость (мин. ед.): %1$s %2$s</string>
+    <string name="publication_since">Добавлено %1$s</string>
+    <string name="publication_active">Активно</string>
+    <string name="publication_ended">Завершено %1$s</string>
+    <string name="publication_end">Завершить размещение</string>
+    <string name="publication_end_confirm">Завершить размещение из источника «%1$s»? Запись останется в истории.</string>
+    <string name="publication_exists">У этой вакансии уже есть активное размещение с таким кодом источника.</string>
+    <string name="publication_conflict">Размещение уже изменилось. Обновите список перед сохранением.</string>
 </resources>

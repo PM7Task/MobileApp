@@ -241,4 +241,22 @@
     <string name="staff_salary_help">For example, 1000000 KZT minor units is 10,000 tenge. Include the currency if you enter a salary.</string>
     <string name="staff_form_help">Check the title, city, manager UUID, text length and salary range before saving.</string>
     <string name="staff_edit_approved">Saving returns this vacancy to approval.</string>
+    <string name="publication_title">External placements</string>
+    <string name="publication_register">Add placement</string>
+    <string name="publication_edit">Edit placement</string>
+    <string name="publication_empty">No placements yet</string>
+    <string name="publication_source">Source code</string>
+    <string name="publication_source_hint">For example, job-board. Use lowercase letters, digits, and hyphens between words.</string>
+    <string name="publication_url">Placement URL</string>
+    <string name="publication_invalid_url">Enter a full HTTP or HTTPS URL without a username or password.</string>
+    <string name="publication_amount">Cost in minor units</string>
+    <string name="publication_cost_hint">Enter a non-negative integer and a three-letter currency code, or leave both fields blank.</string>
+    <string name="publication_cost_value">Cost (minor units): %1$s %2$s</string>
+    <string name="publication_since">Added %1$s</string>
+    <string name="publication_active">Active</string>
+    <string name="publication_ended">Ended %1$s</string>
+    <string name="publication_end">End placement</string>
+    <string name="publication_end_confirm">End the placement from “%1$s”? It will remain in the history.</string>
+    <string name="publication_exists">This vacancy already has an active placement with this source code.</string>
+    <string name="publication_conflict">The placement changed. Reload the list before saving.</string>
 </resources>

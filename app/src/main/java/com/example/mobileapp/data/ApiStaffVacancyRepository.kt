@@ -5,6 +5,9 @@ import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.EmploymentType
+import com.example.mobileapp.domain.PublicationChanges
+import com.example.mobileapp.domain.PublicationCost
+import com.example.mobileapp.domain.VacancyPublication
 import com.example.mobileapp.domain.StaffVacancyDetails
 import com.example.mobileapp.domain.StaffVacancyDraft
 import com.example.mobileapp.domain.StaffVacancyQuery
@@ -18,6 +21,7 @@ import com.example.mobileapp.domain.VacancyStatus
 import com.example.mobileapp.domain.VacancySummary
 import com.example.mobileapp.domain.parseUuid
 import java.io.IOException
+import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -60,6 +64,27 @@ internal class ApiStaffVacancyRepository(
             act(bearer, id.toString(), action.path, StaffVacancyActionRequest(version, reason))
         }
 
+    override suspend fun publications(scope: StaffVacancyScope, vacancyId: UUID, page: Int) =
+        request(scope, scope.role, 200, { result: AccountPageResponse<VacancyPublicationResponse> ->
+            require(result.page == page && result.pageSize in 1..100 && result.total >= 0)
+            AccountPage(result.items.map { it.toPublication(vacancyId) }, result.page, result.pageSize, result.total)
+        }) { bearer -> publications(bearer, vacancyId.toString(), page) }
+
+    override suspend fun registerPublication(
+        scope: StaffVacancyScope, vacancyId: UUID, source: String, url: String, cost: PublicationCost?,
+    ) = request(scope, UserRole.Hr, 201, { item: VacancyPublicationResponse -> item.toPublication(vacancyId) }) { bearer ->
+        registerPublication(bearer, vacancyId.toString(), CreatePublicationBody(source, url, cost?.toBody()))
+    }
+
+    override suspend fun revisePublication(
+        scope: StaffVacancyScope, vacancyId: UUID, publicationId: UUID, version: Int, changes: PublicationChanges,
+    ) = request(scope, UserRole.Hr, 200, { item: VacancyPublicationResponse -> item.toPublication(vacancyId, publicationId) }) { bearer ->
+        revisePublication(
+            bearer, vacancyId.toString(), publicationId.toString(),
+            RevisePublicationBody(version, changes.url, changes.cost?.toBody(), changes.end),
+        )
+    }
+
     private suspend fun <T, R> request(
         scope: StaffVacancyScope,
         role: UserRole,
@@ -92,6 +117,23 @@ internal class ApiStaffVacancyRepository(
         }
     }
 }
+
+private fun PublicationCost.toBody() = PublicationCostBody(amountMinor, currency)
+
+private fun VacancyPublicationResponse.toPublication(expectedVacancy: UUID, expectedId: UUID? = null): VacancyPublication {
+    val publicationId = parseUuid(id)
+    require(parseUuid(vacancyId) == expectedVacancy && (expectedId == null || expectedId == publicationId) && version > 0)
+    val price = cost?.let {
+        val amount = requireNotNull(it.amountMinor)
+        require(amount >= 0)
+        PublicationCost(amount, requireNotNull(it.currency))
+    }
+    return VacancyPublication(publicationId, source, url, price, parsePublicationTime(publishedAt),
+        endedAt?.let(::parsePublicationTime), version)
+}
+
+private fun parsePublicationTime(value: String): Instant =
+    requireNotNull(runCatching { Instant.parse(value) }.getOrNull())
 
 private fun details(scope: StaffVacancyScope, expectedId: UUID?): (StaffVacancyResponse) -> StaffVacancyDetails = { wire ->
     val summary = wire.summary()

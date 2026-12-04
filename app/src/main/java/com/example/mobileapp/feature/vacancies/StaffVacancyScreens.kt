@@ -129,6 +129,7 @@ internal fun StaffVacancyDetailScreen(
     load: suspend () -> AuthResult<StaffVacancyDetails>,
     act: suspend (Int, VacancyAction, String?) -> AuthResult<StaffVacancyDetails>,
     onEdit: () -> Unit,
+    onPublications: () -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -161,6 +162,7 @@ internal fun StaffVacancyDetailScreen(
                     AuthButton(vacancyActionLabel(action, detail.summary.status)) { selected = action }
                 }
             }
+            AuthTextAction(R.string.publication_title, onClick = onPublications)
             Text(detail.content.description)
             VacancyDetailList(R.string.vacancies_requirements, detail.content.requirements)
             VacancyDetailList(R.string.vacancies_responsibilities, detail.content.responsibilities)

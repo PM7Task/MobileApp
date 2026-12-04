@@ -10,6 +10,8 @@ import com.example.mobileapp.domain.AuthField
 import com.example.mobileapp.data.ApiStaffVacancyRepository
 import com.example.mobileapp.data.StaffVacancyApi
 import com.example.mobileapp.domain.EmploymentType
+import com.example.mobileapp.domain.PublicationChanges
+import com.example.mobileapp.domain.PublicationCost
 import com.example.mobileapp.domain.StaffVacancyDraft
 import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.domain.StaffVacancyScope
@@ -556,6 +558,78 @@ class AuthSessionTest {
         assertEquals("/api/v1/vacancies/$id/reject-approval", reject.path)
         assertEquals("""{"version":3,"reason":"Synthetic reason"}""", reject.body.readUtf8())
     }
+
+    @Test
+    fun externalPlacementsUseIndependentVersionAndExplicitCostClearing() = runTest {
+        val session = login()
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val vacancyId = UUID(0, 90)
+        val publicationId = UUID(0, 91)
+        val path = "/api/v1/vacancies/$vacancyId/publications"
+        val url = "https://example.test/job"
+
+        server.enqueue(MockResponse().setBody("""{"items":[${publication(vacancyId, publicationId, 6)}],"page":2,"pageSize":20,"total":21}"""))
+        val posted = (repo.publications(scope, vacancyId, 2) as AuthResult.Success).value.items.single()
+        assertEquals(publicationId, posted.id)
+        assertEquals(6, posted.version)
+        val list = server.takeRequest()
+        assertEquals("$path?page=2", list.path)
+        assertEquals("Bearer access-hr", list.getHeader("Authorization"))
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(publication(vacancyId, publicationId, 1)))
+        assertEquals(1, (repo.registerPublication(scope, vacancyId, "job-board", url, null) as AuthResult.Success).value.version)
+        val post = server.takeRequest()
+        assertEquals("POST", post.method)
+        assertEquals(path, post.path)
+        assertEquals("""{"source":"job-board","url":"$url"}""", post.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(publication(vacancyId, publicationId, 7)))
+        val clear = PublicationChanges(cost = PublicationCost(null, null))
+        assertEquals(7, (repo.revisePublication(scope, vacancyId, publicationId, 6, clear) as AuthResult.Success).value.version)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("$path/$publicationId", patch.path)
+        assertEquals("""{"version":6,"cost":{"amountMinor":null,"currency":null}}""", patch.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict),
+            repo.revisePublication(scope, vacancyId, publicationId, 6, PublicationChanges(end = true)))
+        assertEquals("""{"version":6,"end":true}""", server.takeRequest().body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"publication_exists"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.PublicationExists), repo.registerPublication(scope, vacancyId, "job-board", url, null))
+        server.takeRequest()
+    }
+
+    @Test
+    fun managerReadsPlacementsButWritesAndForeignVacancyResponsesAreRejected() = runTest {
+        val session = login()
+        server.enqueue(tokens("manager", membership = USER_ID, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val vacancyId = UUID(0, 92)
+        val publicationId = UUID(0, 93)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden),
+            repo.registerPublication(scope, vacancyId, "job-board", "https://example.test/job", null))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden),
+            repo.revisePublication(scope, vacancyId, publicationId, 1, PublicationChanges(end = true)))
+        server.enqueue(MockResponse().setBody("""{"items":[${publication(UUID(0, 94), publicationId, 1)}],"page":1,"pageSize":20,"total":1}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.publications(scope, vacancyId, 1))
+        assertEquals("Bearer access-manager", server.takeRequest().getHeader("Authorization"))
+        assertEquals(3, server.requestCount)
+    }
+
+    private fun publication(vacancy: UUID, id: UUID, version: Int) =
+        """{"id":"$id","vacancyId":"$vacancy","source":"job-board","url":"https://example.test/job","cost":null,
+        "publishedAt":"2026-12-04T11:00:00+00:00","endedAt":null,"updatedAt":"2026-12-04T11:10:00+00:00","version":$version}"""
 
     private fun staffVacancy(id: UUID, manager: UUID, status: String, version: Int, owner: UUID = USER_ID) =
         """{"id":"$id","title":"Android","companyName":"Synthetic","location":"Almaty","employmentType":"fullTime",

@@ -241,4 +241,22 @@
     <string name="staff_salary_help">Мысалы, 1000000 кіші KZT бірлігі — 10 000 теңге. Сома енгізілсе, валютаны көрсетіңіз.</string>
     <string name="staff_form_help">Сақтау үшін атауды, қаланы, басшы UUID мәнін, мәтін ұзындығын және төлем аралығын тексеріңіз.</string>
     <string name="staff_edit_approved">Сақталғаннан кейін бос орын келісуге қайта жіберіледі.</string>
+    <string name="publication_title">Сыртқы орналастырулар</string>
+    <string name="publication_register">Орналастыруды қосу</string>
+    <string name="publication_edit">Орналастыруды өңдеу</string>
+    <string name="publication_empty">Орналастырулар әлі жоқ</string>
+    <string name="publication_source">Дереккөз коды</string>
+    <string name="publication_source_hint">Мысалы, job-board. Кіші латын әріптерін, цифрларды және сөздер арасына дефис қолданыңыз.</string>
+    <string name="publication_url">Орналастыру сілтемесі</string>
+    <string name="publication_invalid_url">Пайдаланушы аты мен құпиясөзсіз толық HTTP немесе HTTPS мекенжайын енгізіңіз.</string>
+    <string name="publication_amount">Құны (ең кіші ақша бірлігімен)</string>
+    <string name="publication_cost_hint">Теріс емес бүтін сан мен үш әріптік валюта кодын енгізіңіз немесе екі өрісті де бос қалдырыңыз.</string>
+    <string name="publication_cost_value">Құны (ең кіші бірлікпен): %1$s %2$s</string>
+    <string name="publication_since">Қосылған күні: %1$s</string>
+    <string name="publication_active">Белсенді</string>
+    <string name="publication_ended">Аяқталған күні: %1$s</string>
+    <string name="publication_end">Орналастыруды аяқтау</string>
+    <string name="publication_end_confirm">«%1$s» дереккөзіндегі орналастыру аяқталсын ба? Жазба тарихта қалады.</string>
+    <string name="publication_exists">Бұл бос орында осы кодпен белсенді орналастыру бар.</string>
+    <string name="publication_conflict">Орналастыру өзгертілді. Сақтау алдында тізімді жаңартыңыз.</string>
 </resources>
