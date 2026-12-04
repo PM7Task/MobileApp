@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -130,6 +131,7 @@ internal fun StaffVacancyDetailScreen(
     act: suspend (Int, VacancyAction, String?) -> AuthResult<StaffVacancyDetails>,
     onEdit: () -> Unit,
     onPublications: () -> Unit,
+    onTransfer: () -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -158,6 +160,7 @@ internal fun StaffVacancyDetailScreen(
             }
             if (stale == null) {
                 if (detail.canRevise(scope)) AuthTextAction(R.string.staff_edit, onClick = onEdit)
+                if (detail.canReassign(scope)) AuthTextAction(R.string.staff_transfer, onClick = onTransfer)
                 for (action in detail.actions(scope)) {
                     AuthButton(vacancyActionLabel(action, detail.summary.status)) { selected = action }
                 }
@@ -167,6 +170,11 @@ internal fun StaffVacancyDetailScreen(
             VacancyDetailList(R.string.vacancies_requirements, detail.content.requirements)
             VacancyDetailList(R.string.vacancies_responsibilities, detail.content.responsibilities)
             VacancyDetailList(R.string.vacancies_criteria, detail.content.criteria)
+            if (stale == null && detail.summary.status != VacancyStatus.Archived) {
+                SelectionContainer {
+                    Text(stringResource(R.string.staff_transfer_reference, id.toString(), detail.summary.version))
+                }
+            }
         }
         AuthTextAction(R.string.staff_reload) { revision++ }
         AuthTextAction(R.string.appearance_back, onClick = onBack)

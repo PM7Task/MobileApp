@@ -9,6 +9,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +48,7 @@ internal fun OrganizationMembersScreen(
     auth: AuthViewModel,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    onTransferToRecruiter: ((UUID) -> Unit)? = null,
 ) {
     var memberAction by remember { mutableStateOf<Pair<OrganizationMember, MembershipAction>?>(null) }
     var revision by remember { mutableIntStateOf(0) }
@@ -62,6 +64,10 @@ internal fun OrganizationMembersScreen(
         Text(stringResource(R.string.organization_member_label, member.displayName, stringResource(workspaceTitle(member.role))))
         // Servers predating versioned memberships still return a usable read-only directory.
         if (member.version != null) {
+            if (member.role == UserRole.Hr && onTransferToRecruiter != null) {
+                SelectionContainer { Text(stringResource(R.string.staff_recruiter_reference, member.id.toString())) }
+                AuthTextAction(R.string.staff_transfer) { onTransferToRecruiter(member.id) }
+            }
             AuthTextAction(R.string.membership_add) { memberAction = member to MembershipAction.Assign }
             if (member.role in delegatableRoles) {
                 AuthTextAction(R.string.membership_edit) { memberAction = member to MembershipAction.Edit }

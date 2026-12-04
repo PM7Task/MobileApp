@@ -13,6 +13,7 @@ import com.example.mobileapp.domain.READ_ORGANIZATION
 import com.example.mobileapp.domain.READ_PREFERENCES
 import com.example.mobileapp.domain.UPDATE_PREFERENCES
 import com.example.mobileapp.feature.auth.AuthViewModel
+import java.util.UUID
 
 internal const val PROFILE = "profile"
 internal const val ORGANIZATION = "organization"
@@ -32,6 +33,7 @@ internal fun NavGraphBuilder.accountRoutes(
     onReload: () -> Unit,
     auth: AuthViewModel,
     onLocalPermission: () -> Unit,
+    onTransferToRecruiter: ((UUID) -> Unit)? = null,
 ) {
     val goBack = { navigation.popBackStack(); Unit }
     composable(PROFILE) {
@@ -87,7 +89,7 @@ internal fun NavGraphBuilder.accountRoutes(
         val profile = activeOrganization(profileResult())?.takeIf { MANAGE_ORGANIZATION in it.allowedActions }
         val id = profile?.account?.context?.organizationId
         if (id != null) {
-            OrganizationMembersScreen(id, auth, goBack, onLocalPermission)
+            OrganizationMembersScreen(id, auth, goBack, onLocalPermission, onTransferToRecruiter)
         } else {
             AccountProfileScreen(profileResult(), onReload, goBack, onLocalPermission)
         }

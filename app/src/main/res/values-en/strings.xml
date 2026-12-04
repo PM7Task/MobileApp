@@ -259,4 +259,16 @@
     <string name="publication_end_confirm">End the placement from “%1$s”? It will remain in the history.</string>
     <string name="publication_exists">This vacancy already has an active placement with this source code.</string>
     <string name="publication_conflict">The placement changed. Reload the list before saving.</string>
+    <string name="staff_transfer">Transfer vacancy</string>
+    <string name="staff_transfer_reference">Vacancy ID %1$s · version %2$d</string>
+    <string name="staff_recruiter_reference">HR membership ID: %1$s</string>
+    <string name="staff_transfer_vacancy_id">Vacancy ID</string>
+    <string name="staff_transfer_version">Vacancy version</string>
+    <string name="staff_transfer_recruiter_id">New HR membership ID</string>
+    <string name="staff_transfer_admin_hint">Enter the ID and current version from the internal vacancy details.</string>
+    <string name="staff_transfer_hr_hint">Enter the new HR membership ID. An organization administrator can provide it.</string>
+    <string name="staff_transfer_confirm">Assign the HR member with ID %1$s?</string>
+    <string name="staff_transfer_saved">The recruiter assignment was saved.</string>
+    <string name="staff_transfer_stale">Get the current version from the internal vacancy details.</string>
+    <string name="staff_invalid_recruiter">Choose an active HR member in this organization with access to the vacancy department.</string>
 </resources>

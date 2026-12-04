@@ -92,7 +92,17 @@ internal class VacancyPublicationResponse(
     val version: Int,
 )
 
+@Serializable
+internal class ReassignRecruiterBody(val version: Int, val recruiterMembershipId: String)
+
 internal interface StaffVacancyApi {
+    @PATCH("api/v1/vacancies/{id}")
+    suspend fun reassignRecruiter(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body request: ReassignRecruiterBody,
+    ): Response<Unit>
+
     @GET("api/v1/vacancies/{id}/publications")
     suspend fun publications(
         @Header("Authorization") authorization: String,

@@ -207,6 +207,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
             "invalid_parent_department", "department_cycle" -> AuthIssue.DepartmentHierarchy
             "invalid_hiring_manager" -> AuthIssue.InvalidHiringManager
             "invalid_url" -> AuthIssue.InvalidPublicationUrl
+            "invalid_recruiter" -> AuthIssue.InvalidRecruiter
             else -> AuthIssue.InvalidInput
         }
         401 -> AuthIssue.Unauthorized

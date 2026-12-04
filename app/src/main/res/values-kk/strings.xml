@@ -259,4 +259,16 @@
     <string name="publication_end_confirm">«%1$s» дереккөзіндегі орналастыру аяқталсын ба? Жазба тарихта қалады.</string>
     <string name="publication_exists">Бұл бос орында осы кодпен белсенді орналастыру бар.</string>
     <string name="publication_conflict">Орналастыру өзгертілді. Сақтау алдында тізімді жаңартыңыз.</string>
+    <string name="staff_transfer">Бос орынды беру</string>
+    <string name="staff_transfer_reference">Бос орын ID: %1$s · нұсқа %2$d</string>
+    <string name="staff_recruiter_reference">HR мүшелігінің ID: %1$s</string>
+    <string name="staff_transfer_vacancy_id">Бос орын ID</string>
+    <string name="staff_transfer_version">Бос орын нұсқасы</string>
+    <string name="staff_transfer_recruiter_id">Жаңа HR мүшелігінің ID</string>
+    <string name="staff_transfer_admin_hint">Бос орынның ішкі карточкасынан ID мен ағымдағы нұсқаны енгізіңіз.</string>
+    <string name="staff_transfer_hr_hint">Жаңа HR мүшелігінің ID мәнін енгізіңіз. Оны ұйым әкімшісінен алуға болады.</string>
+    <string name="staff_transfer_confirm">Мүшелік ID мәні %1$s болатын HR қызметкерін тағайындау керек пе?</string>
+    <string name="staff_transfer_saved">Жауапты HR сақталды.</string>
+    <string name="staff_transfer_stale">Ағымдағы нұсқаны бос орынның ішкі карточкасынан алыңыз.</string>
+    <string name="staff_invalid_recruiter">Бос орын бөлімшесіне қолжетімділігі бар осы ұйымның белсенді HR қызметкерін таңдаңыз.</string>
 </resources>

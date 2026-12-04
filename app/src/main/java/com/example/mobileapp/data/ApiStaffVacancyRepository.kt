@@ -85,11 +85,31 @@ internal class ApiStaffVacancyRepository(
         )
     }
 
+    override suspend fun reassignRecruiter(
+        scope: StaffVacancyScope, id: UUID, version: Int, recruiterId: UUID,
+    ): AuthResult<Unit> {
+        if (!scope.canReassign) return AuthResult.Failure(AuthIssue.Forbidden)
+        return responseRequest(scope, scope.role, 204, { _: Response<Unit> -> Unit }) { bearer ->
+            reassignRecruiter(bearer, id.toString(), ReassignRecruiterBody(version, recruiterId.toString()))
+        }
+    }
+
     private suspend fun <T, R> request(
         scope: StaffVacancyScope,
         role: UserRole,
         expectedStatus: Int,
         map: (T) -> R,
+        call: suspend StaffVacancyApi.(String) -> Response<T>,
+    ): AuthResult<R> {
+        if (!scope.canBrowse) return AuthResult.Failure(AuthIssue.Forbidden)
+        return responseRequest(scope, role, expectedStatus, { map(requireNotNull(it.body())) }, call)
+    }
+
+    private suspend fun <T, R> responseRequest(
+        scope: StaffVacancyScope,
+        role: UserRole,
+        expectedStatus: Int,
+        map: (Response<T>) -> R,
         call: suspend StaffVacancyApi.(String) -> Response<T>,
     ): AuthResult<R> = session.staffVacancyRequest(scope, role) { token ->
         withContext(io) {
@@ -98,7 +118,7 @@ internal class ApiStaffVacancyRepository(
             try {
                 val response = api.call("Bearer $token")
                 if (response.code() == expectedStatus) {
-                    AuthResult.Success(map(requireNotNull(response.body())))
+                    AuthResult.Success(map(response))
                 } else {
                     val problem = response.errorBody()?.use { body ->
                         try {

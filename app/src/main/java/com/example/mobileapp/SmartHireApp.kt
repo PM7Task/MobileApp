@@ -29,6 +29,7 @@ import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.feature.vacancies.STAFF_VACANCIES
 import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
 import com.example.mobileapp.feature.vacancies.staffVacancyRoutes
+import com.example.mobileapp.feature.vacancies.ADMIN_RECRUITER_TRANSFER
 import com.example.mobileapp.feature.vacancies.VACANCY_CATALOG
 import com.example.mobileapp.feature.vacancies.VacanciesViewModel
 import com.example.mobileapp.feature.vacancies.vacancyRoutes
@@ -227,7 +228,12 @@ private fun WorkspaceNavigation(
     val home = "workspace/${account.context.role.wireName}"
     val staffScope = StaffVacancyScope.from(account)
     NavHost(navigation, startDestination = home) {
-        accountRoutes(navigation, { profileResult }, { reloadProfile++ }, auth, onLocalPermission)
+        accountRoutes(
+            navigation, { profileResult }, { reloadProfile++ }, auth, onLocalPermission,
+            onTransferToRecruiter = if (staffScope?.role == UserRole.Admin && staffVacancies != null) {
+                { recruiterId -> navigation.open("$ADMIN_RECRUITER_TRANSFER/$recruiterId") }
+            } else null,
+        )
         staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission)
         composable(home) {
             WorkspaceScreen(
@@ -244,7 +250,7 @@ private fun WorkspaceNavigation(
                 onLogout = { auth.logout() },
                 onLocalPermission = onLocalPermission,
                 onProfile = { navigation.open(PROFILE) },
-                onStaffVacancies = if (staffScope != null && staffVacancies != null) {
+                onStaffVacancies = if (staffScope?.canBrowse == true && staffVacancies != null) {
                     { navigation.open(STAFF_VACANCIES) }
                 } else null,
                 onVacancies = if (vacancies != null && account.context.role == UserRole.Candidate) {

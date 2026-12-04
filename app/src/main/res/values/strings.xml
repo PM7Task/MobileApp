@@ -261,4 +261,16 @@
     <string name="publication_end_confirm">Завершить размещение из источника «%1$s»? Запись останется в истории.</string>
     <string name="publication_exists">У этой вакансии уже есть активное размещение с таким кодом источника.</string>
     <string name="publication_conflict">Размещение уже изменилось. Обновите список перед сохранением.</string>
+    <string name="staff_transfer">Передать вакансию</string>
+    <string name="staff_transfer_reference">ID вакансии %1$s · версия %2$d</string>
+    <string name="staff_recruiter_reference">ID членства HR: %1$s</string>
+    <string name="staff_transfer_vacancy_id">ID вакансии</string>
+    <string name="staff_transfer_version">Версия вакансии</string>
+    <string name="staff_transfer_recruiter_id">ID членства нового HR</string>
+    <string name="staff_transfer_admin_hint">Введите ID и текущую версию из внутренней карточки вакансии.</string>
+    <string name="staff_transfer_hr_hint">Укажите ID членства нового HR. Его можно получить у администратора организации.</string>
+    <string name="staff_transfer_confirm">Назначить ответственным HR с ID членства %1$s?</string>
+    <string name="staff_transfer_saved">Ответственный HR сохранён.</string>
+    <string name="staff_transfer_stale">Возьмите актуальную версию из внутренней карточки вакансии.</string>
+    <string name="staff_invalid_recruiter">Выберите активного HR этой организации с доступом к подразделению вакансии.</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -300,6 +301,9 @@ class AuthNavigationTest {
             override suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
+            override suspend fun reassignRecruiter(scope: StaffVacancyScope, id: UUID, version: Int, recruiterId: UUID) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun publications(scope: StaffVacancyScope, vacancyId: UUID, page: Int) =
                 AuthResult.Success(AccountPage(listOf(VacancyPublication(
                     UUID(0, 91), "job-board", "https://example.test/job", null, java.time.Instant.EPOCH, null, 4,
@@ -326,11 +330,38 @@ class AuthNavigationTest {
         compose.waitUntil(10_000) { acted == (VacancyAction.Approve to 2) }
         text(R.string.staff_approved).assertIsDisplayed()
         text(R.string.staff_publish).assertDoesNotExist()
+        text(R.string.staff_transfer).assertDoesNotExist()
         click(R.string.publication_title)
         compose.onNodeWithText("job-board").assertIsDisplayed()
         compose.onNodeWithText("https://example.test/job").assertIsDisplayed()
         text(R.string.publication_register).assertDoesNotExist()
         text(R.string.publication_edit).assertDoesNotExist()
+    }
+
+    @Test
+    fun administratorConfirmsTransferWithExplicitVacancyVersion() {
+        val recruiter = UUID(0, 32)
+        val vacancy = UUID(0, 33)
+        var request: Triple<UUID, Int, UUID>? = null
+        compose.setContent {
+            com.example.mobileapp.feature.vacancies.RecruiterTransferScreen(
+                vacancy = null, recruiter = recruiter,
+                submit = { id, version, target ->
+                    request = Triple(id, version, target)
+                    AuthResult.Success(Unit)
+                },
+                onBack = {}, onDone = {}, onLocalPermission = {},
+            )
+        }
+        compose.onNode(hasText(context.getString(R.string.staff_transfer)) and hasClickAction()).assertIsNotEnabled()
+        enter(R.string.staff_transfer_vacancy_id, vacancy.toString())
+        enter(R.string.staff_transfer_version, "5")
+        compose.onNode(hasText(context.getString(R.string.staff_transfer)) and hasClickAction()).performScrollTo().performClick()
+        assertEquals(null, request)
+        text(R.string.staff_confirm).performClick()
+        compose.waitUntil(10_000) { request != null }
+        assertEquals(Triple(vacancy, 5, recruiter), request)
+        text(R.string.staff_transfer_saved).assertIsDisplayed()
     }
 
     private fun mount(

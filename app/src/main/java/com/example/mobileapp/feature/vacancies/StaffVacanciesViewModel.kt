@@ -20,6 +20,8 @@ internal class StaffVacanciesViewModel @Inject constructor(private val repositor
     suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft) = repository.create(scope, draft)
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
         repository.revise(scope, id, version, draft)
+    suspend fun reassignRecruiter(scope: StaffVacancyScope, id: UUID, version: Int, recruiterId: UUID) =
+        repository.reassignRecruiter(scope, id, version, recruiterId)
     suspend fun publications(scope: StaffVacancyScope, vacancyId: UUID, page: Int) =
         repository.publications(scope, vacancyId, page)
     suspend fun registerPublication(scope: StaffVacancyScope, vacancyId: UUID, source: String, url: String, cost: PublicationCost?) =

@@ -627,6 +627,55 @@ class AuthSessionTest {
         assertEquals(3, server.requestCount)
     }
 
+    @Test
+    fun administratorTransfersVacancyWithOnlyVersionAndRecruiterMembership() = runTest {
+        val session = login()
+        server.enqueue(tokens("admin", membership = USER_ID, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val vacancy = UUID(0, 97)
+        val recruiter = UUID(0, 98)
+
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.detail(scope, vacancy))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.publications(scope, vacancy, 1))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.reassignRecruiter(scope.copy(organizationId = vacancy), vacancy, 3, recruiter))
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), repo.reassignRecruiter(scope, vacancy, 3, recruiter))
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/api/v1/vacancies/$vacancy", request.path)
+        assertEquals("Bearer access-admin", request.getHeader("Authorization"))
+        assertEquals("""{"version":3,"recruiterMembershipId":"$recruiter"}""", request.body.readUtf8())
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun onlyAdminOrHrCanTransferAndServerErrorsArePreserved() = runTest {
+        val session = login()
+        server.enqueue(tokens("manager", membership = USER_ID, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        fun scope() = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val vacancy = UUID(0, 97)
+        val recruiter = UUID(0, 98)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.reassignRecruiter(scope(), vacancy, 4, recruiter))
+
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        assertEquals("/api/v1/auth/switch-context", server.takeRequest().path)
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"code":"invalid_recruiter"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidRecruiter), repo.reassignRecruiter(scope(), vacancy, 4, recruiter))
+        assertEquals("Bearer access-hr", server.takeRequest().getHeader("Authorization"))
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.reassignRecruiter(scope(), vacancy, 4, recruiter))
+        server.takeRequest()
+    }
+
     private fun publication(vacancy: UUID, id: UUID, version: Int) =
         """{"id":"$id","vacancyId":"$vacancy","source":"job-board","url":"https://example.test/job","cost":null,
         "publishedAt":"2026-12-04T11:00:00+00:00","endedAt":null,"updatedAt":"2026-12-04T11:10:00+00:00","version":$version}"""

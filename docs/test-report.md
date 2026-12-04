@@ -85,3 +85,9 @@ JVM покрывает формат восьми операций авториз
 - `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 42 JVM-теста, 20 тестов на Android 17, 0 ошибок lint и 33 предупреждения.
 - MockWebServer проверил GET с Bearer и номером страницы, регистрацию, PATCH с версией размещения, явную очистку стоимости, завершение, конфликт версии, дублирование источника, запрет записи руководителем и несовпадение вакансии в ответе. JVM проверил валидацию ссылки, источника и стоимости. Compose подтвердил переход руководителя из карточки к просмотру размещений без действий записи.
 - Прогон Android с живым API BLOCKED. Серверный smoke-тест реальных HTTP-запросов прошёл в [GitHub Actions TaskServer](https://github.com/PM7Task/TaskServer/actions/runs/47321008454).
+
+## Передача ответственного HR · 2026-12-04
+
+- `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 44 JVM-теста, 21 тест Android 17, 0 ошибок lint и 33 предупреждения.
+- MockWebServer проверил PATCH с двумя полями и ответ 204, права HR и администратора, запрет руководителю и устаревшему контексту, неверного получателя и конфликт версии. Compose подтвердил ввод реквизитов и подтверждение операции для администратора.
+- Локальный API недоступен, имя Tailscale не разрешилось. Прогон Android на живом API BLOCKED. [Проверка живых HTTP-запросов TaskServer в Compose](https://github.com/PM7Task/TaskServer/actions/runs/47326912220) прошла.
