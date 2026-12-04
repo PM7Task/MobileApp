@@ -10,7 +10,16 @@ internal data class Organization(val id: UUID, val name: String, val version: In
 
 internal data class Department(val id: UUID, val parentId: UUID?, val name: String)
 
-internal data class OrganizationMember(val id: UUID, val displayName: String, val role: UserRole)
+internal data class OrganizationMember(
+    val id: UUID,
+    val userId: UUID,
+    val displayName: String,
+    val role: UserRole,
+    val departmentId: UUID?,
+    val version: Int?,
+)
+
+internal val delegatableRoles = listOf(UserRole.Hr, UserRole.HiringManager, UserRole.Interviewer)
 
 internal data class AccountPage<T>(val items: List<T>, val page: Int, val pageSize: Int, val total: Long) {
     val hasMore: Boolean get() = page.toLong() * pageSize < total

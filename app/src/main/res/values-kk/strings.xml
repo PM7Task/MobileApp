@@ -131,4 +131,15 @@
     <string name="organization_invite">Қызметкерді шақыру</string>
     <string name="organization_send_invite">Шақыру жіберу</string>
     <string name="organization_invited">Сервер шақыруды жіберуге қабылдады.</string>
+    <string name="membership_add">Қосымша рөл тағайындау</string>
+    <string name="membership_edit">Мүшелікті өзгерту</string>
+    <string name="membership_revoke">Мүшелікті қайтарып алу</string>
+    <string name="membership_revoke_confirm">Осы мүшелікке қатысты жұмыс сессиялары аяқталады.</string>
+    <string name="membership_scope">Қолжетімділік аумағы</string>
+    <string name="membership_all_departments">Бүкіл ұйым</string>
+    <string name="membership_existing_department">Ағымдағы бөлімше</string>
+    <string name="membership_saved">Өзгеріс сақталды.</string>
+    <string name="membership_conflict">Мүшелік өзгерді немесе бұл рөл тағайындалған. Тізімді жаңартыңыз.</string>
+    <string name="membership_save">Мүшелікті сақтау</string>
+    <string name="membership_reload">Қызметкерлер тізімін жаңарту</string>
 </resources>

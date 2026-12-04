@@ -80,9 +80,26 @@ internal class ApiAuthRepository(
     override suspend fun organizationMembers(accessToken: String, id: UUID, page: Int) =
         request(200, { response: AccountPageResponse<OrganizationMemberResponse>? ->
             response.toAccountPage {
-                OrganizationMember(parseUuid(it.id), it.displayName, parseRole(it.role))
+                it.toMember()
             }
         }) { organizationMembers(accessToken.bearer(), id.toString(), page) }
+
+    override suspend fun createMembership(accessToken: String, id: UUID, userId: UUID, role: UserRole, departmentId: UUID?) =
+        request(201, { response: OrganizationMemberResponse? ->
+            val member = requireNotNull(response).toMember()
+            require(member.userId == userId && member.role == role && member.departmentId == departmentId && member.version != null)
+        }) { createMembership(accessToken.bearer(), id.toString(), CreateMembershipRequest(userId.toString(), role.wireName, departmentId?.toString())) }
+
+    override suspend fun updateMembership(accessToken: String, id: UUID, memberId: UUID, role: UserRole, departmentId: UUID?, version: Int) =
+        request(200, { response: OrganizationMemberResponse? ->
+            val member = requireNotNull(response).toMember()
+            require(member.id == memberId && member.role == role && member.departmentId == departmentId && member.version != null)
+        }) {
+            updateMembership(accessToken.bearer(), id.toString(), memberId.toString(), UpdateMembershipRequest(role.wireName, departmentId?.toString(), version))
+        }
+
+    override suspend fun revokeMembership(accessToken: String, id: UUID, memberId: UUID) =
+        request(204, { _: Unit? -> Unit }) { revokeMembership(accessToken.bearer(), id.toString(), memberId.toString()) }
 
     override suspend fun renameOrganization(accessToken: String, id: UUID, name: String, version: Int) =
         request(200, { response: OrganizationResponse? -> response.toOrganization(id) }) {
@@ -187,6 +204,11 @@ private fun toAccount(user: AuthUserResponse, context: AuthContextResponse): Acc
         AuthUser(parseUuid(user.id), user.displayName),
         AuthContext(organization, membership, role, context.permissions.toSet(), department),
     )
+}
+
+private fun OrganizationMemberResponse.toMember(): OrganizationMember {
+    require(version == null || version > 0)
+    return OrganizationMember(parseUuid(id), parseUuid(userId), displayName, parseRole(role), departmentId?.let(::parseUuid), version)
 }
 
 private fun parseRole(value: String) = requireNotNull(UserRole.entries.firstOrNull { it.wireName == value })

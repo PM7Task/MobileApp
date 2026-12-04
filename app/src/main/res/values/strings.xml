@@ -133,4 +133,15 @@
     <string name="organization_invite">Пригласить сотрудника</string>
     <string name="organization_send_invite">Отправить приглашение</string>
     <string name="organization_invited">Сервер принял приглашение к отправке.</string>
+    <string name="membership_add">Назначить ещё роль</string>
+    <string name="membership_edit">Изменить членство</string>
+    <string name="membership_revoke">Отозвать членство</string>
+    <string name="membership_revoke_confirm">Рабочие сессии с этим членством будут завершены.</string>
+    <string name="membership_scope">Область доступа</string>
+    <string name="membership_all_departments">Вся организация</string>
+    <string name="membership_existing_department">Текущее подразделение</string>
+    <string name="membership_saved">Изменение сохранено.</string>
+    <string name="membership_conflict">Членство изменилось или такая роль уже назначена. Обновите список.</string>
+    <string name="membership_save">Сохранить членство</string>
+    <string name="membership_reload">Обновить список сотрудников</string>
 </resources>

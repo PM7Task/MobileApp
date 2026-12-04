@@ -67,6 +67,9 @@ internal interface AuthRepository {
     suspend fun organization(accessToken: String, id: UUID): AuthResult<Organization>
     suspend fun departments(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<Department>>
     suspend fun organizationMembers(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<OrganizationMember>>
+    suspend fun createMembership(accessToken: String, id: UUID, userId: UUID, role: UserRole, departmentId: UUID?): AuthResult<Unit>
+    suspend fun updateMembership(accessToken: String, id: UUID, memberId: UUID, role: UserRole, departmentId: UUID?, version: Int): AuthResult<Unit>
+    suspend fun revokeMembership(accessToken: String, id: UUID, memberId: UUID): AuthResult<Unit>
     suspend fun renameOrganization(accessToken: String, id: UUID, name: String, version: Int): AuthResult<Organization>
     suspend fun inviteStaff(accessToken: String, id: UUID, email: String, role: UserRole): AuthResult<Unit>
     suspend fun refresh(refreshToken: String): AuthResult<IssuedSession>

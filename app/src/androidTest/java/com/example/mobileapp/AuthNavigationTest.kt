@@ -21,6 +21,7 @@ import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.Department
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.READ_ORGANIZATION
+import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.OrganizationMember
 import com.example.mobileapp.domain.AuthContext
@@ -135,6 +136,26 @@ class AuthNavigationTest {
         text(R.string.organization_members).assertDoesNotExist()
     }
 
+    @Test
+    fun administratorMustConfirmMembershipRevocation() {
+        val backend = FixtureAuth().apply {
+            contextRole = UserRole.Admin
+            allowedActions = setOf(READ_ORGANIZATION, MANAGE_ORGANIZATION)
+            staff = listOf(OrganizationMember(MEMBERSHIP, UUID(0, 44), "Synthetic employee", UserRole.Hr, null, 1))
+        }
+        mount(backend, savedToken = "refresh-synthetic")
+        click(R.string.account_organization)
+        click(R.string.organization_members)
+        click(R.string.membership_revoke)
+        text(R.string.membership_revoke_confirm).assertIsDisplayed()
+        assertEquals(null, backend.revokedMembership)
+        compose.onNode(
+            hasAnyAncestor(isDialog()) and hasClickAction() and hasText(context.getString(R.string.membership_revoke)),
+        ).performClick()
+        text(R.string.membership_saved).assertIsDisplayed()
+        assertEquals(MEMBERSHIP, backend.revokedMembership)
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -168,6 +189,8 @@ class AuthNavigationTest {
     private class FixtureAuth : AuthRepository {
         var contextRole = UserRole.Candidate
         var allowedActions: Set<String> = emptySet()
+        var staff: List<OrganizationMember> = emptyList()
+        var revokedMembership: UUID? = null
         var nextRole = UserRole.Hr
         var registrations = 0
         var switchedTo: UUID? = null
@@ -201,8 +224,20 @@ class AuthNavigationTest {
         override suspend fun departments(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<Department>> =
             AuthResult.Failure(AuthIssue.Forbidden)
 
-        override suspend fun organizationMembers(accessToken: String, id: UUID, page: Int): AuthResult<AccountPage<OrganizationMember>> =
-            AuthResult.Failure(AuthIssue.Forbidden)
+        override suspend fun organizationMembers(accessToken: String, id: UUID, page: Int) =
+            AuthResult.Success(AccountPage(staff, page, 20, staff.size.toLong()))
+
+        override suspend fun createMembership(accessToken: String, id: UUID, userId: UUID, role: UserRole, departmentId: UUID?) =
+            AuthResult.Success(Unit)
+
+        override suspend fun updateMembership(accessToken: String, id: UUID, memberId: UUID, role: UserRole, departmentId: UUID?, version: Int) =
+            AuthResult.Success(Unit)
+
+        override suspend fun revokeMembership(accessToken: String, id: UUID, memberId: UUID): AuthResult<Unit> {
+            revokedMembership = memberId
+            staff = staff.filterNot { it.id == memberId }
+            return AuthResult.Success(Unit)
+        }
 
         override suspend fun renameOrganization(accessToken: String, id: UUID, name: String, version: Int): AuthResult<Organization> =
             AuthResult.Failure(AuthIssue.Forbidden)

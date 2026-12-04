@@ -2,6 +2,8 @@ package com.example.mobileapp
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,8 +26,14 @@ class AppearanceNavigationTest {
             compose.onNodeWithText(compose.activity.getString(R.string.appearance_title)).assertIsDisplayed()
             val dark = compose.activity.getString(R.string.appearance_dark)
             compose.onNodeWithText(dark).performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText(dark) and isSelected()).fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNodeWithText(dark).assertIsSelected()
             compose.activityRule.scenario.recreate()
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText(dark) and isSelected()).fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNodeWithText(dark).assertIsSelected()
             compose.onNodeWithText(compose.activity.getString(R.string.appearance_back)).performClick()
             compose.onNodeWithText(compose.activity.getString(R.string.auth_login)).assertIsDisplayed()

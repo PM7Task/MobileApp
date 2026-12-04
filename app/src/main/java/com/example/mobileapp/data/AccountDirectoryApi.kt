@@ -22,7 +22,20 @@ internal class OrganizationResponse(val id: String, val name: String, val versio
 internal class DepartmentResponse(val id: String, val organizationId: String, val parentId: String?, val name: String)
 
 @Serializable
-internal class OrganizationMemberResponse(val id: String, val displayName: String, val role: String)
+internal class OrganizationMemberResponse(
+    val id: String,
+    val userId: String,
+    val displayName: String,
+    val role: String,
+    val departmentId: String? = null,
+    val version: Int? = null,
+)
+
+@Serializable
+internal class CreateMembershipRequest(val userId: String, val role: String, val departmentId: String?)
+
+@Serializable
+internal class UpdateMembershipRequest(val role: String, val departmentId: String?, val version: Int)
 
 @Serializable
 internal class UpdateOrganizationRequest(val name: String, val version: Int)

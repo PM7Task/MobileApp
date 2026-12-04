@@ -330,6 +330,41 @@ class AuthSessionTest {
         assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.profile())
     }
 
+    @Test
+    fun memberMutationsUseServerVersionAndExplicitNullDepartment() = runTest {
+        val session = login()
+        val memberId = UUID(0, 65)
+        val userId = UUID(0, 66)
+        val departmentId = UUID(0, 67)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.revokeMembership(USER_ID, memberId))
+        server.enqueue(tokens("admin", membership = USER_ID, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.createMembership(USER_ID, userId, UserRole.Admin, null))
+        server.enqueue(MockResponse().setResponseCode(201).setBody(
+            """{"id":"$memberId","userId":"$userId","displayName":"Employee","role":"hr","departmentId":"$departmentId","version":1}""",
+        ))
+        assertEquals(AuthResult.Success(Unit), session.createMembership(USER_ID, userId, UserRole.Hr, departmentId))
+        val create = server.takeRequest()
+        assertEquals("POST", create.method)
+        assertEquals("/api/v1/organizations/$USER_ID/memberships", create.path)
+        assertEquals("""{"userId":"$userId","role":"hr","departmentId":"$departmentId"}""", create.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), session.updateMembership(USER_ID, memberId, UserRole.Interviewer, null, 1))
+        val update = server.takeRequest()
+        assertEquals("PATCH", update.method)
+        assertEquals("/api/v1/organizations/$USER_ID/memberships/$memberId", update.path)
+        assertEquals("""{"role":"interviewer","departmentId":null,"version":1}""", update.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.revokeMembership(USER_ID, memberId))
+        val revoke = server.takeRequest()
+        assertEquals("DELETE", revoke.method)
+        assertEquals(update.path, revoke.path)
+        assertEquals("Bearer access-admin", revoke.getHeader("Authorization"))
+    }
+
     private suspend fun login(): SessionManager = manager().also { session ->
         session.restore()
         server.enqueue(tokens("initial"))

@@ -131,4 +131,15 @@
     <string name="organization_invite">Invite a staff member</string>
     <string name="organization_send_invite">Send invitation</string>
     <string name="organization_invited">The server accepted the invitation for delivery.</string>
+    <string name="membership_add">Assign another role</string>
+    <string name="membership_edit">Edit membership</string>
+    <string name="membership_revoke">Revoke membership</string>
+    <string name="membership_revoke_confirm">Work sessions using this membership will end.</string>
+    <string name="membership_scope">Access scope</string>
+    <string name="membership_all_departments">Entire organization</string>
+    <string name="membership_existing_department">Current department</string>
+    <string name="membership_saved">Change saved.</string>
+    <string name="membership_conflict">The membership changed or this role is already assigned. Reload the list.</string>
+    <string name="membership_save">Save membership</string>
+    <string name="membership_reload">Reload staff list</string>
 </resources>

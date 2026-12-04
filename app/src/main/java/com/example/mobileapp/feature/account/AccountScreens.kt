@@ -67,15 +67,18 @@ internal fun <T> DirectoryPage(
     load: suspend (Int) -> AuthResult<AccountPage<T>>,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    refreshKey: Int = 0,
+    header: @Composable () -> Unit = {},
     row: @Composable (T) -> Unit,
 ) {
     var requestedPage by remember { mutableIntStateOf(1) }
     var reload by remember { mutableIntStateOf(0) }
-    val result by produceState<AuthResult<AccountPage<T>>?>(null, requestedPage, reload) {
+    val result by produceState<AuthResult<AccountPage<T>>?>(null, requestedPage, reload, refreshKey) {
         value = null
         value = load(requestedPage)
     }
     AuthPage(title, result == null) {
+        header()
         when (val state = result) {
             is AuthResult.Success -> {
                 val page = state.value

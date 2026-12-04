@@ -133,6 +133,14 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
 
     suspend fun organizationMembers(id: UUID, page: Int) = manager.organizationMembers(id, page)
 
+    suspend fun createMembership(id: UUID, userId: UUID, role: UserRole, departmentId: UUID?) =
+        manager.createMembership(id, userId, role, departmentId)
+
+    suspend fun updateMembership(id: UUID, memberId: UUID, role: UserRole, departmentId: UUID?, version: Int) =
+        manager.updateMembership(id, memberId, role, departmentId, version)
+
+    suspend fun revokeMembership(id: UUID, memberId: UUID) = manager.revokeMembership(id, memberId)
+
     suspend fun renameOrganization(id: UUID, name: String, version: Int) = manager.renameOrganization(id, name, version)
 
     suspend fun inviteStaff(id: UUID, email: String, role: UserRole) = manager.inviteStaff(id, email, role)

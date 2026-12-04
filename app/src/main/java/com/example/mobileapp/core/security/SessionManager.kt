@@ -6,6 +6,7 @@ import com.example.mobileapp.domain.AuthRepository
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.IssuedSession
 import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.domain.delegatableRoles
 import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,6 +139,27 @@ internal class SessionManager(
     suspend fun departments(id: UUID, page: Int) = organizationRequest(id) { repository.departments(it, id, page) }
 
     suspend fun organizationMembers(id: UUID, page: Int) = organizationRequest(id) { repository.organizationMembers(it, id, page) }
+
+    suspend fun createMembership(id: UUID, userId: UUID, role: UserRole, departmentId: UUID?) =
+        staffMembershipRequest(id) { token ->
+            if (role in delegatableRoles) repository.createMembership(token, id, userId, role, departmentId)
+            else AuthResult.Failure(AuthIssue.Forbidden)
+        }
+
+    suspend fun updateMembership(id: UUID, memberId: UUID, role: UserRole, departmentId: UUID?, version: Int) =
+        staffMembershipRequest(id) { token ->
+            if (role in delegatableRoles && version > 0) repository.updateMembership(token, id, memberId, role, departmentId, version)
+            else AuthResult.Failure(AuthIssue.Forbidden)
+        }
+
+    suspend fun revokeMembership(id: UUID, memberId: UUID) =
+        staffMembershipRequest(id) { repository.revokeMembership(it, id, memberId) }
+
+    private suspend fun staffMembershipRequest(id: UUID, request: suspend (String) -> AuthResult<Unit>) =
+        organizationRequest(id) { token ->
+            if (current?.issued?.account?.context?.role == UserRole.Admin) request(token)
+            else AuthResult.Failure(AuthIssue.Forbidden)
+        }
 
     suspend fun renameOrganization(id: UUID, name: String, version: Int) =
         organizationRequest(id) { repository.renameOrganization(it, id, name, version) }
