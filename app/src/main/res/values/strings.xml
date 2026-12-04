@@ -203,4 +203,6 @@
     <string name="vacancies_salary_range">%1$s – %2$s</string>
     <string name="vacancies_salary_from">От %1$s</string>
     <string name="vacancies_salary_to">До %1$s</string>
+    <string name="staff_invalid_transition">Действие недоступно в текущем статусе. Обновите вакансию.</string>
+    <string name="staff_invalid_manager">Руководитель недоступен для этой вакансии. Проверьте членство и подразделение.</string>
 </resources>

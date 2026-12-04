@@ -42,7 +42,7 @@ internal data class SessionPage(val items: List<SessionSummary>, val page: Int, 
 
 internal enum class AuthIssue {
     InvalidInput, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
-    RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy,
+    RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy, InvalidVacancyTransition, InvalidHiringManager,
 }
 
 internal enum class AuthField { Email, Password, DisplayName, MembershipId, Token }

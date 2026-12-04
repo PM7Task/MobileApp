@@ -9,6 +9,7 @@ import com.example.mobileapp.domain.AuthRepository
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.IssuedSession
 import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.delegatableRoles
 import java.util.UUID
 import kotlinx.coroutines.NonCancellable
@@ -203,6 +204,20 @@ internal class SessionManager(
         authorized { token ->
             if (current?.issued?.account?.context?.organizationId == id) request(token)
             else AuthResult.Failure(AuthIssue.Forbidden)
+        }
+    }
+
+    suspend fun <T> staffVacancyRequest(
+        expected: StaffVacancyScope,
+        role: UserRole,
+        call: suspend (String) -> AuthResult<T>,
+    ): AuthResult<T> = serialized {
+        if (expected.role != role || current?.issued?.account?.let(StaffVacancyScope::from) != expected) {
+            return@serialized AuthResult.Failure(AuthIssue.Forbidden)
+        }
+        authorized { token ->
+            val scope = current?.issued?.account?.let(StaffVacancyScope::from)
+            if (scope == expected) call(token) else AuthResult.Failure(AuthIssue.Forbidden)
         }
     }
 

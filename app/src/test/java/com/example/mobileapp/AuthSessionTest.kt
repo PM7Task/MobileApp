@@ -7,6 +7,14 @@ import com.example.mobileapp.data.ApiAuthRepository
 import com.example.mobileapp.data.AuthApi
 import com.example.mobileapp.data.apiTransport
 import com.example.mobileapp.domain.AuthField
+import com.example.mobileapp.data.ApiStaffVacancyRepository
+import com.example.mobileapp.data.StaffVacancyApi
+import com.example.mobileapp.domain.EmploymentType
+import com.example.mobileapp.domain.StaffVacancyDraft
+import com.example.mobileapp.domain.StaffVacancyQuery
+import com.example.mobileapp.domain.StaffVacancyScope
+import com.example.mobileapp.domain.VacancyAction
+import com.example.mobileapp.domain.VacancyStatus
 import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.AuthIssue
@@ -483,6 +491,77 @@ class AuthSessionTest {
         assertEquals("Bearer access-admin", patch.getHeader("Authorization"))
         assertEquals(4, server.requestCount)
     }
+
+    @Test
+    fun staffWorkflowSendsVersionAndChecksScopeBeforeNetwork() = runTest {
+        val session = login()
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 80)
+        val manager = UUID(0, 81)
+        val draft = StaffVacancyDraft("Android", "Almaty", EmploymentType.FullTime, "Synthetic", listOf("Kotlin"),
+            emptyList(), emptyList(), null, null, null, manager)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.list(scope.copy(userId = manager), StaffVacancyQuery(), 1))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.act(scope, id, 1, VacancyAction.Approve, null))
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(staffVacancy(id, manager, "draft", 1)))
+        val created = (repo.create(scope, draft) as AuthResult.Success).value
+        assertEquals(listOf(VacancyAction.Submit), created.actions(scope))
+        val create = server.takeRequest()
+        assertEquals("/api/v1/vacancies", create.path)
+        assertEquals("Bearer access-hr", create.getHeader("Authorization"))
+        val body = json.parseToJsonElement(create.body.readUtf8()).jsonObject
+        assertEquals(setOf("title", "location", "employmentType", "content", "hiringManagerMembershipId", "departmentId"), body.keys)
+
+        server.enqueue(MockResponse().setBody(staffVacancy(id, manager, "pendingApproval", 2)))
+        val submitted = (repo.act(scope, id, 1, VacancyAction.Submit, null) as AuthResult.Success).value
+        assertEquals(VacancyStatus.PendingApproval, submitted.summary.status)
+        val submit = server.takeRequest()
+        assertEquals("/api/v1/vacancies/$id/submit", submit.path)
+        assertEquals("""{"version":1}""", submit.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.revise(scope, id, 1, draft))
+        val edit = server.takeRequest()
+        assertEquals("PATCH", edit.method)
+        assertEquals("/api/v1/vacancies/$id", edit.path)
+        assertEquals("1", json.parseToJsonElement(edit.body.readUtf8()).jsonObject["version"].toString())
+    }
+
+    @Test
+    fun managerCanRejectWithReasonAndCannotPublish() = runTest {
+        val session = login()
+        val owner = UUID(0, 85)
+        val id = UUID(0, 86)
+        server.enqueue(tokens("manager", membership = USER_ID, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+
+        server.enqueue(MockResponse().setBody(staffVacancy(id, USER_ID, "pendingApproval", 3, owner)))
+        val detail = (repo.detail(scope, id) as AuthResult.Success).value
+        assertEquals(listOf(VacancyAction.Approve, VacancyAction.RejectApproval), detail.actions(scope))
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.act(scope, id, 3, VacancyAction.Publish, null))
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"invalid_transition"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidVacancyTransition), repo.act(scope, id, 3, VacancyAction.RejectApproval, "Synthetic reason"))
+        val reject = server.takeRequest()
+        assertEquals("/api/v1/vacancies/$id/reject-approval", reject.path)
+        assertEquals("""{"version":3,"reason":"Synthetic reason"}""", reject.body.readUtf8())
+    }
+
+    private fun staffVacancy(id: UUID, manager: UUID, status: String, version: Int, owner: UUID = USER_ID) =
+        """{"id":"$id","title":"Android","companyName":"Synthetic","location":"Almaty","employmentType":"fullTime",
+        "salaryMinMinor":null,"salaryMaxMinor":null,"currency":null,"status":"$status","version":$version,"departmentId":null,
+        "ownerIds":["$owner","$manager"],"hiringManagerMembershipId":"$manager","description":"Synthetic",
+        "requirements":["Kotlin"],"responsibilities":[],"criteria":[],"approvalRejectionReason":null}"""
 
     private suspend fun login(): SessionManager = manager().also { session ->
         session.restore()

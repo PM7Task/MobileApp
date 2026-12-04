@@ -1,0 +1,102 @@
+package com.example.mobileapp.domain
+
+import java.util.UUID
+
+internal data class StaffVacancyScope(
+    val userId: UUID,
+    val organizationId: UUID,
+    val membershipId: UUID,
+    val departmentId: UUID?,
+    val role: UserRole,
+) {
+    companion object {
+        fun from(account: Account): StaffVacancyScope? {
+            val context = account.context
+            if (context.role != UserRole.Hr && context.role != UserRole.HiringManager) return null
+            val organization = context.organizationId ?: return null
+            val membership = context.membershipId ?: return null
+            return StaffVacancyScope(account.user.id, organization, membership, context.departmentId, context.role)
+        }
+    }
+}
+
+internal enum class VacancyStatus(val wireName: String) {
+    Draft("draft"), PendingApproval("pendingApproval"), Approved("approved"), Published("published"),
+    Paused("paused"), Closed("closed"), Archived("archived"),
+}
+
+internal enum class VacancyAction(val path: String, val role: UserRole) {
+    Submit("submit", UserRole.Hr),
+    Approve("approve", UserRole.HiringManager),
+    RejectApproval("reject-approval", UserRole.HiringManager),
+    Publish("publish", UserRole.Hr),
+    Pause("pause", UserRole.Hr),
+    Reopen("reopen", UserRole.Hr),
+    Close("close", UserRole.Hr),
+    Archive("archive", UserRole.Hr),
+}
+
+internal data class StaffVacancyQuery(
+    val search: String = "",
+    val status: VacancyStatus? = null,
+    val order: VacancyOrder = VacancyOrder.Recent,
+)
+
+internal data class StaffVacancySummary(
+    val vacancy: VacancySummary,
+    val status: VacancyStatus,
+    val version: Int,
+    val departmentId: UUID?,
+)
+
+internal data class StaffVacancyDetails(
+    val summary: StaffVacancySummary,
+    val content: VacancyDetails,
+    val owners: Set<UUID>,
+    val managerMembershipId: UUID?,
+    val rejectionReason: String?,
+) {
+    private fun ownsDraft(scope: StaffVacancyScope) =
+        scope.role == UserRole.Hr && scope.membershipId in owners && scope.membershipId != managerMembershipId
+
+    fun canRevise(scope: StaffVacancyScope): Boolean = ownsDraft(scope) &&
+        summary.status in setOf(VacancyStatus.Draft, VacancyStatus.PendingApproval, VacancyStatus.Approved, VacancyStatus.Closed)
+
+    fun actions(scope: StaffVacancyScope): List<VacancyAction> {
+        if (scope.role == UserRole.HiringManager && scope.membershipId == managerMembershipId &&
+            summary.status == VacancyStatus.PendingApproval
+        ) return listOf(VacancyAction.Approve, VacancyAction.RejectApproval)
+        if (!ownsDraft(scope)) return emptyList()
+        return when (summary.status) {
+            VacancyStatus.Draft -> listOf(VacancyAction.Submit)
+            VacancyStatus.Approved -> listOf(VacancyAction.Publish)
+            VacancyStatus.Published -> listOf(VacancyAction.Pause, VacancyAction.Close)
+            VacancyStatus.Paused -> listOf(VacancyAction.Reopen, VacancyAction.Close)
+            VacancyStatus.Closed -> listOf(VacancyAction.Reopen, VacancyAction.Archive)
+            VacancyStatus.PendingApproval, VacancyStatus.Archived -> emptyList()
+        }
+    }
+}
+
+internal data class StaffVacancyDraft(
+    val title: String,
+    val location: String,
+    val employmentType: EmploymentType,
+    val description: String,
+    val requirements: List<String>,
+    val responsibilities: List<String>,
+    val criteria: List<String>,
+    val salaryMinMinor: Long?,
+    val salaryMaxMinor: Long?,
+    val currency: String?,
+    val managerMembershipId: UUID,
+    val departmentId: UUID? = null,
+)
+
+internal interface StaffVacancyRepository {
+    suspend fun list(scope: StaffVacancyScope, query: StaffVacancyQuery, page: Int): AuthResult<AccountPage<StaffVacancySummary>>
+    suspend fun detail(scope: StaffVacancyScope, id: UUID): AuthResult<StaffVacancyDetails>
+    suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
+    suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
+    suspend fun act(scope: StaffVacancyScope, id: UUID, version: Int, action: VacancyAction, reason: String?): AuthResult<StaffVacancyDetails>
+}

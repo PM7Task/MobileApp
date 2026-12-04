@@ -201,4 +201,6 @@
     <string name="vacancies_salary_range">%1$s – %2$s</string>
     <string name="vacancies_salary_from">From %1$s</string>
     <string name="vacancies_salary_to">Up to %1$s</string>
+    <string name="staff_invalid_transition">This action is unavailable in the current status. Reload the vacancy.</string>
+    <string name="staff_invalid_manager">The hiring manager is unavailable for this vacancy. Check their membership and department.</string>
 </resources>

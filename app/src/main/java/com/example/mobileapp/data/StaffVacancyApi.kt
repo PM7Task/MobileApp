@@ -1,0 +1,99 @@
+package com.example.mobileapp.data
+
+import kotlinx.serialization.Serializable
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+@Serializable
+internal class StaffVacancyResponse(
+    val id: String,
+    val title: String,
+    val companyName: String,
+    val location: String,
+    val employmentType: String,
+    val salaryMinMinor: Long?,
+    val salaryMaxMinor: Long?,
+    val currency: String?,
+    val status: String,
+    val version: Int,
+    val departmentId: String?,
+    val ownerIds: List<String>? = null,
+    val hiringManagerMembershipId: String? = null,
+    val description: String? = null,
+    val requirements: List<String>? = null,
+    val responsibilities: List<String>? = null,
+    val criteria: List<String>? = null,
+    val approvalRejectionReason: String? = null,
+)
+
+@Serializable
+internal class VacancyContentRequest(
+    val description: String,
+    val requirements: List<String>,
+    val responsibilities: List<String>,
+    val criteria: List<String>,
+    val salaryMinMinor: Long?,
+    val salaryMaxMinor: Long?,
+    val currency: String?,
+)
+
+@Serializable
+internal class CreateStaffVacancyRequest(
+    val title: String,
+    val location: String,
+    val employmentType: String,
+    val content: VacancyContentRequest,
+    val hiringManagerMembershipId: String,
+    val departmentId: String?,
+)
+
+@Serializable
+internal class ReviseStaffVacancyRequest(
+    val version: Int,
+    val title: String,
+    val location: String,
+    val employmentType: String,
+    val content: VacancyContentRequest,
+    val hiringManagerMembershipId: String,
+)
+
+@Serializable
+internal class StaffVacancyActionRequest(val version: Int, val reason: String? = null)
+
+internal interface StaffVacancyApi {
+    @GET("api/v1/vacancies")
+    suspend fun list(
+        @Header("Authorization") authorization: String,
+        @Query("page") page: Int,
+        @Query("search") search: String?,
+        @Query("status") status: String?,
+        @Query("sort") sort: String?,
+    ): Response<AccountPageResponse<StaffVacancyResponse>>
+
+    @GET("api/v1/vacancies/{id}")
+    suspend fun detail(@Header("Authorization") authorization: String, @Path("id") id: String): Response<StaffVacancyResponse>
+
+    @POST("api/v1/vacancies")
+    suspend fun create(@Header("Authorization") authorization: String, @Body request: CreateStaffVacancyRequest): Response<StaffVacancyResponse>
+
+    @PATCH("api/v1/vacancies/{id}")
+    suspend fun revise(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body request: ReviseStaffVacancyRequest,
+    ): Response<StaffVacancyResponse>
+
+    @POST("api/v1/vacancies/{id}/{action}")
+    suspend fun act(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Path("action") action: String,
+        @Body request: StaffVacancyActionRequest,
+    ): Response<StaffVacancyResponse>
+}

@@ -201,4 +201,6 @@
     <string name="vacancies_salary_range">%1$s – %2$s</string>
     <string name="vacancies_salary_from">%1$s бастап</string>
     <string name="vacancies_salary_to">%1$s дейін</string>
+    <string name="staff_invalid_transition">Ағымдағы күйде әрекет қолжетімсіз. Бос орынды жаңартыңыз.</string>
+    <string name="staff_invalid_manager">Осы бос орынға басшы қолжетімсіз. Мүшелік пен бөлімшені тексеріңіз.</string>
 </resources>

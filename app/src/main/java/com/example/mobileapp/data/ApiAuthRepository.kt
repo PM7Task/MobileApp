@@ -205,12 +205,13 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         400 -> when (problem?.code) {
             "registration_failed" -> AuthIssue.RegistrationFailed
             "invalid_parent_department", "department_cycle" -> AuthIssue.DepartmentHierarchy
+            "invalid_hiring_manager" -> AuthIssue.InvalidHiringManager
             else -> AuthIssue.InvalidInput
         }
         401 -> AuthIssue.Unauthorized
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
-        409 -> AuthIssue.Conflict
+        409 -> if (problem?.code == "invalid_transition") AuthIssue.InvalidVacancyTransition else AuthIssue.Conflict
         429 -> AuthIssue.RateLimited
         in 500..599 -> AuthIssue.Unavailable
         else -> AuthIssue.Unexpected

@@ -11,6 +11,7 @@ import com.example.mobileapp.core.database.PublicListingsCache
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.domain.ServiceStatusRepository
 import com.example.mobileapp.domain.PublicVacancyRepository
+import com.example.mobileapp.domain.StaffVacancyRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -49,6 +50,13 @@ internal object AppModule {
             BuildConfig.API_BASE_URL, Dispatchers.IO, System::currentTimeMillis,
         ) { canReachLocalServer(context) }
     }
+
+    @Provides
+    @Singleton
+    fun staffVacancies(transport: ApiTransport, session: SessionManager, json: Json, @ApplicationContext context: Context): StaffVacancyRepository =
+        ApiStaffVacancyRepository(transport.retrofit?.create(StaffVacancyApi::class.java), session, json, Dispatchers.IO) {
+            canReachLocalServer(context)
+        }
 
     @Provides
     @Singleton
