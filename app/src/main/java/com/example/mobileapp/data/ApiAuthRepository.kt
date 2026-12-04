@@ -3,6 +3,8 @@ package com.example.mobileapp.data
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.AccountPreferences
+import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.Department
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.Organization
@@ -52,10 +54,21 @@ internal class ApiAuthRepository(
     override suspend fun resetPassword(token: String, password: String) =
         request(204, { _: Unit? -> Unit }) { resetPassword(ResetPasswordRequest(token, password)) }
 
-    override suspend fun profile(accessToken: String) = request(200, { response: AccountProfileResponse? ->
-        requireNotNull(response)
-        AccountProfile(toAccount(response.user, response.context), response.allowedActions.toSet())
-    }) { profile(accessToken.bearer()) }
+    override suspend fun profile(accessToken: String) =
+        request(200, { response: AccountProfileResponse? -> response.toProfile() }) { profile(accessToken.bearer()) }
+
+    override suspend fun updateProfile(accessToken: String, displayName: String) =
+        request(200, { response: AccountProfileResponse? -> response.toProfile() }) {
+            updateProfile(accessToken.bearer(), UpdateProfileRequest(displayName))
+        }
+
+    override suspend fun preferences(accessToken: String) =
+        request(200, { response: PreferencesResponse? -> response.toPreferences() }) { preferences(accessToken.bearer()) }
+
+    override suspend fun updatePreferences(accessToken: String, change: PreferencesUpdate) =
+        request(200, { response: PreferencesResponse? -> response.toPreferences() }) {
+            updatePreferences(accessToken.bearer(), UpdatePreferencesRequest(change.locale, change.timeZone, change.pushEnabled, change.emailEnabled))
+        }
 
     override suspend fun memberships(accessToken: String, page: Int) =
         request(200, { response: AccountPageResponse<MembershipResponse>? ->
@@ -209,6 +222,17 @@ private fun toAccount(user: AuthUserResponse, context: AuthContextResponse): Acc
 private fun OrganizationMemberResponse.toMember(): OrganizationMember {
     require(version == null || version > 0)
     return OrganizationMember(parseUuid(id), parseUuid(userId), displayName, parseRole(role), departmentId?.let(::parseUuid), version)
+}
+
+private fun AccountProfileResponse?.toProfile(): AccountProfile {
+    requireNotNull(this)
+    return AccountProfile(toAccount(user, context), allowedActions.toSet())
+}
+
+private fun PreferencesResponse?.toPreferences(): AccountPreferences {
+    requireNotNull(this)
+    require(locale in setOf("ru", "kk", "en") && timeZone.isNotBlank())
+    return AccountPreferences(locale, timeZone, pushEnabled, emailEnabled)
 }
 
 private fun parseRole(value: String) = requireNotNull(UserRole.entries.firstOrNull { it.wireName == value })

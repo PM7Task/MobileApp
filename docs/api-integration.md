@@ -1,6 +1,6 @@
 # Интеграция с API
 
-[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer в коммите e4cb5a2](https://github.com/PM7Task/TaskServer/blob/e4cb5a21101c8878b4661e640d63d14b0dd6b502/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
+[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer b98e402](https://github.com/PM7Task/TaskServer/blob/b98e402/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
 
 | Операция | Запрос | Результат |
 | --- | --- | --- |
@@ -21,6 +21,8 @@
 | Операция | Запрос | Результат |
 | --- | --- | --- |
 | GET `/api/v1/me`, `/api/v1/me/memberships` | Bearer. Список принимает `page` | 200 с профилем, `allowedActions` или страницей членств |
+| PATCH `/api/v1/me` | Bearer и `displayName` | 200 с обновлённым профилем |
+| GET, PATCH `/api/v1/me/preferences` | Bearer. PATCH отправляет только изменённые `locale`, `timeZone`, `pushEnabled`, `emailEnabled` | 200 с серверными настройками |
 | GET `/api/v1/organizations/{id}` и дочерние `/departments`, `/memberships` | Bearer, ID активной организации. Списки принимают `page` | 200 с организацией или страницей данных |
 | PATCH `/api/v1/organizations/{id}` | Bearer, `name` и прочитанная `version` | 200 с новой версией или 409 при конфликте |
 | POST `/api/v1/organizations/{id}/invitations` | Bearer, `email` и служебная роль | 201 с подтверждением сервера |

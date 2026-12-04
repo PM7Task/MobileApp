@@ -144,4 +144,13 @@
     <string name="membership_conflict">Членство изменилось или такая роль уже назначена. Обновите список.</string>
     <string name="membership_save">Сохранить членство</string>
     <string name="membership_reload">Обновить список сотрудников</string>
+    <string name="profile_edit_name">Изменить имя</string>
+    <string name="profile_save">Сохранить</string>
+    <string name="profile_saved">Изменения сохранены.</string>
+    <string name="profile_preferences">Личные настройки</string>
+    <string name="preferences_locale">Язык уведомлений</string>
+    <string name="preferences_time_zone">Часовой пояс</string>
+    <string name="preferences_invalid_time_zone">Укажи часовой пояс, например Asia/Almaty или UTC.</string>
+    <string name="preferences_push">Push-уведомления</string>
+    <string name="preferences_email">Уведомления по почте</string>
 </resources>

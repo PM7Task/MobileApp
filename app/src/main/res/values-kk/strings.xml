@@ -142,4 +142,13 @@
     <string name="membership_conflict">Мүшелік өзгерді немесе бұл рөл тағайындалған. Тізімді жаңартыңыз.</string>
     <string name="membership_save">Мүшелікті сақтау</string>
     <string name="membership_reload">Қызметкерлер тізімін жаңарту</string>
+    <string name="profile_edit_name">Атты өзгерту</string>
+    <string name="profile_save">Сақтау</string>
+    <string name="profile_saved">Өзгерістер сақталды.</string>
+    <string name="profile_preferences">Жеке баптаулар</string>
+    <string name="preferences_locale">Хабарландыру тілі</string>
+    <string name="preferences_time_zone">Уақыт белдеуі</string>
+    <string name="preferences_invalid_time_zone">Уақыт белдеуін енгізіңіз, мысалы Asia/Almaty немесе UTC.</string>
+    <string name="preferences_push">Push хабарландырулары</string>
+    <string name="preferences_email">Электрондық пошта хабарландырулары</string>
 </resources>

@@ -93,6 +93,21 @@ internal interface AuthApi {
     @GET("api/v1/me")
     suspend fun profile(@Header("Authorization") bearer: String): Response<AccountProfileResponse>
 
+    @PATCH("api/v1/me")
+    suspend fun updateProfile(
+        @Header("Authorization") bearer: String,
+        @Body request: UpdateProfileRequest,
+    ): Response<AccountProfileResponse>
+
+    @GET("api/v1/me/preferences")
+    suspend fun preferences(@Header("Authorization") bearer: String): Response<PreferencesResponse>
+
+    @PATCH("api/v1/me/preferences")
+    suspend fun updatePreferences(
+        @Header("Authorization") bearer: String,
+        @Body request: UpdatePreferencesRequest,
+    ): Response<PreferencesResponse>
+
     @GET("api/v1/me/memberships")
     suspend fun memberships(@Header("Authorization") bearer: String, @Query("page") page: Int): Response<AccountPageResponse<MembershipResponse>>
 

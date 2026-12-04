@@ -7,6 +7,7 @@ import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.domain.AuthField
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.SessionPage
 import com.example.mobileapp.domain.SessionSummary
 import com.example.mobileapp.domain.UserRole
@@ -124,6 +125,12 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
     }
 
     suspend fun profile() = manager.profile()
+
+    suspend fun updateProfile(displayName: String) = manager.updateProfile(displayName)
+
+    suspend fun preferences() = manager.preferences()
+
+    suspend fun updatePreferences(change: PreferencesUpdate) = manager.updatePreferences(change)
 
     suspend fun memberships(page: Int) = manager.memberships(page)
 

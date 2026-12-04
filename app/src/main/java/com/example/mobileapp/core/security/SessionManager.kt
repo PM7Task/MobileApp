@@ -1,6 +1,8 @@
 package com.example.mobileapp.core.security
 
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthRepository
 import com.example.mobileapp.domain.AuthResult
@@ -116,9 +118,20 @@ internal class SessionManager(
         }
     }
 
-    suspend fun profile() = serialized {
+    suspend fun profile() = accountProfile { repository.profile(it) }
+
+    suspend fun updateProfile(displayName: String) = accountProfile { repository.updateProfile(it, displayName) }
+
+    suspend fun preferences() = serialized { authorized { repository.preferences(it) } }
+
+    suspend fun updatePreferences(change: PreferencesUpdate) = serialized {
+        if (change.isEmpty) AuthResult.Failure(AuthIssue.InvalidInput)
+        else authorized { repository.updatePreferences(it, change) }
+    }
+
+    private suspend fun accountProfile(request: suspend (String) -> AuthResult<AccountProfile>) = serialized {
         authorized { token ->
-            when (val result = repository.profile(token)) {
+            when (val result = request(token)) {
                 is AuthResult.Failure -> result
                 is AuthResult.Success -> {
                     val expected = checkNotNull(current).issued.account

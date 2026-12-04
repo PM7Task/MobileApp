@@ -25,6 +25,25 @@ internal data class AccountPage<T>(val items: List<T>, val page: Int, val pageSi
     val hasMore: Boolean get() = page.toLong() * pageSize < total
 }
 
+internal data class AccountPreferences(
+    val locale: String,
+    val timeZone: String,
+    val pushEnabled: Boolean,
+    val emailEnabled: Boolean,
+)
+
+internal data class PreferencesUpdate(
+    val locale: String? = null,
+    val timeZone: String? = null,
+    val pushEnabled: Boolean? = null,
+    val emailEnabled: Boolean? = null,
+) {
+    val isEmpty: Boolean get() = locale == null && timeZone == null && pushEnabled == null && emailEnabled == null
+}
+
+internal const val UPDATE_PROFILE = "profile.update"
+internal const val READ_PREFERENCES = "preferences.read"
+internal const val UPDATE_PREFERENCES = "preferences.update"
 internal const val READ_ORGANIZATION = "organization.read"
 internal const val MANAGE_ORGANIZATION = "organization.manage"
 internal const val INVITE_STAFF = "organization.inviteStaff"

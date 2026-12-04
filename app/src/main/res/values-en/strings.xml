@@ -142,4 +142,13 @@
     <string name="membership_conflict">The membership changed or this role is already assigned. Reload the list.</string>
     <string name="membership_save">Save membership</string>
     <string name="membership_reload">Reload staff list</string>
+    <string name="profile_edit_name">Edit name</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_saved">Changes saved.</string>
+    <string name="profile_preferences">Account preferences</string>
+    <string name="preferences_locale">Notification language</string>
+    <string name="preferences_time_zone">Time zone</string>
+    <string name="preferences_invalid_time_zone">Enter a time zone such as Asia/Almaty or UTC.</string>
+    <string name="preferences_push">Push notifications</string>
+    <string name="preferences_email">Email notifications</string>
 </resources>

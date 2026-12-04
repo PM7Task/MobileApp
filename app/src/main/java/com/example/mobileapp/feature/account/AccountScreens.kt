@@ -23,6 +23,8 @@ import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.INVITE_STAFF
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.Organization
+import com.example.mobileapp.domain.READ_PREFERENCES
+import com.example.mobileapp.domain.UPDATE_PROFILE
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
@@ -41,14 +43,63 @@ internal fun AccountProfileScreen(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    onUpdate: (suspend (String) -> AuthResult<AccountProfile>)? = null,
+    onPreferences: (() -> Unit)? = null,
 ) {
-    AuthPage(R.string.account_profile, busy = profile == null) {
+    val scope = rememberCoroutineScope()
+    var editing by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<AuthResult.Failure?>(null) }
+    BackHandler(saving) {}
+    AuthPage(R.string.account_profile, busy = profile == null || saving) {
         when (profile) {
             is AuthResult.Success -> {
                 val account = profile.value.account
                 Text(account.user.displayName, style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(workspaceTitle(account.context.role)))
                 if (account.context.organizationId == null) Text(stringResource(R.string.auth_personal_context))
+                AuthFailure(failure, onLocalPermission)
+                if (saved) Text(stringResource(R.string.profile_saved))
+                if (UPDATE_PROFILE in profile.value.allowedActions && onUpdate != null) {
+                    if (editing) {
+                        val name = draft.trim()
+                        AuthTextField(draft, { draft = it }, R.string.auth_name, saving, null)
+                        AuthButton(R.string.profile_save, !saving && name != account.user.displayName && name.length in 1..160) {
+                            if (saving) return@AuthButton
+                            saving = true
+                            failure = null
+                            scope.launch {
+                                try {
+                                    when (val response = onUpdate(name)) {
+                                        is AuthResult.Success -> {
+                                            editing = false
+                                            saved = true
+                                            onRetry()
+                                        }
+                                        is AuthResult.Failure -> failure = response
+                                    }
+                                } finally {
+                                    saving = false
+                                }
+                            }
+                        }
+                        AuthTextAction(R.string.auth_cancel, !saving) {
+                            editing = false
+                            failure = null
+                        }
+                    } else {
+                        AuthTextAction(R.string.profile_edit_name) {
+                            draft = account.user.displayName
+                            editing = true
+                            saved = false
+                        }
+                    }
+                }
+                if (READ_PREFERENCES in profile.value.allowedActions && onPreferences != null) {
+                    AuthButton(R.string.profile_preferences, !saving, onPreferences)
+                }
             }
             is AuthResult.Failure -> {
                 AuthFailure(profile, onLocalPermission)
@@ -56,7 +107,7 @@ internal fun AccountProfileScreen(
             }
             null -> Unit
         }
-        AuthTextAction(R.string.auth_back_workspace, onClick = onBack)
+        AuthTextAction(R.string.auth_back_workspace, !saving, onBack)
     }
 }
 

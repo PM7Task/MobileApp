@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionTokenStore
@@ -18,9 +19,14 @@ import com.example.mobileapp.data.AppearancePreferences
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.AccountPreferences
+import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.Department
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.READ_ORGANIZATION
+import com.example.mobileapp.domain.READ_PREFERENCES
+import com.example.mobileapp.domain.UPDATE_PREFERENCES
+import com.example.mobileapp.domain.UPDATE_PROFILE
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.OrganizationMember
@@ -156,6 +162,26 @@ class AuthNavigationTest {
         assertEquals(MEMBERSHIP, backend.revokedMembership)
     }
 
+    @Test
+    fun accountCanEditNameAndSaveAnIndividualPreference() {
+        val backend = FixtureAuth().apply {
+            allowedActions = setOf(UPDATE_PROFILE, READ_PREFERENCES, UPDATE_PREFERENCES)
+        }
+        mount(backend, savedToken = "refresh-synthetic")
+        click(R.string.account_profile)
+        click(R.string.profile_edit_name)
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.auth_name)))
+            .performScrollTo().performTextReplacement("Updated name")
+        click(R.string.profile_save)
+        text(R.string.profile_saved).assertIsDisplayed()
+        compose.onNodeWithText("Updated name").assertIsDisplayed()
+        click(R.string.profile_preferences)
+        click(R.string.preferences_email)
+        click(R.string.profile_save)
+        text(R.string.profile_saved).assertIsDisplayed()
+        assertEquals(PreferencesUpdate(emailEnabled = true), backend.lastPreferencesUpdate)
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -191,6 +217,8 @@ class AuthNavigationTest {
         var allowedActions: Set<String> = emptySet()
         var staff: List<OrganizationMember> = emptyList()
         var revokedMembership: UUID? = null
+        var profileName = "Synthetic"
+        var lastPreferencesUpdate: PreferencesUpdate? = null
         var nextRole = UserRole.Hr
         var registrations = 0
         var switchedTo: UUID? = null
@@ -211,7 +239,21 @@ class AuthNavigationTest {
 
         override suspend fun profile(accessToken: String): AuthResult<AccountProfile> {
             val session = (issued(contextRole) as AuthResult.Success).value
-            return AuthResult.Success(AccountProfile(session.account, allowedActions))
+            val account = session.account.copy(user = session.account.user.copy(displayName = profileName))
+            return AuthResult.Success(AccountProfile(account, allowedActions))
+        }
+
+        override suspend fun updateProfile(accessToken: String, displayName: String): AuthResult<AccountProfile> {
+            profileName = displayName
+            return profile(accessToken)
+        }
+
+        override suspend fun preferences(accessToken: String) =
+            AuthResult.Success(AccountPreferences("ru", "UTC", false, false))
+
+        override suspend fun updatePreferences(accessToken: String, change: PreferencesUpdate): AuthResult<AccountPreferences> {
+            lastPreferencesUpdate = change
+            return AuthResult.Success(AccountPreferences("ru", "UTC", false, change.emailEnabled ?: false))
         }
 
         override suspend fun memberships(accessToken: String, page: Int) = AuthResult.Success(

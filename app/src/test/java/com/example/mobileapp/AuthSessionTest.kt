@@ -7,6 +7,7 @@ import com.example.mobileapp.data.ApiAuthRepository
 import com.example.mobileapp.data.AuthApi
 import com.example.mobileapp.data.apiTransport
 import com.example.mobileapp.domain.AuthField
+import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.UserRole
@@ -363,6 +364,45 @@ class AuthSessionTest {
         assertEquals("DELETE", revoke.method)
         assertEquals(update.path, revoke.path)
         assertEquals("Bearer access-admin", revoke.getHeader("Authorization"))
+    }
+
+    @Test
+    fun personalPreferencesSendOnlyChangedFieldsIncludingFalse() = runTest {
+        val session = login()
+        val preferences = """{"locale":"kk","timeZone":"Asia/Almaty","pushEnabled":true,"emailEnabled":false}"""
+        server.enqueue(MockResponse().setBody(preferences))
+        val initial = (session.preferences() as AuthResult.Success).value
+        assertTrue(initial.pushEnabled)
+        val get = server.takeRequest()
+        assertEquals("GET", get.method)
+        assertEquals("/api/v1/me/preferences", get.path)
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.updatePreferences(PreferencesUpdate()))
+
+        server.enqueue(MockResponse().setBody(preferences.replace("true", "false")))
+        val saved = (session.updatePreferences(PreferencesUpdate(pushEnabled = false)) as AuthResult.Success).value
+        assertFalse(saved.pushEnabled)
+        assertEquals("Asia/Almaty", saved.timeZone)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals(get.path, patch.path)
+        assertEquals("""{"pushEnabled":false}""", patch.body.readUtf8())
+        assertEquals("Bearer access-initial", patch.getHeader("Authorization"))
+    }
+
+    @Test
+    fun profileEditValidatesTheReturnedAccountAndSendsOnlyDisplayName() = runTest {
+        val session = login()
+        server.enqueue(MockResponse().setBody(
+            """{"user":{"id":"$USER_ID","displayName":"Updated"},
+            "context":{"organizationId":null,"membershipId":null,"role":"candidate","permissions":[]},
+            "allowedActions":["profile.update"]}""",
+        ))
+        val result = (session.updateProfile("Updated") as AuthResult.Success).value
+        assertEquals("Updated", result.account.user.displayName)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("/api/v1/me", patch.path)
+        assertEquals("""{"displayName":"Updated"}""", patch.body.readUtf8())
     }
 
     private suspend fun login(): SessionManager = manager().also { session ->

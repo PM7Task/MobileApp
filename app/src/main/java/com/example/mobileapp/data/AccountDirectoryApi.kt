@@ -10,6 +10,20 @@ internal class AccountProfileResponse(
 )
 
 @Serializable
+internal class UpdateProfileRequest(val displayName: String)
+
+@Serializable
+internal class PreferencesResponse(val locale: String, val timeZone: String, val pushEnabled: Boolean, val emailEnabled: Boolean)
+
+@Serializable
+internal class UpdatePreferencesRequest(
+    val locale: String? = null,
+    val timeZone: String? = null,
+    val pushEnabled: Boolean? = null,
+    val emailEnabled: Boolean? = null,
+)
+
+@Serializable
 internal class AccountPageResponse<T>(val items: List<T>, val page: Int, val pageSize: Int, val total: Long)
 
 @Serializable

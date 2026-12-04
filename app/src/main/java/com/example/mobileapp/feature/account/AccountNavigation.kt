@@ -9,12 +9,15 @@ import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.READ_ORGANIZATION
+import com.example.mobileapp.domain.READ_PREFERENCES
+import com.example.mobileapp.domain.UPDATE_PREFERENCES
 import com.example.mobileapp.feature.auth.AuthViewModel
 
 internal const val PROFILE = "profile"
 internal const val ORGANIZATION = "organization"
 private const val DEPARTMENTS = "departments"
 private const val MEMBERS = "members"
+private const val PREFERENCES = "account-preferences"
 
 internal fun activeOrganization(result: AuthResult<AccountProfile>?): AccountProfile? =
     (result as? AuthResult.Success)?.value?.takeIf {
@@ -30,7 +33,19 @@ internal fun NavGraphBuilder.accountRoutes(
 ) {
     val goBack = { navigation.popBackStack(); Unit }
     composable(PROFILE) {
-        AccountProfileScreen(profileResult(), onReload, goBack, onLocalPermission)
+        AccountProfileScreen(
+            profileResult(), onReload, goBack, onLocalPermission,
+            onUpdate = auth::updateProfile,
+            onPreferences = { navigation.navigate(PREFERENCES) { launchSingleTop = true } },
+        )
+    }
+    composable(PREFERENCES) {
+        val actions = (profileResult() as? AuthResult.Success)?.value?.allowedActions.orEmpty()
+        if (READ_PREFERENCES in actions) {
+            AccountPreferencesScreen(auth, UPDATE_PREFERENCES in actions, goBack, onLocalPermission)
+        } else {
+            AccountProfileScreen(profileResult(), onReload, goBack, onLocalPermission)
+        }
     }
     composable(ORGANIZATION) {
         val profile = activeOrganization(profileResult())

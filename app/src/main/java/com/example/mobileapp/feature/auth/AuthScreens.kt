@@ -149,6 +149,7 @@ internal fun AuthTextField(
                     FieldError.MembershipId -> R.string.auth_error_membership
                     FieldError.PasswordComplexity -> R.string.auth_password_hint
                     FieldError.Token -> R.string.auth_invalid_token
+                    FieldError.TimeZone -> R.string.preferences_invalid_time_zone
                     FieldError.Server -> R.string.auth_error_field
                     null -> R.string.auth_password_hint
                 }))

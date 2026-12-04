@@ -214,7 +214,7 @@ private fun WorkspaceNavigation(
         accountRoutes(navigation, { profileResult }, { reloadProfile++ }, auth, onLocalPermission)
         composable(home) {
             WorkspaceScreen(
-                account, ui,
+                (profileResult as? AuthResult.Success)?.value?.account ?: account, ui,
                 onContext = {
                     auth.resetForm()
                     navigation.open(CONTEXT)
