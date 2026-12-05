@@ -1,0 +1,62 @@
+package com.example.mobileapp.data
+
+import com.example.mobileapp.domain.ApplicationStage
+import com.example.mobileapp.domain.PipelineStage
+import com.example.mobileapp.domain.PipelineTemplate
+import com.example.mobileapp.domain.PipelineTemplateSummary
+import com.example.mobileapp.domain.PipelineTransition
+import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.domain.parseUuid
+import java.time.Instant
+import java.util.UUID
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal class PipelineTemplateSummaryBody(val id: String, val name: String, val version: Int, val updatedAt: String)
+
+@Serializable
+internal class PipelineTemplateBody(val id: String, val version: Int, val createdAt: String, val draft: PipelineDraftBody)
+
+@Serializable
+internal class PipelineDraftBody(val name: String, val stages: List<PipelineStageBody>, val transitions: List<PipelineTransitionBody>)
+
+@Serializable
+internal class PipelineStageBody(
+    val id: String,
+    val name: String,
+    val canonicalStage: String?,
+    val slaHours: Int?,
+    val assigneeRole: String?,
+)
+
+@Serializable
+internal class PipelineTransitionBody(val fromStageId: String, val toStageId: String)
+
+internal fun PipelineTemplateSummaryBody.toPipelineSummary(): PipelineTemplateSummary {
+    require(version > 0 && name.isNotBlank())
+    return PipelineTemplateSummary(parseUuid(id), name, version, Instant.parse(updatedAt))
+}
+
+internal fun PipelineTemplateBody.toPipelineTemplate(expectedId: UUID, expectedVersion: Int?): PipelineTemplate {
+    require(parseUuid(id) == expectedId && version > 0 && (expectedVersion == null || expectedVersion == version))
+    require(draft.name.isNotBlank() && draft.stages.isNotEmpty())
+    val stages = draft.stages.map { stage ->
+        require(stage.name.isNotBlank() && (stage.slaHours == null || stage.slaHours in 1..8760))
+        val canonical = requireNotNull(ApplicationStage.entries.firstOrNull { it.wireName == stage.canonicalStage })
+        val assignee = stage.assigneeRole?.let { wire ->
+            requireNotNull(UserRole.entries.firstOrNull { it.wireName == wire }).also {
+                require(it == UserRole.Hr || it == UserRole.HiringManager || it == UserRole.Interviewer)
+            }
+        }
+        PipelineStage(parseUuid(stage.id), stage.name, canonical, stage.slaHours, assignee)
+    }
+    val stageIds = stages.map(PipelineStage::id).toSet()
+    require(stageIds.size == stages.size)
+    val transitions = draft.transitions.map { transition ->
+        val from = parseUuid(transition.fromStageId)
+        val to = parseUuid(transition.toStageId)
+        require(from in stageIds && to in stageIds && from != to)
+        PipelineTransition(from, to)
+    }
+    return PipelineTemplate(expectedId, draft.name, version, Instant.parse(createdAt), stages, transitions)
+}

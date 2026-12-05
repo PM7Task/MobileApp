@@ -105,6 +105,10 @@ internal interface StaffVacancyRepository {
     suspend fun detail(scope: StaffVacancyScope, id: UUID): AuthResult<StaffVacancyDetails>
     suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
+    suspend fun pipelineTemplates(scope: StaffVacancyScope, page: Int): AuthResult<AccountPage<PipelineTemplateSummary>>
+    suspend fun pipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int?): AuthResult<PipelineTemplate>
+    suspend fun archivePipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int): AuthResult<Unit>
+
     suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder): AuthResult<AccountPage<VacancyTemplateSummary>>
     suspend fun template(scope: StaffVacancyScope, id: UUID, version: Int?): AuthResult<VacancyTemplate>
     suspend fun createTemplate(scope: StaffVacancyScope, draft: VacancyTemplateDraft): AuthResult<VacancyTemplate>

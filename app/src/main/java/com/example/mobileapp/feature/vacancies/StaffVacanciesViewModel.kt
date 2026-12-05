@@ -23,6 +23,14 @@ internal class StaffVacanciesViewModel @Inject constructor(private val repositor
     suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft) = repository.create(scope, draft)
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
         repository.revise(scope, id, version, draft)
+    suspend fun pipelineTemplates(scope: StaffVacancyScope, page: Int) = repository.pipelineTemplates(scope, page)
+
+    suspend fun pipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int?) =
+        repository.pipelineTemplate(scope, id, version)
+
+    suspend fun archivePipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int) =
+        repository.archivePipelineTemplate(scope, id, version)
+
     suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder) =
         repository.templates(scope, page, search, order)
     suspend fun template(scope: StaffVacancyScope, id: UUID, version: Int?) = repository.template(scope, id, version)

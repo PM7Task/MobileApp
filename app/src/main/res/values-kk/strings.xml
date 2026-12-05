@@ -438,4 +438,13 @@
     <string name="application_transfer_vacancy_closed">Мақсатты бос орын өтінім қабылдамайды. Басқа бос орынды таңдаңыз.</string>
     <string name="application_transfer_history_source">Өтінім басқа бос орынға ауыстырылды</string>
     <string name="application_transfer_history_target">Өтінім басқа бос орыннан ауыстырылып жасалды</string>
+    <string name="pipeline_templates_title">Іріктеу үлгілері</string>
+    <string name="pipeline_template_detail">Іріктеу үлгісі</string>
+    <string name="pipeline_archive_confirm">«%1$s» үлгісін мұрағаттау керек пе?</string>
+    <string name="pipeline_sla_hours">SLA мерзімі (сағат) — %1$d</string>
+    <string name="pipeline_assignee">Жауапты — %1$s</string>
+    <string name="pipeline_assignee_hr">HR</string>
+    <string name="pipeline_assignee_manager">Жалдаушы басшы</string>
+    <string name="pipeline_assignee_interviewer">Сұхбат алушы</string>
+    <string name="pipeline_transitions_to">Өтуге болатын кезеңдер — %1$s</string>
 </resources>

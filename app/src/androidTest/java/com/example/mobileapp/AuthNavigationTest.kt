@@ -54,6 +54,10 @@ import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.PipelineStage
+import com.example.mobileapp.domain.PipelineTemplate
+import com.example.mobileapp.domain.PipelineTransition
+import com.example.mobileapp.feature.pipeline.PipelineTemplateDetails
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.CandidateImportRow
@@ -351,6 +355,13 @@ class AuthNavigationTest {
             override suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
+            override suspend fun pipelineTemplates(scope: StaffVacancyScope, page: Int) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun pipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int?) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun archivePipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -413,6 +424,7 @@ class AuthNavigationTest {
         }, SavedStateHandle())
         mount(FixtureAuth().apply { contextRole = UserRole.HiringManager }, savedToken = "refresh-synthetic",
             staffVacancies = staff, staffApplications = staffApplications)
+        text(R.string.pipeline_templates_title).assertDoesNotExist()
         click(R.string.staff_applications_title)
         text(R.string.staff_applications_title).assertIsDisplayed()
         assertEquals(null, filteredVacancy)
@@ -897,6 +909,49 @@ class AuthNavigationTest {
         assertEquals(listOf(3, 4), attempts.map { it.source.version })
         assertEquals(listOf(vacancy.id, vacancy.id), attempts.map { it.targetVacancyId })
         assertEquals("Relevant experience", attempts.last().reason)
+    }
+
+    @Test
+    fun pipelineTemplateKeepsOldRevisionsReadOnlyAndArchivesFreshVersionAfterConfirmation() {
+        val id = UUID(0, 284)
+        val first = PipelineStage(UUID(0, 285), "Inbox", ApplicationStage.New, 24, UserRole.Hr)
+        val interview = PipelineStage(UUID(0, 286), "Technical discussion", ApplicationStage.Interview, null, null)
+        val template = PipelineTemplate(id, "Engineering", 4, Instant.EPOCH, listOf(first, interview),
+            listOf(PipelineTransition(first.id, interview.id)))
+        val requested = mutableListOf<Int?>()
+        val archiveAttempts = mutableListOf<Int>()
+        var archived = false
+        compose.setContent {
+            PipelineTemplateDetails(
+                load = { version ->
+                    requested.add(version)
+                    AuthResult.Success(template.copy(version = version ?: (4 + archiveAttempts.size)))
+                },
+                archive = { version ->
+                    archiveAttempts.add(version)
+                    if (archiveAttempts.size == 1) AuthResult.Failure(AuthIssue.Conflict) else AuthResult.Success(Unit)
+                },
+                onBack = {},
+                onArchived = { archived = true },
+                onLocalPermission = {},
+            )
+        }
+        compose.onNodeWithText(context.getString(R.string.pipeline_sla_hours, 24)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.pipeline_transitions_to, interview.name)).performScrollTo().assertIsDisplayed()
+        click(R.string.templates_previous)
+        compose.onNodeWithText(context.getString(R.string.templates_version, 3)).assertExists()
+        text(R.string.templates_archive).assertDoesNotExist()
+        click(R.string.templates_latest)
+        click(R.string.templates_archive)
+        assertEquals(emptyList<Int>(), archiveAttempts)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.templates_archive).assertIsNotEnabled()
+        click(R.string.templates_latest)
+        click(R.string.templates_archive)
+        text(R.string.staff_confirm).performClick()
+        compose.runOnIdle { assertEquals(true, archived) }
+        assertEquals(listOf(null, 3, null, null), requested)
+        assertEquals(listOf(4, 5), archiveAttempts)
     }
 
     private fun mount(

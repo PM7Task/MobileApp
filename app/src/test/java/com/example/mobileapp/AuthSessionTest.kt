@@ -744,6 +744,64 @@ class AuthSessionTest {
     }
 
     @Test
+    fun pipelineTemplateReadsPublishedRevisionsAndArchivesOnlyInAdminContext() = runTest {
+        val session = login()
+        val id = UUID(0, 280)
+        val initial = UUID(0, 281)
+        val interview = UUID(0, 282)
+        val path = "/api/v1/templates/pipeline"
+        server.enqueue(tokens("admin", membership = USER_ID, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repository = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val date = "2026-12-05T09:00:00Z"
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repository.pipelineTemplates(scope.copy(role = UserRole.HiringManager), 1))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repository.archivePipelineTemplate(scope.copy(role = UserRole.Hr), id, 4))
+        assertEquals(before, server.requestCount)
+
+        server.enqueue(MockResponse().setBody("""{"items":[{"id":"$id","name":"Engineering","version":4,"updatedAt":"$date"}],"page":2,"pageSize":20,"total":"21"}"""))
+        val summary = (repository.pipelineTemplates(scope, 2) as AuthResult.Success).value.items.single()
+        assertEquals(id, summary.id)
+        assertEquals(4, summary.version)
+        val list = server.takeRequest()
+        assertEquals("$path?page=2", list.path)
+        assertEquals("Bearer access-admin", list.getHeader("Authorization"))
+
+        val revision = """
+            {"id":"$id","version":3,"createdAt":"$date",
+             "draft":{"name":"Engineering","stages":[
+              {"id":"$initial","name":"Inbox","canonicalStage":"new","slaHours":null,"assigneeRole":null},
+              {"id":"$interview","name":"Technical discussion","canonicalStage":"interview","slaHours":48,"assigneeRole":"hiringManager"}],
+             "transitions":[{"fromStageId":"$initial","toStageId":"$interview"}]}}
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(revision))
+        val loaded = (repository.pipelineTemplate(scope, id, 3) as AuthResult.Success).value
+        assertEquals(listOf(initial, interview), loaded.stages.map { it.id })
+        assertEquals(48, loaded.stages.last().slaHours)
+        assertEquals(UserRole.HiringManager, loaded.stages.last().assigneeRole)
+        assertEquals(interview, loaded.transitions.single().toStageId)
+        assertEquals("$path/$id?version=3", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody(revision.replace(date, "invalid")))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repository.pipelineTemplate(scope, id, null))
+        assertEquals("$path/$id", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(revision.replace(""""toStageId":"$interview"""", """"toStageId":"$id"""")))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repository.pipelineTemplate(scope, id, 3))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repository.archivePipelineTemplate(scope, id, 3))
+        assertEquals("$path/$id?version=3", server.takeRequest().path)
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), repository.archivePipelineTemplate(scope, id, 4))
+        val archived = server.takeRequest()
+        assertEquals("DELETE", archived.method)
+        assertEquals("$path/$id?version=4", archived.path)
+    }
+
+    @Test
     fun hrCreatesDraftFromOnePinnedTemplateVersionWithoutSendingContent() = runTest {
         val session = login()
         server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))

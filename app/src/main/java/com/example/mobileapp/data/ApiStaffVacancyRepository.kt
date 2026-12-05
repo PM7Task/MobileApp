@@ -28,6 +28,7 @@ import com.example.mobileapp.domain.VacancyTemplateSummary
 import com.example.mobileapp.domain.parseUuid
 import java.io.IOException
 import java.time.Instant
+import java.time.format.DateTimeParseException
 import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -89,6 +90,24 @@ internal class ApiStaffVacancyRepository(
             bearer, vacancyId.toString(), publicationId.toString(),
             RevisePublicationBody(version, changes.url, changes.cost?.toBody(), changes.end),
         )
+    }
+
+    override suspend fun pipelineTemplates(scope: StaffVacancyScope, page: Int) =
+        templateRequest(scope, scope.role, 200, { result: AccountPageResponse<PipelineTemplateSummaryBody> ->
+            require(result.page == page && result.pageSize in 1..100 && result.total >= 0)
+            AccountPage(result.items.map { it.toPipelineSummary() }, result.page, result.pageSize, result.total)
+        }) { bearer -> pipelineTemplates(bearer, page) }
+
+    override suspend fun pipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int?) =
+        templateRequest(scope, scope.role, 200, { body: PipelineTemplateBody -> body.toPipelineTemplate(id, version) }) {
+            bearer -> pipelineTemplate(bearer, id.toString(), version)
+        }
+
+    override suspend fun archivePipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int): AuthResult<Unit> {
+        if (scope.role != UserRole.Admin) return AuthResult.Failure(AuthIssue.Forbidden)
+        return responseRequest(scope, UserRole.Admin, 204, { _: Response<Unit> -> Unit }) { bearer ->
+            archivePipelineTemplate(bearer, id.toString(), version)
+        }
     }
 
     override suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder) =
@@ -182,6 +201,8 @@ internal class ApiStaffVacancyRepository(
             } catch (_: IOException) {
                 AuthResult.Failure(AuthIssue.Network)
             } catch (_: IllegalArgumentException) {
+                AuthResult.Failure(AuthIssue.Unexpected)
+            } catch (_: DateTimeParseException) {
                 AuthResult.Failure(AuthIssue.Unexpected)
             }
         }

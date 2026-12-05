@@ -31,6 +31,8 @@ import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.feature.vacancies.STAFF_VACANCIES
 import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
+import com.example.mobileapp.feature.pipeline.openPipelineTemplates
+import com.example.mobileapp.feature.pipeline.pipelineTemplateRoutes
 import com.example.mobileapp.feature.vacancies.staffVacancyRoutes
 import com.example.mobileapp.feature.vacancies.ADMIN_RECRUITER_TRANSFER
 import com.example.mobileapp.feature.vacancies.VACANCY_TEMPLATES
@@ -287,6 +289,9 @@ private fun WorkspaceNavigation(
         val canReadStaffApplications = staffScope?.canBrowse == true && staffApplications != null
         val canReadDirectory = staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null
         staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission, staffApplications, canReadDirectory)
+        if (staffScope?.canReadTemplates == true && staffVacancies != null) {
+            pipelineTemplateRoutes(navigation, staffScope, staffVacancies, onLocalPermission)
+        }
         if (staffScope?.canBrowse == true && staffApplications != null) {
             staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory, staffVacancies)
         }
@@ -318,6 +323,9 @@ private fun WorkspaceNavigation(
                 onApplications = if (candidateApplications != null) ({ navigation.open(MY_APPLICATIONS) }) else null,
                 onStaffApplications = if (canReadStaffApplications) ({ navigation.openStaffApplications() }) else null,
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
+                onPipelineTemplates = if (staffScope?.canReadTemplates == true && staffVacancies != null) {
+                    { navigation.openPipelineTemplates() }
+                } else null,
                 onVacancyTemplates = if (staffScope?.role == UserRole.Admin && staffVacancies != null) {
                     { navigation.open(VACANCY_TEMPLATES) }
                 } else null,

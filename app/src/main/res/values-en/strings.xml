@@ -438,4 +438,13 @@
     <string name="application_transfer_vacancy_closed">The target vacancy is closed to applications. Choose another vacancy.</string>
     <string name="application_transfer_history_source">Application transferred to another vacancy</string>
     <string name="application_transfer_history_target">Application created by a transfer from another vacancy</string>
+    <string name="pipeline_templates_title">Pipeline templates</string>
+    <string name="pipeline_template_detail">Pipeline template</string>
+    <string name="pipeline_archive_confirm">Archive the template “%1$s”?</string>
+    <string name="pipeline_sla_hours">SLA in hours — %1$d</string>
+    <string name="pipeline_assignee">Assignee — %1$s</string>
+    <string name="pipeline_assignee_hr">HR</string>
+    <string name="pipeline_assignee_manager">Hiring manager</string>
+    <string name="pipeline_assignee_interviewer">Interviewer</string>
+    <string name="pipeline_transitions_to">Transitions to %1$s</string>
 </resources>

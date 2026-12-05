@@ -440,4 +440,13 @@
     <string name="application_transfer_vacancy_closed">Целевая вакансия закрыта для приёма откликов. Выберите другую вакансию.</string>
     <string name="application_transfer_history_source">Отклик перенесён в другую вакансию</string>
     <string name="application_transfer_history_target">Отклик создан при переносе из другой вакансии</string>
+    <string name="pipeline_templates_title">Шаблоны воронки</string>
+    <string name="pipeline_template_detail">Шаблон воронки</string>
+    <string name="pipeline_archive_confirm">Архивировать шаблон «%1$s»?</string>
+    <string name="pipeline_sla_hours">Срок SLA (часы) — %1$d</string>
+    <string name="pipeline_assignee">Ответственный — %1$s</string>
+    <string name="pipeline_assignee_hr">HR</string>
+    <string name="pipeline_assignee_manager">Руководитель</string>
+    <string name="pipeline_assignee_interviewer">Интервьюер</string>
+    <string name="pipeline_transitions_to">Переходы — %1$s</string>
 </resources>
