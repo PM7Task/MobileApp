@@ -53,7 +53,25 @@ internal class StaffApplicationBody(
     val updatedAt: String,
 )
 
+@Serializable
+internal class CandidateImportBody(val vacancyId: String, val rows: List<CandidateImportRowBody>)
+
+@Serializable
+internal class CandidateImportRowBody(val displayName: String, val email: String, val idempotencyKey: String, val publicationId: String? = null)
+
+@Serializable
+internal class CandidateImportReportBody(val succeeded: Int, val failed: Int, val rows: List<CandidateImportOutcomeBody>)
+
+@Serializable
+internal class CandidateImportOutcomeBody(val row: Int, val candidateId: String?, val applicationId: String?, val errorCode: String?)
+
 internal interface ApplicationApi {
+    @POST("api/v1/candidates/import")
+    suspend fun importCandidates(
+        @Header("Authorization") authorization: String,
+        @Body body: CandidateImportBody,
+    ): Response<CandidateImportReportBody>
+
     @POST("api/v1/candidates")
     suspend fun registerCandidate(
         @Header("Authorization") authorization: String,

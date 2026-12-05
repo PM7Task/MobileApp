@@ -9,6 +9,9 @@ import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CandidateApplication
 import com.example.mobileapp.domain.CandidateApplicationRepository
+import com.example.mobileapp.domain.CandidateImportOutcome
+import com.example.mobileapp.domain.CandidateImportRow
+import com.example.mobileapp.domain.MAX_IMPORT_ROWS
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffApplication
@@ -31,6 +34,19 @@ internal class ApiApplicationRepository(
     private val io: CoroutineDispatcher,
     private val canReachServer: () -> Boolean,
 ) : CandidateApplicationRepository, StaffApplicationRepository {
+    override suspend fun importCandidates(
+        scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>,
+    ): AuthResult<List<CandidateImportOutcome>> {
+        if (rows.size !in 1..MAX_IMPORT_ROWS) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return session.staffVacancyRequest(scope, UserRole.Hr) { token ->
+            request(token, 200, { report: CandidateImportReportBody -> report.toOutcomes(rows.size) }) {
+                bearer -> importCandidates(bearer, CandidateImportBody(vacancyId.toString(), rows.map {
+                    CandidateImportRowBody(it.entry.displayName, it.entry.email, it.key.toString(), it.entry.publicationId?.toString())
+                }))
+            }
+        }
+    }
+
     override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String) =
         staffIntakeRequest(scope, { body: RegisteredCandidateBody ->
             require(parseUuid(body.vacancyId) == vacancyId && body.displayName.isNotBlank())
@@ -126,6 +142,19 @@ internal class ApiApplicationRepository(
             AuthResult.Failure(AuthIssue.Unexpected)
         }
     }
+}
+
+private fun CandidateImportReportBody.toOutcomes(size: Int): List<CandidateImportOutcome> {
+    require(rows.size == size && rows.map { it.row }.toSet() == (1..size).toSet())
+    val result = rows.sortedBy { it.row }.map {
+        val candidate = it.candidateId?.let(::parseUuid)
+        val application = it.applicationId?.let(::parseUuid)
+        require(if (it.errorCode == null) candidate != null && application != null
+            else it.errorCode.isNotBlank() && candidate == null && application == null)
+        CandidateImportOutcome(it.row, candidate, application, it.errorCode)
+    }
+    require(succeeded == result.count { it.errorCode == null } && failed == size - succeeded)
+    return result
 }
 
 private val ApplicationQuery.sort get() = if (oldestFirst) "updatedAt" else "-updatedAt"

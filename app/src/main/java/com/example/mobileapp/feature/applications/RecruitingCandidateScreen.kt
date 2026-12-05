@@ -146,4 +146,4 @@ internal fun RecruitingCandidateScreen(
     }
 }
 
-private fun invalidContactCharacter(character: Char): Boolean = character < ' ' || character == '\u007F'
+internal fun invalidContactCharacter(character: Char): Boolean = character < ' ' || character == '\u007F'

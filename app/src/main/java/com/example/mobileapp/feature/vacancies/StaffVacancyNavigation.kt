@@ -19,6 +19,7 @@ import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.parseUuid
 import com.example.mobileapp.feature.auth.AuthViewModel
 import com.example.mobileapp.feature.applications.openStaffApplications
+import com.example.mobileapp.feature.applications.CandidateImportScreen
 import com.example.mobileapp.feature.applications.openStaffApplication
 import com.example.mobileapp.feature.applications.RecruitingCandidateScreen
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
@@ -37,6 +38,7 @@ private const val EDIT = "staff-vacancy-edit"
 private const val PUBLICATIONS = "staff-vacancy-publications"
 private const val TRANSFER = "staff-vacancy-transfer"
 private const val INTAKE = "staff-candidate-intake"
+private const val IMPORT = "staff-candidate-import"
 internal const val ADMIN_RECRUITER_TRANSFER = "admin-vacancy-transfer"
 
 internal fun NavGraphBuilder.staffVacancyRoutes(
@@ -90,6 +92,7 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
             { navigation.navigate("$TRANSFER/$id") { launchSingleTop = true } },
             onApplications = if (applications != null) ({ navigation.openStaffApplications(id) }) else null,
             onIntake = if (canCreate && applications != null) ({ navigation.navigate("$INTAKE/$id") { launchSingleTop = true } }) else null,
+            onImport = if (canCreate && applications != null) ({ navigation.navigate("$IMPORT/$id") { launchSingleTop = true } }) else null,
             onBack = goBack, onLocalPermission = onLocalPermission,
         )
     }
@@ -98,34 +101,38 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
         if (id != null) VacancyPublicationScreen(id, scope, model, goBack, onLocalPermission)
     }
     if (canCreate) {
+        if (applications != null) composable("$IMPORT/{id}") { entry ->
+            val id = entry.arguments?.getString("id")?.let(::vacancyFormId)
+            if (id != null) PublishedVacancyForIntake(id, scope, model, R.string.candidate_import_title, goBack, onLocalPermission) { vacancy ->
+                CandidateImportScreen(
+                    vacancy.summary.vacancy.title,
+                    { entries -> applications.importCandidates(scope, id, entries) },
+                    onApplications = {
+                        navigation.popBackStack()
+                        navigation.openStaffApplications(id)
+                    },
+                    onBack = goBack, onLocalPermission = onLocalPermission,
+                )
+            }
+        }
         if (applications != null) composable("$INTAKE/{id}") { entry ->
             val id = entry.arguments?.getString("id")?.let(::vacancyFormId)
-            if (id != null) {
-                val result by produceState<AuthResult<StaffVacancyDetails>?>(null, id, scope) {
-                    value = model.detail(scope, id)
-                }
-                val vacancy = (result as? AuthResult.Success)?.value
-                if (vacancy?.summary?.status == VacancyStatus.Published) {
-                    RecruitingCandidateScreen(
-                        vacancy.summary.vacancy.title,
-                        { page -> model.publications(scope, id, page) },
-                        { name, email -> applications.registerCandidate(scope, id, name, email) },
-                        { candidate, placement -> applications.createApplication(scope, candidate, placement) },
-                        onApplied = { application ->
-                            navigation.popBackStack()
-                            navigation.openStaffApplication(application)
-                        },
-                        onApplications = {
-                            navigation.popBackStack()
-                            navigation.openStaffApplications(id)
-                        },
-                        onBack = goBack, onLocalPermission = onLocalPermission,
-                    )
-                } else AuthPage(R.string.intake_title, result == null) {
-                    StaffVacancyFailure(result as? AuthResult.Failure, onLocalPermission)
-                    if (vacancy != null) Text(stringResource(R.string.intake_vacancy_unavailable))
-                    AuthTextAction(R.string.appearance_back, onClick = goBack)
-                }
+            if (id != null) PublishedVacancyForIntake(id, scope, model, R.string.intake_title, goBack, onLocalPermission) { vacancy ->
+                RecruitingCandidateScreen(
+                    vacancy.summary.vacancy.title,
+                    { page -> model.publications(scope, id, page) },
+                    { name, email -> applications.registerCandidate(scope, id, name, email) },
+                    { candidate, placement -> applications.createApplication(scope, candidate, placement) },
+                    onApplied = { application ->
+                        navigation.popBackStack()
+                        navigation.openStaffApplication(application)
+                    },
+                    onApplications = {
+                        navigation.popBackStack()
+                        navigation.openStaffApplications(id)
+                    },
+                    onBack = goBack, onLocalPermission = onLocalPermission,
+                )
             }
         }
         composable("$TRANSFER/{id}") { entry ->
@@ -175,6 +182,26 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
     }
 }
 
+
+@androidx.compose.runtime.Composable
+private fun PublishedVacancyForIntake(
+    id: UUID,
+    scope: StaffVacancyScope,
+    model: StaffVacanciesViewModel,
+    @androidx.annotation.StringRes title: Int,
+    goBack: () -> Unit,
+    onLocalPermission: () -> Unit,
+    content: @androidx.compose.runtime.Composable (StaffVacancyDetails) -> Unit,
+) {
+    val result by produceState<AuthResult<StaffVacancyDetails>?>(null, id, scope) { value = model.detail(scope, id) }
+    val vacancy = (result as? AuthResult.Success)?.value
+    if (vacancy?.summary?.status == VacancyStatus.Published) content(vacancy)
+    else AuthPage(title, result == null) {
+        StaffVacancyFailure(result as? AuthResult.Failure, onLocalPermission)
+        if (vacancy != null) Text(stringResource(R.string.intake_vacancy_unavailable))
+        AuthTextAction(R.string.appearance_back, onClick = goBack)
+    }
+}
 
 private fun NavGraphBuilder.vacancyTemplateRoutes(
     navigation: NavController,

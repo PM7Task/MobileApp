@@ -18,6 +18,8 @@ internal data class StaffApplication(
 internal data class RecruitingCandidate(val id: UUID, val vacancyId: UUID, val displayName: String)
 
 internal interface StaffApplicationRepository {
+    suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>): AuthResult<List<CandidateImportOutcome>>
+
     suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String): AuthResult<RecruitingCandidate>
 
     suspend fun createStaffApplication(

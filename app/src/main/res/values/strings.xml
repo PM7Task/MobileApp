@@ -335,4 +335,22 @@
     <string name="intake_invalid_publication">Выберите активное размещение этой вакансии или продолжите без размещения.</string>
     <string name="intake_vacancy_unavailable">Вакансия сейчас недоступна для ручной регистрации или отклика.</string>
     <string name="intake_application_exists">У кандидата уже есть активный отклик на эту вакансию.</string>
+    <string name="candidate_import_title">Импорт кандидатов</string>
+    <string name="candidate_import_format">CSV в UTF-8, до 100 строк. Обязательные столбцы displayName и email. Столбец publicationId необязателен.</string>
+    <string name="candidate_import_choose">Выбрать CSV</string>
+    <string name="candidate_import_preview">Готово к отправке: %1$d. Ошибок в файле: %2$d.</string>
+    <string name="candidate_import_send">Импортировать проверенные строки</string>
+    <string name="candidate_import_result">Создано откликов: %1$d. Строк с ошибками: %2$d.</string>
+    <string name="candidate_import_row">Строка %1$d</string>
+    <string name="candidate_import_created">Отклик создан</string>
+    <string name="candidate_import_read">Не удалось открыть файл.</string>
+    <string name="candidate_import_too_large">Файл превышает 512 КБ.</string>
+    <string name="candidate_import_encoding">Сохраните файл в кодировке UTF-8.</string>
+    <string name="candidate_import_invalid_format">Проверьте разделители и кавычки в CSV.</string>
+    <string name="candidate_import_header">Первая строка должна содержать displayName и email. Допустим также publicationId.</string>
+    <string name="candidate_import_empty">Добавьте хотя бы одну строку данных.</string>
+    <string name="candidate_import_too_many">Разделите файл на части по 100 строк.</string>
+    <string name="candidate_import_columns">Число полей не совпадает с заголовком.</string>
+    <string name="candidate_import_publication">Укажите корректный UUID размещения или оставьте поле пустым.</string>
+    <string name="candidate_import_failed_row">Сервер не обработал строку.</string>
 </resources>

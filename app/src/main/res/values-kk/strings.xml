@@ -333,4 +333,22 @@
     <string name="intake_invalid_publication">Осы бос орынның белсенді орналастыруын таңдаңыз немесе онсыз жалғастырыңыз.</string>
     <string name="intake_vacancy_unavailable">Бұл бос орын үшін қазір кандидатты қолмен қосу немесе өтінім жасау мүмкін емес.</string>
     <string name="intake_application_exists">Бұл кандидаттың осы бос орынға белсенді өтінімі бар.</string>
+    <string name="candidate_import_title">Кандидаттарды импорттау</string>
+    <string name="candidate_import_format">UTF-8 CSV, 100 жолға дейін. displayName және email бағандары міндетті. publicationId бағаны міндетті емес.</string>
+    <string name="candidate_import_choose">CSV таңдау</string>
+    <string name="candidate_import_preview">Жіберуге дайын: %1$d. Файлдағы қателер: %2$d.</string>
+    <string name="candidate_import_send">Тексерілген жолдарды импорттау</string>
+    <string name="candidate_import_result">Жасалған өтінімдер: %1$d. Қатесі бар жолдар: %2$d.</string>
+    <string name="candidate_import_row">%1$d-жол</string>
+    <string name="candidate_import_created">Өтінім жасалды</string>
+    <string name="candidate_import_read">Файл ашылмады.</string>
+    <string name="candidate_import_too_large">Файл 512 КБ-тан асады.</string>
+    <string name="candidate_import_encoding">Файлды UTF-8 кодтауымен сақтаңыз.</string>
+    <string name="candidate_import_invalid_format">CSV бөлгіштері мен тырнақшаларын тексеріңіз.</string>
+    <string name="candidate_import_header">Тақырыпта displayName және email болуы керек. publicationId бағанын қосуға болады.</string>
+    <string name="candidate_import_empty">Кемінде бір дерек жолын қосыңыз.</string>
+    <string name="candidate_import_too_many">Файлды 100 жолға дейінгі бөліктерге бөліңіз.</string>
+    <string name="candidate_import_columns">Өрістер саны тақырыпқа сәйкес келмейді.</string>
+    <string name="candidate_import_publication">Орналастырудың жарамды UUID мәнін енгізіңіз немесе бос қалдырыңыз.</string>
+    <string name="candidate_import_failed_row">Сервер жолды өңдей алмады.</string>
 </resources>

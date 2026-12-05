@@ -3,6 +3,7 @@ package com.example.mobileapp.feature.applications
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.example.mobileapp.domain.RecruitingCandidate
+import com.example.mobileapp.domain.CandidateImportEntry
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.StaffVacancyScope
@@ -16,6 +17,10 @@ internal class StaffApplicationsViewModel @Inject constructor(
     state: SavedStateHandle,
 ) : ViewModel() {
     private val submissions = ApplicationAttempts(state)
+    private val imports = CandidateImportAttempts(state)
+
+    suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, entries: List<CandidateImportEntry>) =
+        repository.importCandidates(scope, vacancyId, imports.prepare(scope, vacancyId, entries))
 
     suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String) =
         repository.registerCandidate(scope, vacancyId, name, email)

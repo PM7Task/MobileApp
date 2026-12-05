@@ -333,4 +333,22 @@
     <string name="intake_invalid_publication">Choose an active placement for this vacancy or continue without one.</string>
     <string name="intake_vacancy_unavailable">This vacancy is currently unavailable for manual registration or applications.</string>
     <string name="intake_application_exists">This candidate already has an active application for this vacancy.</string>
+    <string name="candidate_import_title">Import candidates</string>
+    <string name="candidate_import_format">UTF-8 CSV with up to 100 rows. Include displayName and email. The publicationId column is optional.</string>
+    <string name="candidate_import_choose">Choose CSV</string>
+    <string name="candidate_import_preview">Ready to send: %1$d. File errors: %2$d.</string>
+    <string name="candidate_import_send">Import validated rows</string>
+    <string name="candidate_import_result">Applications created: %1$d. Rows with errors: %2$d.</string>
+    <string name="candidate_import_row">Row %1$d</string>
+    <string name="candidate_import_created">Application created</string>
+    <string name="candidate_import_read">The file could not be opened.</string>
+    <string name="candidate_import_too_large">The file exceeds 512 KB.</string>
+    <string name="candidate_import_encoding">Save the file as UTF-8.</string>
+    <string name="candidate_import_invalid_format">Check the CSV delimiters and quotes.</string>
+    <string name="candidate_import_header">The header must contain displayName and email. It can also contain publicationId.</string>
+    <string name="candidate_import_empty">Add at least one data row.</string>
+    <string name="candidate_import_too_many">Split the file into batches of up to 100 rows.</string>
+    <string name="candidate_import_columns">The field count does not match the header.</string>
+    <string name="candidate_import_publication">Enter a valid placement UUID or leave the field empty.</string>
+    <string name="candidate_import_failed_row">The server could not process this row.</string>
 </resources>

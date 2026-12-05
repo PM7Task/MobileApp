@@ -15,6 +15,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.lifecycle.SavedStateHandle
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
+import com.example.mobileapp.domain.CandidateImportOutcome
+import java.io.File
 import com.example.mobileapp.domain.ApplicationEvent
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.ApplicationStage
@@ -25,6 +34,9 @@ import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.RecruitingCandidate
+import com.example.mobileapp.domain.CandidateImportRow
+import com.example.mobileapp.domain.CandidateImportEntry
+import com.example.mobileapp.feature.applications.CandidateImportAttempts
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionTokenStore
 import com.example.mobileapp.data.AppearancePreferences
@@ -358,6 +370,8 @@ class AuthNavigationTest {
         val record = StaffApplication(UUID(0, 150), vacancy.id, vacancy.title, UUID(0, 151), "Synthetic Candidate",
             UUID(0, 152), ApplicationStage.New, null, Instant.EPOCH)
         val staffApplications = StaffApplicationsViewModel(object : StaffApplicationRepository {
+            override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
+                AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String) =
                 AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun createStaffApplication(scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?, key: UUID) =
@@ -516,6 +530,8 @@ class AuthNavigationTest {
         var input: Pair<String, String>? = null
         var opened: UUID? = null
         val model = StaffApplicationsViewModel(object : StaffApplicationRepository {
+            override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
+                AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String): AuthResult<RecruitingCandidate> {
                 input = name to email
                 return AuthResult.Success(candidate)
@@ -550,6 +566,70 @@ class AuthNavigationTest {
         compose.waitUntil(10_000) { opened == record.id }
         assertEquals(2, keys.size)
         assertEquals(keys.first(), keys.last())
+    }
+
+    @Test
+    fun identicalImportReusesDistinctRowKeysWithRestoredAttemptState() {
+        compose.setContent {}
+        compose.runOnIdle {
+            val state = SavedStateHandle()
+            val vacancy = UUID(0, 170)
+            val org = UUID(0, 171)
+            val scope = StaffVacancyScope(UUID(0, 172), org, UUID(0, 173), null, UserRole.Hr)
+            val entry = CandidateImportEntry("Synthetic", "synthetic@example.test", null)
+            val rows = listOf(entry, entry)
+            val initial = CandidateImportAttempts(state).prepare(scope, vacancy, rows)
+            val resumed = CandidateImportAttempts(state).prepare(scope, vacancy, rows)
+            assertEquals(initial, resumed)
+            assertEquals(2, initial.map { it.key }.toSet().size)
+            val changed = CandidateImportAttempts(state).prepare(scope, vacancy, listOf(entry.copy(displayName = "Changed"), entry))
+            assertEquals(emptySet<UUID>(), changed.map { it.key }.toSet().intersect(initial.map { it.key }.toSet()))
+        }
+    }
+
+    @Test
+    fun csvPreviewSendsOnlyValidRowsAndShowsThePartialResult() {
+        val csv = File.createTempFile("candidate-import-", ".csv", context.cacheDir)
+        try {
+            csv.writeText("displayName,email\nFirst,first@example.test\nInvalid,wrong\nLast,last@example.test\n")
+            val owner = object : ActivityResultRegistryOwner {
+                override val activityResultRegistry = object : ActivityResultRegistry() {
+                    override fun <I, O> onLaunch(
+                        requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?,
+                    ) {
+                        dispatchResult(requestCode, Uri.fromFile(csv))
+                    }
+                }
+            }
+            var submitted = emptyList<CandidateImportEntry>()
+            compose.setContent {
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                    com.example.mobileapp.feature.applications.CandidateImportScreen(
+                        "Synthetic vacancy",
+                        submit = {
+                            submitted = it
+                            AuthResult.Success(listOf(
+                                CandidateImportOutcome(1, UUID(0, 1), UUID(0, 2), null),
+                                CandidateImportOutcome(2, null, null, "candidate_exists"),
+                            ))
+                        },
+                        onApplications = {}, onBack = {}, onLocalPermission = {},
+                    )
+                }
+            }
+            click(R.string.candidate_import_choose)
+            val preview = context.getString(R.string.candidate_import_preview, 2, 1)
+            compose.waitUntil(10_000) { runCatching { compose.onNodeWithText(preview).fetchSemanticsNode() }.isSuccess }
+            assertEquals(emptyList<CandidateImportEntry>(), submitted)
+            click(R.string.candidate_import_send)
+            assertEquals(listOf("First", "Last"), submitted.map { it.displayName })
+            compose.onNodeWithText(context.getString(R.string.candidate_import_result, 1, 2)).assertIsDisplayed()
+            text(R.string.candidate_import_created).performScrollTo().assertIsDisplayed()
+            text(R.string.auth_error_email).performScrollTo().assertIsDisplayed()
+            text(R.string.intake_candidate_exists).performScrollTo().assertIsDisplayed()
+        } finally {
+            csv.delete()
+        }
     }
 
     private fun mount(

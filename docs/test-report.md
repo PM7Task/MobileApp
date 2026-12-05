@@ -115,3 +115,9 @@ JVM покрывает формат восьми операций авториз
 - `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 52 JVM-теста, 24 теста Android 17, 0 ошибок lint, 33 предупреждения.
 - MockWebServer проверил POST регистрации и отклика, Bearer HR, Idempotency-Key, ID размещения, конфликт email, недоступный источник, отсечку устаревшего членства и запрет руководителю. Compose проверил две отдельные операции, валидацию и повтор подачи с тем же ключом после сбоя.
 - Прогон на телефоне и живом API BLOCKED. Локальный API недоступен, имя Tailscale не разрешилось. [Серверная CI-проверка 0c081e5](https://github.com/PM7Task/TaskServer/actions/runs/47436654526) завершилась успешно.
+
+## Пакетный импорт кандидатов · 2026-12-05
+
+- `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 56 JVM-тестов, 25 тестов Android 17, 0 ошибок lint, 33 предупреждения. Отдельный целевой прогон `csvPreviewSendsOnlyValidRowsAndShowsThePartialResult` тоже прошёл.
+- JVM-тесты проверили разбор CSV с BOM, кавычками и разделителями, локальные ошибки с номерами строк и предел 100 строк. MockWebServer проверил Bearer, JSON, раздельные ключи строк, частичный успех, декодирование и отклонение некорректного отчёта. На эмуляторе проверено повторное использование разных ключей строк для того же пакета через сохранённое состояние. Отдельный Compose-сценарий проверил выбор тестового файла, исключение неверной строки и показ частичного результата.
+- Проверка Android на живом API BLOCKED. Локальный API не отвечает, имя Tailscale с рабочей машины не разрешилось. [Серверные проверки d6331bc](https://github.com/PM7Task/TaskServer/actions/runs/47475618040) завершились успешно.

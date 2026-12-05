@@ -136,6 +136,7 @@ internal fun StaffVacancyDetailScreen(
     onTransfer: () -> Unit,
     onApplications: (() -> Unit)? = null,
     onIntake: (() -> Unit)? = null,
+    onImport: (() -> Unit)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -171,6 +172,7 @@ internal fun StaffVacancyDetailScreen(
             }
             if (stale == null && detail.summary.status == VacancyStatus.Published) {
                 onIntake?.let { AuthTextAction(R.string.intake_title, onClick = it) }
+                onImport?.let { AuthTextAction(R.string.candidate_import_title, onClick = it) }
             }
             onApplications?.let { AuthTextAction(R.string.staff_applications_title, onClick = it) }
             AuthTextAction(R.string.publication_title, onClick = onPublications)

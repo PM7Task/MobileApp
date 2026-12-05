@@ -9,6 +9,8 @@ import com.example.mobileapp.data.ApplicationApi
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.domain.RecruitingCandidate
+import com.example.mobileapp.domain.CandidateImportEntry
+import com.example.mobileapp.domain.CandidateImportRow
 import com.example.mobileapp.data.AuthApi
 import com.example.mobileapp.data.apiTransport
 import com.example.mobileapp.domain.AuthField
@@ -939,6 +941,48 @@ class AuthSessionTest {
         assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.createStaffApplication(scope,
             RecruitingCandidate(UUID(0, 168), vacancy, "Synthetic"), null, UUID(0, 169)))
         assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun recruiterBatchImportPreservesPerRowResultsAndRejectsMalformedReports() = runTest {
+        val session = login()
+        val org = UUID(0, 173)
+        val vacancy = UUID(0, 174)
+        val candidate = UUID(0, 175)
+        val application = UUID(0, 176)
+        val placement = UUID(0, 177)
+        val first = UUID(0, 178)
+        val second = UUID(0, 179)
+        server.enqueue(tokens("hr", membership = org, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val rows = listOf(
+            CandidateImportRow(CandidateImportEntry("First", "first@example.test", placement), first),
+            CandidateImportRow(CandidateImportEntry("Second", "second@example.test", null), second),
+        )
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.importCandidates(scope.copy(membershipId = candidate), vacancy, rows))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.importCandidates(scope, vacancy, emptyList()))
+        val secondResult = """{"row":2,"candidateId":null,"applicationId":null,"errorCode":"candidate_exists"}"""
+        val firstResult = """{"row":1,"candidateId":"$candidate","applicationId":"$application","errorCode":null}"""
+        val report = """{"succeeded":1,"failed":1,"rows":[$secondResult,$firstResult]}"""
+        server.enqueue(MockResponse().setBody(report))
+        val outcome = (repo.importCandidates(scope, vacancy, rows) as AuthResult.Success).value
+        assertEquals(listOf(1, 2), outcome.map { it.row })
+        assertEquals(application, outcome[0].applicationId)
+        assertEquals("candidate_exists", outcome[1].errorCode)
+        val post = server.takeRequest()
+        assertEquals("POST", post.method)
+        assertEquals("/api/v1/candidates/import", post.path)
+        assertEquals("Bearer access-hr", post.getHeader("Authorization"))
+        assertEquals("""{"vacancyId":"$vacancy","rows":[{"displayName":"First","email":"first@example.test","idempotencyKey":"$first","publicationId":"$placement"},{"displayName":"Second","email":"second@example.test","idempotencyKey":"$second"}]}""",
+            post.body.readUtf8())
+        server.enqueue(MockResponse().setBody(report.replace("\"row\":2", "\"row\":1")))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.importCandidates(scope, vacancy, rows))
+        server.takeRequest()
+        assertEquals(4, server.requestCount)
     }
 
     private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {
