@@ -3,11 +3,11 @@ package com.example.mobileapp.feature.candidates
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -18,6 +18,7 @@ import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.CandidateSort
+import com.example.mobileapp.domain.CandidateTag
 import com.example.mobileapp.domain.RecruitingCandidateCard
 import com.example.mobileapp.domain.RecruitingCandidateEvent
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
@@ -25,6 +26,7 @@ import com.example.mobileapp.feature.account.DirectoryPage
 import com.example.mobileapp.feature.applications.ApplicationReason
 import com.example.mobileapp.feature.applications.RefreshApplicationsOnResume
 import com.example.mobileapp.feature.applications.applicationDate
+import com.example.mobileapp.feature.applications.invalidContactCharacter
 import com.example.mobileapp.feature.applications.stageLabel
 import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
@@ -47,12 +49,16 @@ internal fun RecruitingDirectoryScreen(
     var stage by rememberSaveable { mutableStateOf<ApplicationStage?>(null) }
     var origin by rememberSaveable { mutableStateOf<CandidateOrigin?>(null) }
     var sort by rememberSaveable { mutableStateOf(CandidateSort.Recent) }
+    var tag by rememberSaveable { mutableStateOf("") }
+    var reserve by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var appliedTag by rememberSaveable { mutableStateOf("") }
+    var appliedReserve by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var appliedSearch by rememberSaveable { mutableStateOf("") }
     var appliedStage by rememberSaveable { mutableStateOf<ApplicationStage?>(null) }
     var appliedOrigin by rememberSaveable { mutableStateOf<CandidateOrigin?>(null) }
     var appliedSort by rememberSaveable { mutableStateOf(CandidateSort.Recent) }
     var refresh by remember { mutableIntStateOf(0) }
-    val query = RecruitingDirectoryQuery(appliedSearch, appliedStage, appliedOrigin, appliedSort)
+    val query = RecruitingDirectoryQuery(appliedSearch, appliedStage, appliedOrigin, appliedSort, appliedTag, appliedReserve)
     RefreshApplicationsOnResume { refresh++ }
     key(query) {
         DirectoryPage(
@@ -66,7 +72,11 @@ internal fun RecruitingDirectoryScreen(
                 StaffPicker(R.string.recruiting_candidates_origin, origin, listOf<CandidateOrigin?>(null) + CandidateOrigin.entries,
                     { if (it == null) R.string.recruiting_candidates_all_origins else originLabel(it) }) { origin = it }
                 StaffPicker(R.string.vacancies_order, sort, CandidateSort.entries, ::candidateSortLabel) { sort = it }
-                AuthButton(R.string.vacancies_find, '\u0000' !in search) {
+                AuthTextField(tag, { tag = it.take(64) }, R.string.recruiting_tag_filter, false, null)
+                StaffPicker(R.string.recruiting_reserve_title, reserve, listOf(null, true, false), ::reserveLabel) { reserve = it }
+                AuthButton(R.string.vacancies_find, '\u0000' !in search && tag.none(::invalidContactCharacter)) {
+                    appliedTag = tag.trim()
+                    appliedReserve = reserve
                     appliedSearch = search.trim()
                     appliedStage = stage
                     appliedOrigin = origin
@@ -77,6 +87,8 @@ internal fun RecruitingDirectoryScreen(
         ) { candidate ->
             ListingCard(candidate.name, stringResource(originLabel(candidate.origin)), { openCandidate(candidate.id) }) {
                 Text(stringResource(R.string.recruiting_candidates_count, candidate.applicationCount))
+                if (candidate.inReserve == true) Text(stringResource(R.string.recruiting_reserve_active))
+                if (candidate.tags.isNotEmpty()) Text(candidate.tags.joinToString(", ") { it.name })
             }
         }
     }
@@ -85,17 +97,22 @@ internal fun RecruitingDirectoryScreen(
 @Composable
 internal fun RecruitingCandidateCardScreen(
     load: suspend () -> AuthResult<RecruitingCandidateCard>,
+    addTag: suspend (String) -> AuthResult<CandidateTag>,
+    removeTag: suspend (UUID) -> AuthResult<Unit>,
+    setReserve: suspend (Boolean) -> AuthResult<Unit>,
     onTimeline: () -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
     var refresh by remember { mutableIntStateOf(0) }
-    RefreshApplicationsOnResume { refresh++ }
-    val result by produceState<AuthResult<RecruitingCandidateCard>?>(null, refresh) {
-        value = null
-        value = load()
+    var saving by remember { mutableStateOf(false) }
+    RefreshApplicationsOnResume { if (!saving) refresh++ }
+    var result by remember { mutableStateOf<AuthResult<RecruitingCandidateCard>?>(null) }
+    LaunchedEffect(refresh) {
+        result = null
+        result = load()
     }
-    AuthPage(R.string.recruiting_candidate_card, result == null) {
+    AuthPage(R.string.recruiting_candidate_card, result == null || saving) {
         when (val current = result) {
             is AuthResult.Success -> {
                 val candidate = current.value
@@ -106,13 +123,19 @@ internal fun RecruitingCandidateCardScreen(
                 candidate.lastApplicationAt?.let {
                     Text(stringResource(R.string.recruiting_candidates_last_application, applicationDate(it)))
                 }
-                AuthButton(R.string.recruiting_candidate_history, onClick = onTimeline)
+                AuthButton(R.string.recruiting_candidate_history, !saving, onTimeline)
+                val inReserve = candidate.inReserve
+                if (inReserve != null) CandidateClassificationControls(
+                    candidate.tags, inReserve, addTag, removeTag, setReserve,
+                    saving, { saving = it },
+                    onReload = { result = null; refresh++ }, onLocalPermission = onLocalPermission,
+                )
             }
             is AuthResult.Failure -> AuthFailure(current, onLocalPermission)
             null -> Unit
         }
-        AuthTextAction(R.string.staff_reload, result != null) { refresh++ }
-        AuthTextAction(R.string.appearance_back, onClick = onBack)
+        AuthTextAction(R.string.staff_reload, result != null && !saving) { refresh++ }
+        AuthTextAction(R.string.appearance_back, !saving, onBack)
     }
 }
 

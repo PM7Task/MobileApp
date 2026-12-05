@@ -367,4 +367,19 @@
     <string name="recruiting_candidate_history">Кандидат тарихы</string>
     <string name="recruiting_candidates_name_order">Аты бойынша, А–Я</string>
     <string name="recruiting_candidates_name_reverse">Аты бойынша, Я–А</string>
+    <string name="recruiting_tag_filter">Белгі атауы бойынша сүзу</string>
+    <string name="recruiting_tags_title">Белгілер</string>
+    <string name="recruiting_tag_name">Белгі атауы</string>
+    <string name="recruiting_tag_add">Белгі қосу</string>
+    <string name="recruiting_tag_remove">Белгіні алып тастау</string>
+    <string name="recruiting_tag_remove_named">«%1$s» белгісін алып тастау</string>
+    <string name="recruiting_tag_remove_confirm">Кандидаттан «%1$s» белгісін алып тастау керек пе?</string>
+    <string name="recruiting_reserve_title">Кадрлық резерв</string>
+    <string name="recruiting_reserve_active">Резервте</string>
+    <string name="recruiting_reserve_inactive">Резервтен тыс</string>
+    <string name="recruiting_reserve_all">Кез келген күй</string>
+    <string name="recruiting_reserve_enter">Резервке қосу</string>
+    <string name="recruiting_reserve_exit">Резервтен шығару</string>
+    <string name="recruiting_reserve_enter_confirm">Кандидатты кадрлық резервке қосу керек пе?</string>
+    <string name="recruiting_reserve_exit_confirm">Кандидатты кадрлық резервтен шығару керек пе?</string>
 </resources>

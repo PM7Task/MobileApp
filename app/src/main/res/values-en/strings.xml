@@ -367,4 +367,19 @@
     <string name="recruiting_candidate_history">Candidate history</string>
     <string name="recruiting_candidates_name_order">Name, A–Z</string>
     <string name="recruiting_candidates_name_reverse">Name, Z–A</string>
+    <string name="recruiting_tag_filter">Filter by tag name</string>
+    <string name="recruiting_tags_title">Tags</string>
+    <string name="recruiting_tag_name">Tag name</string>
+    <string name="recruiting_tag_add">Add tag</string>
+    <string name="recruiting_tag_remove">Remove tag</string>
+    <string name="recruiting_tag_remove_named">Remove tag “%1$s”</string>
+    <string name="recruiting_tag_remove_confirm">Remove the tag “%1$s” from this candidate?</string>
+    <string name="recruiting_reserve_title">Talent pool</string>
+    <string name="recruiting_reserve_active">In the talent pool</string>
+    <string name="recruiting_reserve_inactive">Outside the talent pool</string>
+    <string name="recruiting_reserve_all">Any status</string>
+    <string name="recruiting_reserve_enter">Add to talent pool</string>
+    <string name="recruiting_reserve_exit">Remove from talent pool</string>
+    <string name="recruiting_reserve_enter_confirm">Add this candidate to the talent pool?</string>
+    <string name="recruiting_reserve_exit_confirm">Remove this candidate from the talent pool?</string>
 </resources>

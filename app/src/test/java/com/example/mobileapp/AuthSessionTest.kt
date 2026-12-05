@@ -1055,6 +1055,55 @@ class AuthSessionTest {
         assertEquals(6, server.requestCount)
     }
 
+    @Test
+    fun recruitingClassificationUsesPublishedMethodsAndUpdatesFilters() = runTest {
+        val session = login()
+        val org = UUID(0, 191)
+        val candidate = UUID(0, 192)
+        val tag = UUID(0, 193)
+        server.enqueue(tokens("hr", membership = org, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val tagBody = """{"id":"$tag","name":"Available"}"""
+        val card = """{"id":"$candidate","displayName":"Synthetic","origin":"staffIntake","createdAt":"2026-12-05T00:01:00Z",
+            "applicationCount":"0","lastApplicationAt":null,"inReserve":false,"tags":[$tagBody]}"""
+        server.enqueue(MockResponse().setBody("""{"items":[$card],"page":1,"pageSize":20,"total":"1"}"""))
+        val listed = (repo.candidates(scope, null, 1, RecruitingDirectoryQuery(tag = "Available", inReserve = false))
+            as AuthResult.Success).value.items.single()
+        assertEquals(false, listed.inReserve)
+        assertEquals(tag, listed.tags.single().id)
+        assertEquals("/api/v1/candidates?page=1&sort=-createdAt&tag=Available&inReserve=false", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody(tagBody))
+        assertEquals(tag, (repo.addTag(scope, candidate, "Available") as AuthResult.Success).value.id)
+        val add = server.takeRequest()
+        assertEquals("POST", add.method)
+        assertEquals("/api/v1/candidates/$candidate/tags", add.path)
+        assertEquals("Bearer access-hr", add.getHeader("Authorization"))
+        assertEquals("""{"name":"Available"}""", add.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), repo.removeTag(scope, candidate, tag))
+        val remove = server.takeRequest()
+        assertEquals("DELETE", remove.method)
+        assertEquals("/api/v1/candidates/$candidate/tags/$tag", remove.path)
+
+        for (reserve in listOf(true, false)) {
+            server.enqueue(MockResponse().setResponseCode(204))
+            assertEquals(AuthResult.Success(Unit), repo.setReserve(scope, candidate, reserve))
+            val change = server.takeRequest()
+            assertEquals(if (reserve) "POST" else "DELETE", change.method)
+            assertEquals("/api/v1/candidates/$candidate/reserve", change.path)
+            assertEquals(0L, change.bodySize)
+        }
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.addTag(scope.copy(role = UserRole.HiringManager), candidate, "Other"))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.setReserve(scope.copy(membershipId = candidate), candidate, true))
+        assertEquals(7, server.requestCount)
+    }
+
     private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {
         val stage = if (withdrawn) "withdrawn" else "new"
         val actions = if (withdrawn) "[]" else """["withdraw"]"""

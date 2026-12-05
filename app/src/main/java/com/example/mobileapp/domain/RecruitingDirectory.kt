@@ -16,6 +16,8 @@ internal data class RecruitingDirectoryQuery(
     val stage: ApplicationStage? = null,
     val origin: CandidateOrigin? = null,
     val sort: CandidateSort = CandidateSort.Recent,
+    val tag: String = "",
+    val inReserve: Boolean? = null,
 )
 
 internal data class RecruitingCandidateCard(
@@ -25,7 +27,11 @@ internal data class RecruitingCandidateCard(
     val createdAt: Instant,
     val applicationCount: Long,
     val lastApplicationAt: Instant?,
+    val inReserve: Boolean? = null,
+    val tags: List<CandidateTag> = emptyList(),
 )
+
+internal data class CandidateTag(val id: UUID, val name: String)
 
 internal data class RecruitingCandidateEvent(
     val applicationId: UUID,
@@ -40,5 +46,8 @@ internal data class RecruitingCandidateEvent(
 internal interface RecruitingDirectoryRepository {
     suspend fun candidates(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: RecruitingDirectoryQuery): AuthResult<AccountPage<RecruitingCandidateCard>>
     suspend fun candidate(scope: StaffVacancyScope, id: UUID): AuthResult<RecruitingCandidateCard>
+    suspend fun addTag(scope: StaffVacancyScope, id: UUID, name: String): AuthResult<CandidateTag>
+    suspend fun removeTag(scope: StaffVacancyScope, id: UUID, tagId: UUID): AuthResult<Unit>
+    suspend fun setReserve(scope: StaffVacancyScope, id: UUID, inReserve: Boolean): AuthResult<Unit>
     suspend fun candidateTimeline(scope: StaffVacancyScope, id: UUID, page: Int): AuthResult<AccountPage<RecruitingCandidateEvent>>
 }

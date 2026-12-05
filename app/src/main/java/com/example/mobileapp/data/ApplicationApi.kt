@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.DELETE
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -73,7 +74,15 @@ internal class RecruitingCandidateCardBody(
     val createdAt: String,
     val applicationCount: Long,
     val lastApplicationAt: String?,
+    val inReserve: Boolean? = null,
+    val tags: List<CandidateTagBody> = emptyList(),
 )
+
+@Serializable
+internal class CandidateTagBody(val id: String, val name: String)
+
+@Serializable
+internal class AddCandidateTagBody(val name: String)
 
 @Serializable
 internal class RecruitingCandidateEventBody(
@@ -96,6 +105,8 @@ internal interface ApplicationApi {
         @Query("stage") stage: String?,
         @Query("origin") origin: String?,
         @Query("sort") sort: String,
+        @Query("tag") tag: String?,
+        @Query("inReserve") inReserve: Boolean?,
     ): Response<AccountPageResponse<RecruitingCandidateCardBody>>
 
     @GET("api/v1/candidates/{id}")
@@ -103,6 +114,20 @@ internal interface ApplicationApi {
         @Header("Authorization") authorization: String,
         @Path("id") id: String,
     ): Response<RecruitingCandidateCardBody>
+
+    @POST("api/v1/candidates/{id}/tags")
+    suspend fun addCandidateTag(@Header("Authorization") authorization: String, @Path("id") id: String,
+        @Body body: AddCandidateTagBody): Response<CandidateTagBody>
+
+    @DELETE("api/v1/candidates/{id}/tags/{tagId}")
+    suspend fun removeCandidateTag(@Header("Authorization") authorization: String, @Path("id") id: String,
+        @Path("tagId") tagId: String): Response<Unit>
+
+    @POST("api/v1/candidates/{id}/reserve")
+    suspend fun enterCandidateReserve(@Header("Authorization") authorization: String, @Path("id") id: String): Response<Unit>
+
+    @DELETE("api/v1/candidates/{id}/reserve")
+    suspend fun exitCandidateReserve(@Header("Authorization") authorization: String, @Path("id") id: String): Response<Unit>
 
     @GET("api/v1/candidates/{id}/timeline")
     suspend fun candidateTimeline(

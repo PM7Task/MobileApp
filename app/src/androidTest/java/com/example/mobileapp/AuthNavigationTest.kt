@@ -18,6 +18,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.example.mobileapp.domain.CandidateOrigin
+import com.example.mobileapp.domain.CandidateTag
+import com.example.mobileapp.feature.candidates.RecruitingCandidateCardScreen
 import com.example.mobileapp.domain.RecruitingCandidateCard
 import com.example.mobileapp.domain.RecruitingCandidateEvent
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
@@ -660,6 +662,10 @@ class AuthNavigationTest {
 
             override suspend fun candidate(scope: StaffVacancyScope, id: UUID) = AuthResult.Success(card)
 
+            override suspend fun addTag(scope: StaffVacancyScope, id: UUID, name: String) = AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun removeTag(scope: StaffVacancyScope, id: UUID, tagId: UUID) = AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun setReserve(scope: StaffVacancyScope, id: UUID, inReserve: Boolean) = AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun candidateTimeline(scope: StaffVacancyScope, id: UUID, page: Int) =
                 AuthResult.Success(AccountPage(listOf(event), page, 20, 1))
         })
@@ -678,6 +684,49 @@ class AuthNavigationTest {
         click(R.string.recruiting_candidate_history)
         compose.onNodeWithText(event.vacancyTitle).performScrollTo().performClick()
         assertEquals(event.applicationId, link)
+    }
+
+    @Test
+    fun candidateCardReloadsAfterTagAndReserveChanges() {
+        val tag = CandidateTag(UUID(0, 191), "Available")
+        var record = RecruitingCandidateCard(UUID(0, 192), "Synthetic Candidate", CandidateOrigin.StaffIntake,
+            Instant.EPOCH, 1, Instant.EPOCH, false)
+        var enteredReserve = false
+        var removed: UUID? = null
+        compose.setContent {
+            RecruitingCandidateCardScreen(
+                load = { AuthResult.Success(record) },
+                addTag = { name ->
+                    val added = tag.copy(name = name)
+                    record = record.copy(tags = listOf(added))
+                    AuthResult.Success(added)
+                },
+                removeTag = { id ->
+                    removed = id
+                    record = record.copy(tags = emptyList())
+                    AuthResult.Success(Unit)
+                },
+                setReserve = { value ->
+                    enteredReserve = value
+                    record = record.copy(inReserve = value)
+                    AuthResult.Success(Unit)
+                },
+                onTimeline = {}, onBack = {}, onLocalPermission = {},
+            )
+        }
+        enter(R.string.recruiting_tag_name, tag.name)
+        click(R.string.recruiting_tag_add)
+        val remove = compose.onNodeWithText(context.getString(R.string.recruiting_tag_remove_named, tag.name))
+        remove.performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(null, removed)
+        text(R.string.staff_confirm).performClick()
+        remove.assertDoesNotExist()
+        assertEquals(tag.id, removed)
+        click(R.string.recruiting_reserve_enter)
+        assertEquals(false, enteredReserve)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.recruiting_reserve_active).performScrollTo().assertIsDisplayed()
+        assertEquals(true, enteredReserve)
     }
 
     private fun mount(

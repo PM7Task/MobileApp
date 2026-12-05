@@ -18,6 +18,7 @@ import com.example.mobileapp.domain.RecruitingCandidateEvent
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
 import com.example.mobileapp.domain.RecruitingDirectoryRepository
 import com.example.mobileapp.domain.CandidateOrigin
+import com.example.mobileapp.domain.CandidateTag
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffApplicationRepository
@@ -44,12 +45,25 @@ internal class ApiApplicationRepository(
             body.applicationPage(page) { it.toCandidateCard() }
         }) { bearer ->
             directory(bearer, page, query.search.ifBlank { null }, vacancyId?.toString(),
-                query.stage?.wireName, query.origin?.wireName, query.sort.wireName)
+                query.stage?.wireName, query.origin?.wireName, query.sort.wireName, query.tag.ifBlank { null }, query.inReserve)
         }
 
     override suspend fun candidate(scope: StaffVacancyScope, id: UUID) =
         recruiterRequest(scope, 200, { body: RecruitingCandidateCardBody -> body.toCandidateCard(id) }) {
             bearer -> candidateCard(bearer, id.toString())
+        }
+
+    override suspend fun addTag(scope: StaffVacancyScope, id: UUID, name: String) =
+        recruiterRequest(scope, 200, CandidateTagBody::toCandidateTag) { bearer ->
+            addCandidateTag(bearer, id.toString(), AddCandidateTagBody(name))
+        }
+
+    override suspend fun removeTag(scope: StaffVacancyScope, id: UUID, tagId: UUID) =
+        recruiterNoContent(scope) { bearer -> removeCandidateTag(bearer, id.toString(), tagId.toString()) }
+
+    override suspend fun setReserve(scope: StaffVacancyScope, id: UUID, inReserve: Boolean) =
+        recruiterNoContent(scope) { bearer ->
+            if (inReserve) enterCandidateReserve(bearer, id.toString()) else exitCandidateReserve(bearer, id.toString())
         }
 
     override suspend fun candidateTimeline(scope: StaffVacancyScope, id: UUID, page: Int) =
@@ -142,15 +156,25 @@ internal class ApiApplicationRepository(
         scope: StaffVacancyScope, status: Int, map: (T) -> R, call: suspend ApplicationApi.(String) -> Response<T>,
     ): AuthResult<R> = session.staffVacancyRequest(scope, UserRole.Hr) { token -> request(token, status, map, call) }
 
+    private suspend fun recruiterNoContent(
+        scope: StaffVacancyScope, call: suspend ApplicationApi.(String) -> Response<Unit>,
+    ): AuthResult<Unit> = session.staffVacancyRequest(scope, UserRole.Hr) { token ->
+        responseRequest(token, 204, { Unit }, call)
+    }
+
     private suspend fun <T, R> request(
         token: String, expected: Int, map: (T) -> R, call: suspend ApplicationApi.(String) -> Response<T>,
+    ): AuthResult<R> = responseRequest(token, expected, { map(requireNotNull(it.body())) }, call)
+
+    private suspend fun <T, R> responseRequest(
+        token: String, expected: Int, map: (Response<T>) -> R, call: suspend ApplicationApi.(String) -> Response<T>,
     ): AuthResult<R> = withContext(io) {
         if (api == null) return@withContext AuthResult.Failure(AuthIssue.NotConfigured)
         if (!canReachServer()) return@withContext AuthResult.Failure(AuthIssue.LocalPermission)
         try {
             val response = api.call("Bearer $token")
             if (response.code() == expected) {
-                AuthResult.Success(map(requireNotNull(response.body())))
+                AuthResult.Success(map(response))
             } else {
                 val problem = response.errorBody()?.use { body ->
                     try {
@@ -175,7 +199,13 @@ private fun RecruitingCandidateCardBody.toCandidateCard(expected: UUID? = null):
     val id = parseUuid(id)
     require((expected == null || expected == id) && displayName.isNotBlank() && applicationCount >= 0)
     return RecruitingCandidateCard(id, displayName, CandidateOrigin.entries.firstOrNull { it.wireName == origin },
-        Instant.parse(createdAt), applicationCount, lastApplicationAt?.let(Instant::parse))
+        Instant.parse(createdAt), applicationCount, lastApplicationAt?.let(Instant::parse),
+        inReserve, tags.map(CandidateTagBody::toCandidateTag))
+}
+
+private fun CandidateTagBody.toCandidateTag(): CandidateTag {
+    require(name.isNotBlank())
+    return CandidateTag(parseUuid(id), name)
 }
 
 private fun CandidateImportReportBody.toOutcomes(size: Int): List<CandidateImportOutcome> {

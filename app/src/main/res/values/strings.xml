@@ -369,4 +369,19 @@
     <string name="recruiting_candidate_history">История кандидата</string>
     <string name="recruiting_candidates_name_order">По имени, А–Я</string>
     <string name="recruiting_candidates_name_reverse">По имени, Я–А</string>
+    <string name="recruiting_tag_filter">Фильтр по названию метки</string>
+    <string name="recruiting_tags_title">Метки</string>
+    <string name="recruiting_tag_name">Название метки</string>
+    <string name="recruiting_tag_add">Добавить метку</string>
+    <string name="recruiting_tag_remove">Снять метку</string>
+    <string name="recruiting_tag_remove_named">Снять метку «%1$s»</string>
+    <string name="recruiting_tag_remove_confirm">Снять с кандидата метку «%1$s»?</string>
+    <string name="recruiting_reserve_title">Кадровый резерв</string>
+    <string name="recruiting_reserve_active">В резерве</string>
+    <string name="recruiting_reserve_inactive">Вне резерва</string>
+    <string name="recruiting_reserve_all">Любой статус</string>
+    <string name="recruiting_reserve_enter">Добавить в резерв</string>
+    <string name="recruiting_reserve_exit">Исключить из резерва</string>
+    <string name="recruiting_reserve_enter_confirm">Добавить кандидата в кадровый резерв?</string>
+    <string name="recruiting_reserve_exit_confirm">Исключить кандидата из кадрового резерва?</string>
 </resources>

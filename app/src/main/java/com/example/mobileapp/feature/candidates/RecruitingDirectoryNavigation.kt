@@ -48,6 +48,9 @@ internal fun NavGraphBuilder.recruitingDirectoryRoutes(
         val id = entry.arguments?.getString("id")?.let(::directoryUuid)
         if (id != null) RecruitingCandidateCardScreen(
             { model.candidate(scope, id) },
+            { name -> model.addTag(scope, id, name) },
+            { tagId -> model.removeTag(scope, id, tagId) },
+            { inReserve -> model.setReserve(scope, id, inReserve) },
             { navigation.navigate("$HISTORY/$id") { launchSingleTop = true } },
             back, onLocalPermission,
         )
