@@ -28,6 +28,7 @@ import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffVacancyScope
+import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.feature.vacancies.STAFF_VACANCIES
 import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
 import com.example.mobileapp.feature.vacancies.staffVacancyRoutes
@@ -290,7 +291,10 @@ private fun WorkspaceNavigation(
             staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory)
         }
         if (staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null) {
-            recruitingDirectoryRoutes(navigation, staffScope, recruitingDirectory, onLocalPermission)
+            recruitingDirectoryRoutes(
+                navigation, staffScope, recruitingDirectory, onLocalPermission,
+                loadVacancies = staffVacancies?.let { model -> { page -> model.list(staffScope, StaffVacancyQuery(), page) } },
+            )
         }
         if (candidateApplications != null) applicationRoutes(navigation, account.user.id, candidateApplications, onLocalPermission)
         composable(home) {

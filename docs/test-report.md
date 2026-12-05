@@ -133,3 +133,9 @@ JVM покрывает формат восьми операций авториз
 - `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 59 JVM-тестов, 28 тестов Android 17, 0 ошибок lint, 33 предупреждения.
 - MockWebServer проверил `tag` и `inReserve=false`, метки и статус в ответе, POST и DELETE, ответы 204 без тела и запрет записи с другой ролью или членством. Compose проверил добавление и подтверждение снятия метки, подтверждение входа в резерв и отображение результата после повторного чтения карточки.
 - Android-проверка на живом API BLOCKED. Локальный API недоступен, имя Tailscale не разрешилось. [Серверные проверки 6e3cfb9](https://github.com/PM7Task/TaskServer/actions/runs/47478763394) завершились успешно.
+
+## Личные подборки кандидатов · 2026-12-05
+
+- `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` прошла. 60 JVM-тестов, 29 тестов Android 17, 0 ошибок lint и 33 предупреждения.
+- MockWebServer проверил пять операций, название и все фильтры, явное `inReserve=false`, сброс полного набора фильтров, 409, 204 и ограничение активным членством. Compose проверил открытие результатов, очистку вакансии в редакторе и подтверждение удаления с новой версией.
+- Проверка с телефона и живым API BLOCKED из-за недоступности локального API и имени Tailscale с рабочей машины. [Серверная проверка cc808bc](https://github.com/PM7Task/TaskServer/actions/runs/47501973985) завершилась успешно.

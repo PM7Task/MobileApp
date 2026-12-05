@@ -384,4 +384,19 @@
     <string name="recruiting_reserve_exit">Исключить из резерва</string>
     <string name="recruiting_reserve_enter_confirm">Добавить кандидата в кадровый резерв?</string>
     <string name="recruiting_reserve_exit_confirm">Исключить кандидата из кадрового резерва?</string>
+    <string name="segments_title">Мои подборки</string>
+    <string name="segments_results">Кандидаты в подборке</string>
+    <string name="segments_empty">Подборки не найдены.</string>
+    <string name="segments_create">Создать подборку</string>
+    <string name="segments_edit">Изменить подборку</string>
+    <string name="segments_search">Поиск по названию подборки</string>
+    <string name="segments_choose_vacancy">Выбрать вакансию</string>
+    <string name="segments_all_vacancies">Все доступные вакансии</string>
+    <string name="segments_one_vacancy">Фильтр по одной вакансии</string>
+    <string name="segments_clear_vacancy">Убрать фильтр по вакансии</string>
+    <string name="segments_conflict">Подборка изменилась. Обновите список перед сохранением.</string>
+    <string name="segments_not_found">Подборка или выбранная вакансия недоступна. Проверьте список или уберите фильтр по вакансии.</string>
+    <string name="segments_name">Название подборки</string>
+    <string name="segments_delete">Удалить подборку</string>
+    <string name="segments_delete_confirm">Удалить подборку «%1$s»?</string>
 </resources>

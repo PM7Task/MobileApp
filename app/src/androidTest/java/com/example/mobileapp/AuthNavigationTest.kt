@@ -19,6 +19,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.CandidateTag
+import com.example.mobileapp.domain.CandidateSegment
+import com.example.mobileapp.domain.CandidateSegmentFilters
+import com.example.mobileapp.domain.CandidateSort
+import com.example.mobileapp.feature.candidates.CandidateSegmentsScreen
 import com.example.mobileapp.feature.candidates.RecruitingCandidateCardScreen
 import com.example.mobileapp.domain.RecruitingCandidateCard
 import com.example.mobileapp.domain.RecruitingCandidateEvent
@@ -655,6 +659,14 @@ class AuthNavigationTest {
         var link: UUID? = null
         var searched: String? = null
         val model = RecruitingDirectoryViewModel(object : RecruitingDirectoryRepository {
+            override suspend fun segments(scope: StaffVacancyScope, page: Int, search: String) = AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun createSegment(scope: StaffVacancyScope, name: String, filters: CandidateSegmentFilters) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun updateSegment(scope: StaffVacancyScope, segment: CandidateSegment) = AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun deleteSegment(scope: StaffVacancyScope, segment: CandidateSegment) = AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun segmentCandidates(scope: StaffVacancyScope, id: UUID, page: Int, sort: CandidateSort) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun candidates(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: RecruitingDirectoryQuery): AuthResult<AccountPage<RecruitingCandidateCard>> {
                 searched = query.search
                 return AuthResult.Success(AccountPage(listOf(card), page, 20, 1))
@@ -727,6 +739,49 @@ class AuthNavigationTest {
         text(R.string.staff_confirm).performClick()
         text(R.string.recruiting_reserve_active).performScrollTo().assertIsDisplayed()
         assertEquals(true, enteredReserve)
+    }
+
+    @Test
+    fun segmentEditorClearsSavedVacancyAndConfirmsDeleteWithFreshVersion() {
+        val id = UUID(0, 194)
+        var row: CandidateSegment? = CandidateSegment(id, 2, "Synthetic segment", CandidateSegmentFilters(vacancyId = UUID(0, 195)))
+        var savedVersion: Int? = null
+        var deletedVersion: Int? = null
+        var opened: UUID? = null
+        compose.setContent {
+            CandidateSegmentsScreen(
+                initialVacancy = null,
+                load = { page, _ -> AuthResult.Success(AccountPage(listOfNotNull(row), page, 20, if (row == null) 0 else 1)) },
+                loadVacancies = null,
+                save = { original, name, filters ->
+                    savedVersion = original?.version
+                    val updated = CandidateSegment(id, 3, name, filters)
+                    row = updated
+                    AuthResult.Success(updated)
+                },
+                delete = { original ->
+                    deletedVersion = original.version
+                    row = null
+                    AuthResult.Success(Unit)
+                },
+                openResults = { opened = it }, onBack = {}, onLocalPermission = {},
+            )
+        }
+        compose.onNodeWithText("Synthetic segment").performScrollTo().performClick()
+        assertEquals(id, opened)
+        click(R.string.segments_edit)
+        click(R.string.segments_clear_vacancy)
+        click(R.string.profile_save)
+        compose.onNodeWithText("Synthetic segment").performScrollTo().assertIsDisplayed()
+        assertEquals(2, savedVersion)
+        assertEquals(null, row?.filters?.vacancyId)
+
+        click(R.string.segments_edit)
+        click(R.string.segments_delete)
+        assertEquals(null, deletedVersion)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.segments_empty).performScrollTo().assertIsDisplayed()
+        assertEquals(3, deletedVersion)
     }
 
     private fun mount(

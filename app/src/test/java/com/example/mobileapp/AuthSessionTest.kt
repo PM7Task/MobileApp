@@ -12,6 +12,7 @@ import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
 import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.CandidateSort
+import com.example.mobileapp.domain.CandidateSegmentFilters
 import com.example.mobileapp.domain.CandidateImportEntry
 import com.example.mobileapp.domain.CandidateImportRow
 import com.example.mobileapp.data.AuthApi
@@ -1102,6 +1103,61 @@ class AuthSessionTest {
         assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.addTag(scope.copy(role = UserRole.HiringManager), candidate, "Other"))
         assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.setReserve(scope.copy(membershipId = candidate), candidate, true))
         assertEquals(7, server.requestCount)
+    }
+
+    @Test
+    fun personalSegmentsUseVersionedMutationsAndServerComputedResults() = runTest {
+        val session = login()
+        val org = UUID(0, 194)
+        val id = UUID(0, 195)
+        val vacancy = UUID(0, 196)
+        server.enqueue(tokens("hr", membership = org, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val filters = CandidateSegmentFilters("Synthetic", vacancy, ApplicationStage.New, CandidateOrigin.StaffIntake, "Available", false)
+        val body = """{"id":"$id","name":"External","filters":{"search":"Synthetic","vacancyId":"$vacancy","stage":"new",
+            "origin":"staffIntake","tag":"Available","inReserve":false},"version":2}"""
+        server.enqueue(MockResponse().setBody("""{"items":[$body],"page":2,"pageSize":20,"total":"21"}"""))
+        val item = (repo.segments(scope, 2, "External") as AuthResult.Success).value.items.single()
+        assertEquals(filters, item.filters)
+        val list = server.takeRequest()
+        assertEquals("/api/v1/candidate-segments?page=2&search=External", list.path)
+        assertEquals("Bearer access-hr", list.getHeader("Authorization"))
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(body.replace("\"version\":2", "\"version\":1")))
+        assertEquals(1, (repo.createSegment(scope, "External", filters) as AuthResult.Success).value.version)
+        val create = server.takeRequest()
+        assertEquals("POST", create.method)
+        assertEquals("/api/v1/candidate-segments", create.path)
+        assertEquals("""{"name":"External","filters":{"search":"Synthetic","vacancyId":"$vacancy","stage":"new","origin":"staffIntake","tag":"Available","inReserve":false}}""",
+            create.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        val cleared = item.copy(filters = CandidateSegmentFilters())
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.updateSegment(scope, cleared))
+        val update = server.takeRequest()
+        assertEquals("PATCH", update.method)
+        assertEquals("/api/v1/candidate-segments/$id", update.path)
+        assertEquals("""{"version":2,"name":"External","filters":{}}""", update.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody("""{"id":"$id","name":"External","filters":{},"version":3}"""))
+        val current = (repo.updateSegment(scope, cleared) as AuthResult.Success).value
+        assertEquals(3, current.version)
+        server.takeRequest()
+        server.enqueue(MockResponse().setBody("""{"items":[],"page":1,"pageSize":20,"total":"0"}"""))
+        assertEquals(0L, (repo.segmentCandidates(scope, id, 1, CandidateSort.Name) as AuthResult.Success).value.total)
+        assertEquals("/api/v1/candidate-segments/$id/candidates?page=1&sort=name", server.takeRequest().path)
+
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.deleteSegment(scope.copy(membershipId = vacancy), current))
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), repo.deleteSegment(scope, current))
+        val delete = server.takeRequest()
+        assertEquals("DELETE", delete.method)
+        assertEquals("/api/v1/candidate-segments/$id?version=3", delete.path)
+        assertEquals(8, server.requestCount)
     }
 
     private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {

@@ -7,6 +7,7 @@ import retrofit2.http.GET
 import retrofit2.http.DELETE
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PATCH
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -95,7 +96,45 @@ internal class RecruitingCandidateEventBody(
     val occurredAt: String,
 )
 
+@Serializable
+internal class SegmentFiltersBody(
+    val search: String? = null,
+    val vacancyId: String? = null,
+    val stage: String? = null,
+    val origin: String? = null,
+    val tag: String? = null,
+    val inReserve: Boolean? = null,
+)
+
+@Serializable
+internal class CandidateSegmentBody(val id: String, val name: String, val filters: SegmentFiltersBody, val version: Int)
+
+@Serializable
+internal class CreateSegmentBody(val name: String, val filters: SegmentFiltersBody)
+
+@Serializable
+internal class UpdateSegmentBody(val version: Int, val name: String, val filters: SegmentFiltersBody)
+
 internal interface ApplicationApi {
+    @GET("api/v1/candidate-segments")
+    suspend fun segments(@Header("Authorization") authorization: String, @Query("page") page: Int,
+        @Query("search") search: String?): Response<AccountPageResponse<CandidateSegmentBody>>
+
+    @POST("api/v1/candidate-segments")
+    suspend fun createSegment(@Header("Authorization") authorization: String, @Body body: CreateSegmentBody): Response<CandidateSegmentBody>
+
+    @PATCH("api/v1/candidate-segments/{id}")
+    suspend fun updateSegment(@Header("Authorization") authorization: String, @Path("id") id: String,
+        @Body body: UpdateSegmentBody): Response<CandidateSegmentBody>
+
+    @DELETE("api/v1/candidate-segments/{id}")
+    suspend fun deleteSegment(@Header("Authorization") authorization: String, @Path("id") id: String,
+        @Query("version") version: Int): Response<Unit>
+
+    @GET("api/v1/candidate-segments/{id}/candidates")
+    suspend fun segmentCandidates(@Header("Authorization") authorization: String, @Path("id") id: String,
+        @Query("page") page: Int, @Query("sort") sort: String): Response<AccountPageResponse<RecruitingCandidateCardBody>>
+
     @GET("api/v1/candidates")
     suspend fun directory(
         @Header("Authorization") authorization: String,

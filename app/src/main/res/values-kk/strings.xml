@@ -382,4 +382,19 @@
     <string name="recruiting_reserve_exit">Резервтен шығару</string>
     <string name="recruiting_reserve_enter_confirm">Кандидатты кадрлық резервке қосу керек пе?</string>
     <string name="recruiting_reserve_exit_confirm">Кандидатты кадрлық резервтен шығару керек пе?</string>
+    <string name="segments_title">Менің іріктемелерім</string>
+    <string name="segments_results">Іріктемедегі кандидаттар</string>
+    <string name="segments_empty">Іріктемелер табылмады.</string>
+    <string name="segments_create">Іріктеме жасау</string>
+    <string name="segments_edit">Іріктемені өңдеу</string>
+    <string name="segments_search">Іріктеме атауы бойынша іздеу</string>
+    <string name="segments_choose_vacancy">Бос орынды таңдау</string>
+    <string name="segments_all_vacancies">Барлық қолжетімді бос орындар</string>
+    <string name="segments_one_vacancy">Бір бос орын бойынша сүзгі</string>
+    <string name="segments_clear_vacancy">Бос орын сүзгісін алып тастау</string>
+    <string name="segments_conflict">Іріктеме өзгерді. Сақтамас бұрын тізімді жаңартыңыз.</string>
+    <string name="segments_not_found">Іріктеме немесе бос орын қолжетімсіз. Тізімді тексеріңіз немесе бос орын сүзгісін алып тастаңыз.</string>
+    <string name="segments_name">Іріктеме атауы</string>
+    <string name="segments_delete">Іріктемені жою</string>
+    <string name="segments_delete_confirm">«%1$s» іріктемесін жою керек пе?</string>
 </resources>

@@ -19,6 +19,9 @@ import com.example.mobileapp.domain.RecruitingDirectoryQuery
 import com.example.mobileapp.domain.RecruitingDirectoryRepository
 import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.CandidateTag
+import com.example.mobileapp.domain.CandidateSegment
+import com.example.mobileapp.domain.CandidateSegmentFilters
+import com.example.mobileapp.domain.CandidateSort
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffApplicationRepository
@@ -40,6 +43,29 @@ internal class ApiApplicationRepository(
     private val io: CoroutineDispatcher,
     private val canReachServer: () -> Boolean,
 ) : CandidateApplicationRepository, StaffApplicationRepository, RecruitingDirectoryRepository {
+    override suspend fun segments(scope: StaffVacancyScope, page: Int, search: String) =
+        recruiterRequest(scope, 200, { body: AccountPageResponse<CandidateSegmentBody> ->
+            body.applicationPage(page) { it.toSegment() }
+        }) { bearer -> segments(bearer, page, search.ifBlank { null }) }
+
+    override suspend fun createSegment(scope: StaffVacancyScope, name: String, filters: CandidateSegmentFilters) =
+        recruiterRequest(scope, 201, { body: CandidateSegmentBody -> body.toSegment() }) {
+            bearer -> createSegment(bearer, CreateSegmentBody(name, filters.toBody()))
+        }
+
+    override suspend fun updateSegment(scope: StaffVacancyScope, segment: CandidateSegment) =
+        recruiterRequest(scope, 200, { body: CandidateSegmentBody -> body.toSegment(segment.id) }) {
+            bearer -> updateSegment(bearer, segment.id.toString(), UpdateSegmentBody(segment.version, segment.name, segment.filters.toBody()))
+        }
+
+    override suspend fun deleteSegment(scope: StaffVacancyScope, segment: CandidateSegment) =
+        recruiterNoContent(scope) { bearer -> deleteSegment(bearer, segment.id.toString(), segment.version) }
+
+    override suspend fun segmentCandidates(scope: StaffVacancyScope, id: UUID, page: Int, sort: CandidateSort) =
+        recruiterRequest(scope, 200, { body: AccountPageResponse<RecruitingCandidateCardBody> ->
+            body.applicationPage(page) { it.toCandidateCard() }
+        }) { bearer -> segmentCandidates(bearer, id.toString(), page, sort.wireName) }
+
     override suspend fun candidates(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: RecruitingDirectoryQuery) =
         recruiterRequest(scope, 200, { body: AccountPageResponse<RecruitingCandidateCardBody> ->
             body.applicationPage(page) { it.toCandidateCard() }
@@ -193,6 +219,21 @@ internal class ApiApplicationRepository(
             AuthResult.Failure(AuthIssue.Unexpected)
         }
     }
+}
+
+private fun CandidateSegmentFilters.toBody() = SegmentFiltersBody(
+    search.ifBlank { null }, vacancyId?.toString(), stage?.wireName, origin?.wireName, tag.ifBlank { null }, inReserve,
+)
+
+private fun CandidateSegmentBody.toSegment(expected: UUID? = null): CandidateSegment {
+    val id = parseUuid(id)
+    require(version > 0 && name.isNotBlank() && (expected == null || expected == id))
+    return CandidateSegment(id, version, name, CandidateSegmentFilters(
+        filters.search.orEmpty(), filters.vacancyId?.let(::parseUuid),
+        filters.stage?.let { requireNotNull(stage(it)) },
+        filters.origin?.let { origin -> requireNotNull(CandidateOrigin.entries.firstOrNull { it.wireName == origin }) },
+        filters.tag.orEmpty(), filters.inReserve,
+    ))
 }
 
 private fun RecruitingCandidateCardBody.toCandidateCard(expected: UUID? = null): RecruitingCandidateCard {

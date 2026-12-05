@@ -18,6 +18,7 @@ import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.CandidateSort
+import com.example.mobileapp.domain.CandidateSegmentFilters
 import com.example.mobileapp.domain.CandidateTag
 import com.example.mobileapp.domain.RecruitingCandidateCard
 import com.example.mobileapp.domain.RecruitingCandidateEvent
@@ -44,6 +45,7 @@ internal fun RecruitingDirectoryScreen(
     openCandidate: (UUID) -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    onSegments: (() -> Unit)? = null,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var stage by rememberSaveable { mutableStateOf<ApplicationStage?>(null) }
@@ -66,14 +68,15 @@ internal fun RecruitingDirectoryScreen(
             R.string.recruiting_candidates_empty, { load(it, query) }, onBack, onLocalPermission,
             refreshKey = refresh,
             header = {
-                AuthTextField(search, { search = it.take(128) }, R.string.recruiting_candidates_search, false, null)
-                StaffPicker(R.string.applications_stage, stage, listOf<ApplicationStage?>(null) + ApplicationStage.entries,
-                    { if (it == null) R.string.applications_any_stage else stageLabel(it) }) { stage = it }
-                StaffPicker(R.string.recruiting_candidates_origin, origin, listOf<CandidateOrigin?>(null) + CandidateOrigin.entries,
-                    { if (it == null) R.string.recruiting_candidates_all_origins else originLabel(it) }) { origin = it }
+                onSegments?.let { AuthTextAction(R.string.segments_title, onClick = it) }
+                CandidateFilterFields(CandidateSegmentFilters(search = search, stage = stage, origin = origin, tag = tag, inReserve = reserve)) {
+                    search = it.search
+                    stage = it.stage
+                    origin = it.origin
+                    tag = it.tag
+                    reserve = it.inReserve
+                }
                 StaffPicker(R.string.vacancies_order, sort, CandidateSort.entries, ::candidateSortLabel) { sort = it }
-                AuthTextField(tag, { tag = it.take(64) }, R.string.recruiting_tag_filter, false, null)
-                StaffPicker(R.string.recruiting_reserve_title, reserve, listOf(null, true, false), ::reserveLabel) { reserve = it }
                 AuthButton(R.string.vacancies_find, '\u0000' !in search && tag.none(::invalidContactCharacter)) {
                     appliedTag = tag.trim()
                     appliedReserve = reserve
@@ -85,11 +88,7 @@ internal fun RecruitingDirectoryScreen(
                 }
             },
         ) { candidate ->
-            ListingCard(candidate.name, stringResource(originLabel(candidate.origin)), { openCandidate(candidate.id) }) {
-                Text(stringResource(R.string.recruiting_candidates_count, candidate.applicationCount))
-                if (candidate.inReserve == true) Text(stringResource(R.string.recruiting_reserve_active))
-                if (candidate.tags.isNotEmpty()) Text(candidate.tags.joinToString(", ") { it.name })
-            }
+            CandidateDirectoryRow(candidate, openCandidate)
         }
     }
 }
@@ -158,13 +157,39 @@ internal fun RecruitingCandidateHistoryScreen(
     }
 }
 
+@Composable
+internal fun CandidateDirectoryRow(candidate: RecruitingCandidateCard, openCandidate: (UUID) -> Unit) {
+    ListingCard(candidate.name, stringResource(originLabel(candidate.origin)), { openCandidate(candidate.id) }) {
+        Text(stringResource(R.string.recruiting_candidates_count, candidate.applicationCount))
+        if (candidate.inReserve == true) Text(stringResource(R.string.recruiting_reserve_active))
+        if (candidate.tags.isNotEmpty()) Text(candidate.tags.joinToString(", ") { it.name })
+    }
+}
+
+@Composable
+internal fun CandidateFilterFields(
+    filters: CandidateSegmentFilters,
+    enabled: Boolean = true,
+    onChange: (CandidateSegmentFilters) -> Unit,
+) {
+    AuthTextField(filters.search, { onChange(filters.copy(search = it.take(128))) }, R.string.recruiting_candidates_search, !enabled, null)
+    StaffPicker(R.string.applications_stage, filters.stage, listOf<ApplicationStage?>(null) + ApplicationStage.entries,
+        { if (it == null) R.string.applications_any_stage else stageLabel(it) }, enabled) { onChange(filters.copy(stage = it)) }
+    StaffPicker(R.string.recruiting_candidates_origin, filters.origin, listOf<CandidateOrigin?>(null) + CandidateOrigin.entries,
+        { if (it == null) R.string.recruiting_candidates_all_origins else originLabel(it) }, enabled) { onChange(filters.copy(origin = it)) }
+    AuthTextField(filters.tag, { onChange(filters.copy(tag = it.take(64))) }, R.string.recruiting_tag_filter, !enabled, null)
+    StaffPicker(R.string.recruiting_reserve_title, filters.inReserve, listOf(null, true, false), ::reserveLabel, enabled) {
+        onChange(filters.copy(inReserve = it))
+    }
+}
+
 private fun originLabel(origin: CandidateOrigin?): Int = when (origin) {
     CandidateOrigin.SelfApplied -> R.string.recruiting_candidates_self_applied
     CandidateOrigin.StaffIntake -> R.string.recruiting_candidates_staff_intake
     null -> R.string.recruiting_candidates_origin_unknown
 }
 
-private fun candidateSortLabel(sort: CandidateSort): Int = when (sort) {
+internal fun candidateSortLabel(sort: CandidateSort): Int = when (sort) {
     CandidateSort.Recent -> R.string.vacancies_recent
     CandidateSort.Oldest -> R.string.vacancies_oldest
     CandidateSort.Name -> R.string.recruiting_candidates_name_order

@@ -43,7 +43,23 @@ internal data class RecruitingCandidateEvent(
     val occurredAt: Instant,
 )
 
+internal data class CandidateSegmentFilters(
+    val search: String = "",
+    val vacancyId: UUID? = null,
+    val stage: ApplicationStage? = null,
+    val origin: CandidateOrigin? = null,
+    val tag: String = "",
+    val inReserve: Boolean? = null,
+)
+
+internal data class CandidateSegment(val id: UUID, val version: Int, val name: String, val filters: CandidateSegmentFilters)
+
 internal interface RecruitingDirectoryRepository {
+    suspend fun segments(scope: StaffVacancyScope, page: Int, search: String): AuthResult<AccountPage<CandidateSegment>>
+    suspend fun createSegment(scope: StaffVacancyScope, name: String, filters: CandidateSegmentFilters): AuthResult<CandidateSegment>
+    suspend fun updateSegment(scope: StaffVacancyScope, segment: CandidateSegment): AuthResult<CandidateSegment>
+    suspend fun deleteSegment(scope: StaffVacancyScope, segment: CandidateSegment): AuthResult<Unit>
+    suspend fun segmentCandidates(scope: StaffVacancyScope, id: UUID, page: Int, sort: CandidateSort): AuthResult<AccountPage<RecruitingCandidateCard>>
     suspend fun candidates(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: RecruitingDirectoryQuery): AuthResult<AccountPage<RecruitingCandidateCard>>
     suspend fun candidate(scope: StaffVacancyScope, id: UUID): AuthResult<RecruitingCandidateCard>
     suspend fun addTag(scope: StaffVacancyScope, id: UUID, name: String): AuthResult<CandidateTag>

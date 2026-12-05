@@ -382,4 +382,19 @@
     <string name="recruiting_reserve_exit">Remove from talent pool</string>
     <string name="recruiting_reserve_enter_confirm">Add this candidate to the talent pool?</string>
     <string name="recruiting_reserve_exit_confirm">Remove this candidate from the talent pool?</string>
+    <string name="segments_title">My candidate segments</string>
+    <string name="segments_results">Candidates in this segment</string>
+    <string name="segments_empty">No matching segments.</string>
+    <string name="segments_create">Create segment</string>
+    <string name="segments_edit">Edit segment</string>
+    <string name="segments_search">Search by segment name</string>
+    <string name="segments_choose_vacancy">Choose vacancy</string>
+    <string name="segments_all_vacancies">All accessible vacancies</string>
+    <string name="segments_one_vacancy">Filtered to one vacancy</string>
+    <string name="segments_clear_vacancy">Clear vacancy filter</string>
+    <string name="segments_conflict">The segment changed. Reload the list before saving.</string>
+    <string name="segments_not_found">The segment or vacancy is unavailable. Check the list or clear the vacancy filter.</string>
+    <string name="segments_name">Segment name</string>
+    <string name="segments_delete">Delete segment</string>
+    <string name="segments_delete_confirm">Delete the segment “%1$s”?</string>
 </resources>
