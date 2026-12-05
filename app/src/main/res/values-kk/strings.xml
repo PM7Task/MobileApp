@@ -397,4 +397,11 @@
     <string name="segments_name">Іріктеме атауы</string>
     <string name="segments_delete">Іріктемені жою</string>
     <string name="segments_delete_confirm">«%1$s» іріктемесін жою керек пе?</string>
+    <string name="candidate_duplicates_title">Ықтимал телнұсқалар</string>
+    <string name="candidate_duplicates_empty">Ықтимал телнұсқалар табылмады.</string>
+    <string name="candidate_duplicates_hint">Сәйкестік себебін тексеріп, кандидат карточкасын ашыңыз.</string>
+    <string name="candidate_duplicates_same_email">Электрондық пошта сәйкес</string>
+    <string name="candidate_duplicates_same_phone">Телефон сәйкес</string>
+    <string name="candidate_duplicates_same_name">Көрсетілетін аты сәйкес</string>
+    <string name="candidate_duplicates_unknown">Басқа сәйкестік белгісі</string>
 </resources>

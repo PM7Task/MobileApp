@@ -132,6 +132,7 @@ internal fun <T> DirectoryPage(
     onLocalPermission: () -> Unit,
     refreshKey: Int = 0,
     header: @Composable () -> Unit = {},
+    @StringRes backLabel: Int = R.string.auth_back_workspace,
     row: @Composable (T) -> Unit,
 ) {
     var requestedPage by remember { mutableIntStateOf(1) }
@@ -155,7 +156,7 @@ internal fun <T> DirectoryPage(
             }
             null -> Unit
         }
-        AuthTextAction(R.string.auth_back_workspace, onClick = onBack)
+        AuthTextAction(backLabel, onClick = onBack)
     }
 }
 

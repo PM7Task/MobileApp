@@ -54,7 +54,14 @@ internal data class CandidateSegmentFilters(
 
 internal data class CandidateSegment(val id: UUID, val version: Int, val name: String, val filters: CandidateSegmentFilters)
 
+internal enum class DuplicateMatchReason(val wireName: String) {
+    SameEmail("sameEmail"), SamePhone("samePhone"), SameDisplayName("sameDisplayName"), Unknown(""),
+}
+
+internal data class CandidateDuplicateHint(val candidateId: UUID, val displayName: String, val reasons: List<DuplicateMatchReason>)
+
 internal interface RecruitingDirectoryRepository {
+    suspend fun candidateDuplicates(scope: StaffVacancyScope, candidateId: UUID, page: Int): AuthResult<AccountPage<CandidateDuplicateHint>>
     suspend fun segments(scope: StaffVacancyScope, page: Int, search: String): AuthResult<AccountPage<CandidateSegment>>
     suspend fun createSegment(scope: StaffVacancyScope, name: String, filters: CandidateSegmentFilters): AuthResult<CandidateSegment>
     suspend fun updateSegment(scope: StaffVacancyScope, segment: CandidateSegment): AuthResult<CandidateSegment>

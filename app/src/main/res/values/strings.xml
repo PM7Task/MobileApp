@@ -399,4 +399,11 @@
     <string name="segments_name">Название подборки</string>
     <string name="segments_delete">Удалить подборку</string>
     <string name="segments_delete_confirm">Удалить подборку «%1$s»?</string>
+    <string name="candidate_duplicates_title">Возможные дубликаты</string>
+    <string name="candidate_duplicates_empty">Возможные дубликаты не найдены.</string>
+    <string name="candidate_duplicates_hint">Проверьте причину совпадения и откройте карточку кандидата.</string>
+    <string name="candidate_duplicates_same_email">Совпадает email</string>
+    <string name="candidate_duplicates_same_phone">Совпадает телефон</string>
+    <string name="candidate_duplicates_same_name">Совпадает отображаемое имя</string>
+    <string name="candidate_duplicates_unknown">Другой признак совпадения</string>
 </resources>

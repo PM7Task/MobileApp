@@ -11,6 +11,7 @@ import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
 import com.example.mobileapp.domain.CandidateOrigin
+import com.example.mobileapp.domain.DuplicateMatchReason
 import com.example.mobileapp.domain.CandidateSort
 import com.example.mobileapp.domain.CandidateSegmentFilters
 import com.example.mobileapp.domain.CandidateImportEntry
@@ -1158,6 +1159,43 @@ class AuthSessionTest {
         assertEquals("DELETE", delete.method)
         assertEquals("/api/v1/candidate-segments/$id?version=3", delete.path)
         assertEquals(8, server.requestCount)
+    }
+
+    @Test
+    fun duplicateHintsKeepServerOrderAndReasonsWithinActiveRecruiterScope() = runTest {
+        val session = login()
+        val membership = UUID(0, 200)
+        val candidate = UUID(0, 201)
+        val first = UUID(0, 202)
+        val second = UUID(0, 203)
+        server.enqueue(tokens("hr", membership = membership, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.candidateDuplicates(scope.copy(role = UserRole.HiringManager), candidate, 1))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.candidateDuplicates(scope.copy(membershipId = candidate), candidate, 1))
+
+        val body = """{"items":[{"candidateId":"$first","displayName":"Contact match","reasons":["sameEmail","samePhone"]},
+            {"candidateId":"$second","displayName":"Name match","reasons":["sameDisplayName"]}],
+            "page":2,"pageSize":20,"total":"22"}"""
+        server.enqueue(MockResponse().setBody(body))
+        val hints = (repo.candidateDuplicates(scope, candidate, 2) as AuthResult.Success).value
+        assertEquals(listOf(first, second), hints.items.map { it.candidateId })
+        assertEquals(listOf(DuplicateMatchReason.SameEmail, DuplicateMatchReason.SamePhone), hints.items[0].reasons)
+        assertEquals(listOf(DuplicateMatchReason.SameDisplayName), hints.items[1].reasons)
+        val request = server.takeRequest()
+        assertEquals("/api/v1/candidates/duplicates?candidateId=$candidate&page=2", request.path)
+        assertEquals("Bearer access-hr", request.getHeader("Authorization"))
+
+        server.enqueue(MockResponse().setBody(body.replace(first.toString(), candidate.toString())))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.candidateDuplicates(scope, candidate, 2))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"code":"not_found"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.NotFound), repo.candidateDuplicates(scope, candidate, 1))
+        server.takeRequest()
+        assertEquals(5, server.requestCount)
     }
 
     private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {

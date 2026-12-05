@@ -397,4 +397,11 @@
     <string name="segments_name">Segment name</string>
     <string name="segments_delete">Delete segment</string>
     <string name="segments_delete_confirm">Delete the segment “%1$s”?</string>
+    <string name="candidate_duplicates_title">Possible duplicates</string>
+    <string name="candidate_duplicates_empty">No possible duplicates found.</string>
+    <string name="candidate_duplicates_hint">Review the match reason and open the candidate details.</string>
+    <string name="candidate_duplicates_same_email">Matching email</string>
+    <string name="candidate_duplicates_same_phone">Matching phone</string>
+    <string name="candidate_duplicates_same_name">Matching display name</string>
+    <string name="candidate_duplicates_unknown">Other match reason</string>
 </resources>

@@ -18,6 +18,8 @@ import com.example.mobileapp.domain.RecruitingCandidateEvent
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
 import com.example.mobileapp.domain.RecruitingDirectoryRepository
 import com.example.mobileapp.domain.CandidateOrigin
+import com.example.mobileapp.domain.CandidateDuplicateHint
+import com.example.mobileapp.domain.DuplicateMatchReason
 import com.example.mobileapp.domain.CandidateTag
 import com.example.mobileapp.domain.CandidateSegment
 import com.example.mobileapp.domain.CandidateSegmentFilters
@@ -43,6 +45,17 @@ internal class ApiApplicationRepository(
     private val io: CoroutineDispatcher,
     private val canReachServer: () -> Boolean,
 ) : CandidateApplicationRepository, StaffApplicationRepository, RecruitingDirectoryRepository {
+    override suspend fun candidateDuplicates(scope: StaffVacancyScope, candidateId: UUID, page: Int) =
+        recruiterRequest(scope, 200, { body: AccountPageResponse<CandidateDuplicateHintBody> ->
+            body.applicationPage(page) { hint ->
+                val id = parseUuid(hint.candidateId)
+                require(id != candidateId && hint.displayName.isNotBlank() && hint.reasons.isNotEmpty())
+                CandidateDuplicateHint(id, hint.displayName, hint.reasons.map { reason ->
+                    DuplicateMatchReason.entries.firstOrNull { it.wireName == reason } ?: DuplicateMatchReason.Unknown
+                }.distinct())
+            }
+        }) { bearer -> candidateDuplicates(bearer, candidateId.toString(), page) }
+
     override suspend fun segments(scope: StaffVacancyScope, page: Int, search: String) =
         recruiterRequest(scope, 200, { body: AccountPageResponse<CandidateSegmentBody> ->
             body.applicationPage(page) { it.toSegment() }

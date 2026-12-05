@@ -17,6 +17,8 @@ import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CandidateOrigin
+import com.example.mobileapp.domain.CandidateDuplicateHint
+import com.example.mobileapp.domain.DuplicateMatchReason
 import com.example.mobileapp.domain.CandidateSort
 import com.example.mobileapp.domain.CandidateSegmentFilters
 import com.example.mobileapp.domain.CandidateTag
@@ -102,6 +104,7 @@ internal fun RecruitingCandidateCardScreen(
     onTimeline: () -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    onDuplicates: (() -> Unit)? = null,
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     var saving by remember { mutableStateOf(false) }
@@ -123,6 +126,7 @@ internal fun RecruitingCandidateCardScreen(
                     Text(stringResource(R.string.recruiting_candidates_last_application, applicationDate(it)))
                 }
                 AuthButton(R.string.recruiting_candidate_history, !saving, onTimeline)
+                onDuplicates?.let { AuthTextAction(R.string.candidate_duplicates_title, !saving, it) }
                 val inReserve = candidate.inReserve
                 if (inReserve != null) CandidateClassificationControls(
                     candidate.tags, inReserve, addTag, removeTag, setReserve,
@@ -136,6 +140,32 @@ internal fun RecruitingCandidateCardScreen(
         AuthTextAction(R.string.staff_reload, result != null && !saving) { refresh++ }
         AuthTextAction(R.string.appearance_back, !saving, onBack)
     }
+}
+
+@Composable
+internal fun CandidateDuplicatesScreen(
+    load: suspend (Int) -> AuthResult<AccountPage<CandidateDuplicateHint>>,
+    openCandidate: (UUID) -> Unit,
+    onBack: () -> Unit,
+    onLocalPermission: () -> Unit,
+) {
+    var refresh by remember { mutableIntStateOf(0) }
+    RefreshApplicationsOnResume { refresh++ }
+    DirectoryPage(R.string.candidate_duplicates_title, R.string.candidate_duplicates_empty, load, onBack, onLocalPermission,
+        refreshKey = refresh, backLabel = R.string.appearance_back,
+        header = { Text(stringResource(R.string.candidate_duplicates_hint)) },
+    ) { duplicate ->
+        ListingCard(duplicate.displayName, stringResource(R.string.recruiting_candidate_card), { openCandidate(duplicate.candidateId) }) {
+            duplicate.reasons.forEach { Text(stringResource(duplicateReasonLabel(it))) }
+        }
+    }
+}
+
+private fun duplicateReasonLabel(reason: DuplicateMatchReason): Int = when (reason) {
+    DuplicateMatchReason.SameEmail -> R.string.candidate_duplicates_same_email
+    DuplicateMatchReason.SamePhone -> R.string.candidate_duplicates_same_phone
+    DuplicateMatchReason.SameDisplayName -> R.string.candidate_duplicates_same_name
+    DuplicateMatchReason.Unknown -> R.string.candidate_duplicates_unknown
 }
 
 @Composable

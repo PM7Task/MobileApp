@@ -17,6 +17,7 @@ import java.util.UUID
 internal const val RECRUITING_DIRECTORY = "recruiting-directory"
 private const val CARD = "recruiting-candidate"
 private const val HISTORY = "recruiting-candidate-history"
+private const val DUPLICATES = "recruiting-candidate-duplicates"
 private const val SEGMENTS = "candidate-segments"
 private const val SEGMENT_RESULTS = "candidate-segment-results"
 
@@ -83,6 +84,13 @@ internal fun NavGraphBuilder.recruitingDirectoryRoutes(
             { inReserve -> model.setReserve(scope, id, inReserve) },
             { navigation.navigate("$HISTORY/$id") { launchSingleTop = true } },
             back, onLocalPermission,
+            onDuplicates = { navigation.navigate("$DUPLICATES/$id") { launchSingleTop = true } },
+        )
+    }
+    composable("$DUPLICATES/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let(::directoryUuid)
+        if (id != null) CandidateDuplicatesScreen(
+            { page -> model.duplicates(scope, id, page) }, navigation::openRecruitingCandidate, back, onLocalPermission,
         )
     }
     composable("$HISTORY/{id}") { entry ->

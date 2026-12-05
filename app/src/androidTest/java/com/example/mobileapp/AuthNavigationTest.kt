@@ -18,6 +18,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.example.mobileapp.domain.CandidateOrigin
+import com.example.mobileapp.domain.CandidateDuplicateHint
+import com.example.mobileapp.domain.DuplicateMatchReason
 import com.example.mobileapp.domain.CandidateTag
 import com.example.mobileapp.domain.CandidateSegment
 import com.example.mobileapp.domain.CandidateSegmentFilters
@@ -658,7 +660,12 @@ class AuthNavigationTest {
             1, ApplicationStage.New, null, Instant.EPOCH)
         var link: UUID? = null
         var searched: String? = null
+        val duplicate = card.copy(id = UUID(0, 189), name = "Possible duplicate")
         val model = RecruitingDirectoryViewModel(object : RecruitingDirectoryRepository {
+            override suspend fun candidateDuplicates(scope: StaffVacancyScope, candidateId: UUID, page: Int) =
+                AuthResult.Success(AccountPage(listOf(CandidateDuplicateHint(duplicate.id, duplicate.name,
+                    listOf(DuplicateMatchReason.SameEmail, DuplicateMatchReason.SameDisplayName))), page, 20, 1))
+
             override suspend fun segments(scope: StaffVacancyScope, page: Int, search: String) = AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun createSegment(scope: StaffVacancyScope, name: String, filters: CandidateSegmentFilters) =
                 AuthResult.Failure(AuthIssue.Forbidden)
@@ -672,7 +679,8 @@ class AuthNavigationTest {
                 return AuthResult.Success(AccountPage(listOf(card), page, 20, 1))
             }
 
-            override suspend fun candidate(scope: StaffVacancyScope, id: UUID) = AuthResult.Success(card)
+            override suspend fun candidate(scope: StaffVacancyScope, id: UUID) =
+                AuthResult.Success(if (id == duplicate.id) duplicate else card)
 
             override suspend fun addTag(scope: StaffVacancyScope, id: UUID, name: String) = AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun removeTag(scope: StaffVacancyScope, id: UUID, tagId: UUID) = AuthResult.Failure(AuthIssue.Forbidden)
@@ -693,6 +701,14 @@ class AuthNavigationTest {
         text(R.string.recruiting_candidate_card).assertIsDisplayed()
         text(R.string.recruiting_candidates_staff_intake).assertIsDisplayed()
         assertEquals("Synthetic", searched)
+        click(R.string.candidate_duplicates_title)
+        text(R.string.candidate_duplicates_same_email).performScrollTo().assertIsDisplayed()
+        text(R.string.candidate_duplicates_same_name).assertIsDisplayed()
+        compose.onNodeWithText(duplicate.name).performScrollTo().performClick()
+        compose.onNodeWithText(duplicate.name).assertIsDisplayed()
+        text(R.string.recruiting_candidate_card).assertIsDisplayed()
+        click(R.string.appearance_back)
+        click(R.string.appearance_back)
         click(R.string.recruiting_candidate_history)
         compose.onNodeWithText(event.vacancyTitle).performScrollTo().performClick()
         assertEquals(event.applicationId, link)

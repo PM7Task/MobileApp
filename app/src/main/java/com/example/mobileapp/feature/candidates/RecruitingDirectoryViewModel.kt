@@ -13,6 +13,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 internal class RecruitingDirectoryViewModel @Inject constructor(private val repository: RecruitingDirectoryRepository) : ViewModel() {
+    suspend fun duplicates(scope: StaffVacancyScope, candidateId: UUID, page: Int) =
+        repository.candidateDuplicates(scope, candidateId, page)
+
     suspend fun segments(scope: StaffVacancyScope, page: Int, search: String) = repository.segments(scope, page, search)
 
     suspend fun saveSegment(scope: StaffVacancyScope, original: CandidateSegment?, name: String, filters: CandidateSegmentFilters) =

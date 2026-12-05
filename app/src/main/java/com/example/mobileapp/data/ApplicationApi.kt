@@ -115,7 +115,17 @@ internal class CreateSegmentBody(val name: String, val filters: SegmentFiltersBo
 @Serializable
 internal class UpdateSegmentBody(val version: Int, val name: String, val filters: SegmentFiltersBody)
 
+@Serializable
+internal class CandidateDuplicateHintBody(val candidateId: String, val displayName: String, val reasons: List<String>)
+
 internal interface ApplicationApi {
+    @GET("api/v1/candidates/duplicates")
+    suspend fun candidateDuplicates(
+        @Header("Authorization") authorization: String,
+        @Query("candidateId") candidateId: String,
+        @Query("page") page: Int,
+    ): Response<AccountPageResponse<CandidateDuplicateHintBody>>
+
     @GET("api/v1/candidate-segments")
     suspend fun segments(@Header("Authorization") authorization: String, @Query("page") page: Int,
         @Query("search") search: String?): Response<AccountPageResponse<CandidateSegmentBody>>
