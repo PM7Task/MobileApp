@@ -8,6 +8,8 @@ import com.example.mobileapp.data.ApiApplicationRepository
 import com.example.mobileapp.data.ApplicationApi
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.ApplicationStage
+import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
 import com.example.mobileapp.domain.CandidateOrigin
@@ -868,6 +870,54 @@ class AuthSessionTest {
         server.enqueue(MockResponse().setResponseCode(404).setBody("""{"code":"not_found"}"""))
         assertEquals(AuthResult.Failure(AuthIssue.NotFound), repo.timeline(scope, id, 1))
         assertEquals("/api/v1/applications/$id/timeline?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun applicationTransferSendsSourceVersionAndValidatesReceiptAndConflicts() = runTest {
+        val session = login()
+        val membership = UUID(0, 226)
+        server.enqueue(tokens("hr", membership = membership, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val source = StaffApplication(UUID(0, 227), UUID(0, 228), "Original", UUID(0, 229), "Candidate",
+            null, ApplicationStage.Screening, null, java.time.Instant.EPOCH, 4)
+        val destination = UUID(0, 230)
+        val newId = UUID(0, 231)
+        val request = ApplicationTransferRequest(source, destination, "  Fit for this role  ")
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.transfer(scope.copy(role = UserRole.HiringManager), request))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.transfer(scope, request.copy(targetVacancyId = source.vacancyId)))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput),
+            repo.transfer(scope, request.copy(source = source.copy(statusReason = "application_transferred"))))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.transfer(scope, request.copy(reason = " ")))
+        assertEquals(before, server.requestCount)
+
+        val receipt = """{"transferId":"${UUID(0, 232)}","sourceApplicationId":"${source.id}","sourceVersion":5,"targetApplicationId":"$newId","targetVacancyId":"$destination","targetVersion":1,"occurredAt":"2026-12-05T08:00:00Z"}"""
+        server.enqueue(MockResponse().setBody(receipt))
+        assertEquals(AuthResult.Success(newId), repo.transfer(scope, request))
+        val sent = server.takeRequest()
+        assertEquals("POST", sent.method)
+        assertEquals("/api/v1/applications/${source.id}/transfer", sent.path)
+        assertEquals("Bearer access-hr", sent.getHeader("Authorization"))
+        assertEquals("""{"targetVacancyId":"$destination","version":4,"reason":"Fit for this role"}""", sent.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(receipt.replace(newId.toString(), source.id.toString())))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.transfer(scope, request))
+        server.takeRequest()
+        val conflicts = mapOf(
+            "version_conflict" to AuthIssue.Conflict,
+            "invalid_transition" to AuthIssue.InvalidVacancyTransition,
+            "vacancy_not_open" to AuthIssue.VacancyNotOpen,
+            "application_exists" to AuthIssue.ApplicationExists,
+        )
+        for ((code, issue) in conflicts) {
+            server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"$code"}"""))
+            assertEquals(AuthResult.Failure(issue), repo.transfer(scope, request))
+            server.takeRequest()
+        }
     }
 
     @Test

@@ -288,7 +288,7 @@ private fun WorkspaceNavigation(
         val canReadDirectory = staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null
         staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission, staffApplications, canReadDirectory)
         if (staffScope?.canBrowse == true && staffApplications != null) {
-            staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory)
+            staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory, staffVacancies)
         }
         if (staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null) {
             recruitingDirectoryRoutes(

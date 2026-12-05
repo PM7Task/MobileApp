@@ -53,6 +53,7 @@ import com.example.mobileapp.domain.CandidateApplicationRepository
 import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.domain.StaffApplication
+import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.CandidateImportRow
@@ -389,10 +390,13 @@ class AuthNavigationTest {
         })
         var filteredVacancy: UUID? = null
         val record = StaffApplication(UUID(0, 150), vacancy.id, vacancy.title, UUID(0, 151), "Synthetic Candidate",
-            UUID(0, 152), ApplicationStage.New, null, Instant.EPOCH)
+            UUID(0, 152), ApplicationStage.New, null, Instant.EPOCH, version = 1)
         val staffApplications = StaffApplicationsViewModel(object : StaffApplicationRepository {
             override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String) =
                 AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun createStaffApplication(scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?, key: UUID) =
@@ -434,6 +438,7 @@ class AuthNavigationTest {
         compose.onNodeWithText(record.candidateName).performScrollTo().performClick()
         assertEquals(vacancy.id, filteredVacancy)
         text(R.string.applications_withdraw).assertDoesNotExist()
+        text(R.string.application_transfer_title).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.staff_applications_source, record.publicationId.toString())).assertIsDisplayed()
         click(R.string.applications_history)
         text(R.string.applications_new).assertIsDisplayed()
@@ -553,6 +558,9 @@ class AuthNavigationTest {
         val model = StaffApplicationsViewModel(object : StaffApplicationRepository {
             override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String): AuthResult<RecruitingCandidate> {
                 input = name to email
                 return AuthResult.Success(candidate)
@@ -841,6 +849,54 @@ class AuthNavigationTest {
         assertEquals(7, requests.last().targetVersion)
         click(R.string.candidate_merge_open_target)
         assertEquals(keep.id, opened)
+    }
+
+    @Test
+    fun applicationTransferReloadsSourceAfterLostResponseBeforeAllowingAnotherAttempt() {
+        val vacancy = VacancySummary(UUID(0, 233), "Published destination", "Example", "Astana", EmploymentType.FullTime,
+            null, null, null)
+        val source = StaffApplication(UUID(0, 234), UUID(0, 235), "Original vacancy", UUID(0, 236),
+            "Synthetic candidate", null, ApplicationStage.Screening, null, Instant.EPOCH, version = 3)
+        val target = StaffVacancySummary(vacancy, VacancyStatus.Published, 1, null)
+        val newId = UUID(0, 237)
+        val attempts = mutableListOf<ApplicationTransferRequest>()
+        var opened: UUID? = null
+        compose.setContent {
+            com.example.mobileapp.feature.applications.ApplicationTransferScreen(
+                loadSource = { AuthResult.Success(source.copy(version = 3 + attempts.size)) },
+                loadVacancies = { page, _ -> AuthResult.Success(AccountPage(
+                    listOf(target.copy(vacancy = vacancy.copy(id = source.vacancyId, title = source.vacancyTitle)),
+                        target.copy(vacancy = vacancy.copy(title = "Draft vacancy"), status = VacancyStatus.Draft), target),
+                    page, 20, 3,
+                )) },
+                transfer = {
+                    attempts.add(it)
+                    if (attempts.size == 1) AuthResult.Failure(AuthIssue.Network) else AuthResult.Success(newId)
+                },
+                onBack = {},
+                onTransferred = { opened = it },
+                onLocalPermission = {},
+            )
+        }
+        compose.onNodeWithText("Draft vacancy").assertDoesNotExist()
+        compose.onNodeWithText(vacancy.title).performScrollTo().performClick()
+        text(R.string.application_transfer_review).assertIsNotEnabled()
+        enter(R.string.application_transfer_reason, "Relevant experience")
+        click(R.string.application_transfer_review)
+        assertEquals(0, attempts.size)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.application_transfer_reload_required).performScrollTo().assertIsDisplayed()
+        text(R.string.application_transfer_review).assertIsNotEnabled()
+        click(R.string.staff_reload)
+        compose.onNodeWithText(vacancy.title).performScrollTo().performClick()
+        click(R.string.application_transfer_review)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.application_transfer_success).performScrollTo().assertIsDisplayed()
+        click(R.string.application_transfer_open)
+        assertEquals(newId, opened)
+        assertEquals(listOf(3, 4), attempts.map { it.source.version })
+        assertEquals(listOf(vacancy.id, vacancy.id), attempts.map { it.targetVacancyId })
+        assertEquals("Relevant experience", attempts.last().reason)
     }
 
     private fun mount(

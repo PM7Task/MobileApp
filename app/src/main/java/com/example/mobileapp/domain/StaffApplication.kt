@@ -13,6 +13,18 @@ internal data class StaffApplication(
     val stage: ApplicationStage?,
     val statusReason: String?,
     val updatedAt: Instant,
+    val version: Int = 0,
+) {
+    val canTransfer: Boolean get() = version > 0 && statusReason != "application_transferred" && when (stage) {
+        ApplicationStage.Hired, ApplicationStage.Rejected, ApplicationStage.Withdrawn, null -> false
+        else -> true
+    }
+}
+
+internal data class ApplicationTransferRequest(
+    val source: StaffApplication,
+    val targetVacancyId: UUID,
+    val reason: String,
 )
 
 internal data class RecruitingCandidate(val id: UUID, val vacancyId: UUID, val displayName: String)
@@ -25,6 +37,8 @@ internal interface StaffApplicationRepository {
     suspend fun createStaffApplication(
         scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?, key: UUID,
     ): AuthResult<StaffApplication>
+
+    suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest): AuthResult<UUID>
 
     suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery): AuthResult<AccountPage<StaffApplication>>
     suspend fun detail(scope: StaffVacancyScope, id: UUID): AuthResult<StaffApplication>

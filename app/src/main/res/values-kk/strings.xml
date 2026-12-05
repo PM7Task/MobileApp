@@ -421,4 +421,21 @@
     <string name="candidate_merge_application_conflict">Екі карточкада да бір бос орынға белсенді өтінім бар. Біріктіру тоқтатылды.</string>
     <string name="candidate_merge_history">Өтінім кандидаттарды біріктіру кезінде көшірілді.</string>
     <string name="candidate_merge_record">Жазба ID: %1$s</string>
+    <string name="application_transfer_title">Өтінімді ауыстыру</string>
+    <string name="application_transfer_source">Бастапқы бос орын: %1$s</string>
+    <string name="application_transfer_target">Мақсатты бос орын: %1$s</string>
+    <string name="application_transfer_change">Басқа бос орынды таңдау</string>
+    <string name="application_transfer_reason">Ауыстыру себебі</string>
+    <string name="application_transfer_review">Ауыстыруды тексеру</string>
+    <string name="application_transfer_confirm">Өтінімді «%1$s» бос орнынан «%2$s» бос орнына ауыстыру керек пе? Бастапқы тарих сақталады. Жаңа өтінім бастапқы кезеңнен басталады.</string>
+    <string name="application_transfer_success">Өтінім ауыстырылды. Бастапқы өтінімнің тарихы сақталды.</string>
+    <string name="application_transfer_open">Жаңа өтінімді ашу</string>
+    <string name="application_transfer_not_available">Бұл өтінімді енді ауыстыру мүмкін емес.</string>
+    <string name="application_transfer_reload_required">Қайталап көрмес бұрын бастапқы өтінімді жаңартыңыз.</string>
+    <string name="application_transfer_search">Жарияланған бос орындарды іздеу</string>
+    <string name="application_transfer_empty">Бұл бетте басқа жарияланған бос орындар жоқ.</string>
+    <string name="application_transfer_loading">Бос орындар жүктелуде…</string>
+    <string name="application_transfer_vacancy_closed">Мақсатты бос орын өтінім қабылдамайды. Басқа бос орынды таңдаңыз.</string>
+    <string name="application_transfer_history_source">Өтінім басқа бос орынға ауыстырылды</string>
+    <string name="application_transfer_history_target">Өтінім басқа бос орыннан ауыстырылып жасалды</string>
 </resources>

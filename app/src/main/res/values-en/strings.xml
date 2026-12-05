@@ -421,4 +421,21 @@
     <string name="candidate_merge_application_conflict">Both records have an active application for the same vacancy. The merge stopped.</string>
     <string name="candidate_merge_history">Application moved during candidate merge.</string>
     <string name="candidate_merge_record">Record ID %1$s</string>
+    <string name="application_transfer_title">Transfer application</string>
+    <string name="application_transfer_source">Source vacancy: %1$s</string>
+    <string name="application_transfer_target">Target vacancy: %1$s</string>
+    <string name="application_transfer_change">Choose another vacancy</string>
+    <string name="application_transfer_reason">Transfer reason</string>
+    <string name="application_transfer_review">Review transfer</string>
+    <string name="application_transfer_confirm">Transfer the application from %1$s to %2$s? The original history will be retained. The new application will start at the initial stage.</string>
+    <string name="application_transfer_success">Transfer completed. The original application history was retained.</string>
+    <string name="application_transfer_open">Open new application</string>
+    <string name="application_transfer_not_available">This application can no longer be transferred.</string>
+    <string name="application_transfer_reload_required">Reload the original application before trying again.</string>
+    <string name="application_transfer_search">Search published vacancies</string>
+    <string name="application_transfer_empty">There are no other published vacancies on this page.</string>
+    <string name="application_transfer_loading">Loading vacancies…</string>
+    <string name="application_transfer_vacancy_closed">The target vacancy is closed to applications. Choose another vacancy.</string>
+    <string name="application_transfer_history_source">Application transferred to another vacancy</string>
+    <string name="application_transfer_history_target">Application created by a transfer from another vacancy</string>
 </resources>

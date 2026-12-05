@@ -2,6 +2,7 @@ package com.example.mobileapp.feature.applications
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.CandidateImportEntry
 import com.example.mobileapp.domain.ApplicationQuery
@@ -32,6 +33,8 @@ internal class StaffApplicationsViewModel @Inject constructor(
 
     suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
         repository.list(scope, vacancyId, page, query)
+
+    suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest) = repository.transfer(scope, request)
 
     suspend fun detail(scope: StaffVacancyScope, id: UUID) = repository.detail(scope, id)
     suspend fun timeline(scope: StaffVacancyScope, id: UUID, page: Int) = repository.timeline(scope, id, page)

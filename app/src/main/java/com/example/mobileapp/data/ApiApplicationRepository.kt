@@ -28,6 +28,7 @@ import com.example.mobileapp.domain.CandidateSegmentFilters
 import com.example.mobileapp.domain.CandidateSort
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffApplication
+import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.parseUuid
@@ -161,6 +162,25 @@ internal class ApiApplicationRepository(
     }) { bearer ->
         createStaffApplication(bearer, key.toString(),
             StaffApplyBody(candidate.vacancyId.toString(), candidate.id.toString(), publicationId?.toString()))
+    }
+
+    override suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest): AuthResult<UUID> {
+        val source = request.source
+        val reason = request.reason.trim()
+        if (!source.canTransfer || request.targetVacancyId == source.vacancyId ||
+            request.targetVacancyId == UUID(0, 0) || request.reason.length > 1000 || reason.isEmpty() || '\u0000' in reason
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+
+        return recruiterRequest(scope, 200, { body: ApplicationTransferReceiptBody ->
+            require(parseUuid(body.sourceApplicationId) == source.id && body.sourceVersion > source.version)
+            require(parseUuid(body.targetVacancyId) == request.targetVacancyId && body.targetVersion > 0)
+            parseUuid(body.transferId)
+            Instant.parse(body.occurredAt)
+            parseUuid(body.targetApplicationId).also { require(it != source.id) }
+        }) { bearer ->
+            transfer(bearer, source.id.toString(),
+                TransferApplicationBody(request.targetVacancyId.toString(), source.version, reason))
+        }
     }
 
     override suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
@@ -308,7 +328,7 @@ private fun StaffApplicationBody.toStaffApplication(expected: UUID? = null): Sta
     val applicationId = parseUuid(id)
     require(version > 0 && (expected == null || expected == applicationId))
     return StaffApplication(applicationId, parseUuid(vacancyId), vacancyTitle, parseUuid(candidateId), candidateDisplayName,
-        publicationId?.let(::parseUuid), stage(canonicalStage), statusReason, Instant.parse(updatedAt))
+        publicationId?.let(::parseUuid), stage(canonicalStage), statusReason, Instant.parse(updatedAt), version)
 }
 
 private fun stage(value: String) = ApplicationStage.entries.firstOrNull { it.wireName == value }

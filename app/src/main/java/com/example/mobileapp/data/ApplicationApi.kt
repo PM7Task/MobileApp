@@ -130,7 +130,28 @@ internal class CandidateMergeReceiptBody(
     val targetVersion: Int, val applicationsMoved: Int, val occurredAt: String,
 )
 
+@Serializable
+internal class TransferApplicationBody(val targetVacancyId: String, val version: Int, val reason: String)
+
+@Serializable
+internal class ApplicationTransferReceiptBody(
+    val transferId: String,
+    val sourceApplicationId: String,
+    val sourceVersion: Int,
+    val targetApplicationId: String,
+    val targetVacancyId: String,
+    val targetVersion: Int,
+    val occurredAt: String,
+)
+
 internal interface ApplicationApi {
+    @POST("api/v1/applications/{id}/transfer")
+    suspend fun transfer(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: TransferApplicationBody,
+    ): Response<ApplicationTransferReceiptBody>
+
     @POST("api/v1/candidates/merge")
     suspend fun mergeCandidates(
         @Header("Authorization") authorization: String,

@@ -151,3 +151,9 @@ JVM покрывает формат восьми операций авториз
 - Прошла команда `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest`. 62 JVM-теста, 30 тестов Android 17, 0 ошибок lint и 33 предупреждения.
 - MockWebServer проверил опубликованный POST, UUID и версии карточек, причину, корректность ответа, запрет для другого членства и конфликты объединения. Compose проверил обязательную причину, подтверждение, загрузку новых версий после конфликта и переход к оставшейся карточке.
 - Проверка на живом API BLOCKED. Локальный API не ответил, DNS-имя Tailscale не разрешилось. [Серверная проверка c66dd74](https://github.com/PM7Task/TaskServer/actions/runs/47504482534) прошла.
+
+## Перенос отклика между вакансиями · 2026-12-05
+
+- Прошла команда `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest`. 63 JVM-теста, 31 тест Android 17, 0 ошибок lint и 33 предупреждения.
+- MockWebServer проверил роль HR, URL, Bearer, версию, причину, ответ и четыре кода конфликтов. Compose проверил недоступность действия для руководителя, выбор опубликованной вакансии, обязательную причину, подтверждение, перечитывание исходного отклика после потери ответа и открытие нового отклика.
+- Проверка на живом API BLOCKED. Локальный API не ответил, DNS-имя Tailscale не разрешилось. [Серверная проверка f83706b](https://github.com/PM7Task/TaskServer/actions/runs/47528192831) прошла.

@@ -423,4 +423,21 @@
     <string name="candidate_merge_application_conflict">У обеих карточек есть активный отклик на одну вакансию. Объединение остановлено.</string>
     <string name="candidate_merge_history">Отклик перенесён при объединении кандидатов.</string>
     <string name="candidate_merge_record">ID записи %1$s</string>
+    <string name="application_transfer_title">Перенести отклик</string>
+    <string name="application_transfer_source">Исходная вакансия: %1$s</string>
+    <string name="application_transfer_target">Целевая вакансия: %1$s</string>
+    <string name="application_transfer_change">Выбрать другую вакансию</string>
+    <string name="application_transfer_reason">Причина переноса</string>
+    <string name="application_transfer_review">Проверить перенос</string>
+    <string name="application_transfer_confirm">Перенести отклик из «%1$s» в «%2$s»? Исходная история сохранится. Новый отклик начнётся с начального этапа.</string>
+    <string name="application_transfer_success">Перенос выполнен. История исходного отклика сохранена.</string>
+    <string name="application_transfer_open">Открыть новый отклик</string>
+    <string name="application_transfer_not_available">Этот отклик больше нельзя перенести.</string>
+    <string name="application_transfer_reload_required">Обновите исходный отклик перед новой попыткой.</string>
+    <string name="application_transfer_search">Поиск опубликованной вакансии</string>
+    <string name="application_transfer_empty">На этой странице нет других опубликованных вакансий.</string>
+    <string name="application_transfer_loading">Загрузка вакансий…</string>
+    <string name="application_transfer_vacancy_closed">Целевая вакансия закрыта для приёма откликов. Выберите другую вакансию.</string>
+    <string name="application_transfer_history_source">Отклик перенесён в другую вакансию</string>
+    <string name="application_transfer_history_target">Отклик создан при переносе из другой вакансии</string>
 </resources>

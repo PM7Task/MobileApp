@@ -17,7 +17,10 @@ import androidx.navigation.navArgument
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.StaffApplication
+import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.domain.StaffVacancyScope
+import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.domain.VacancyStatus
 import com.example.mobileapp.domain.parseUuid
 import com.example.mobileapp.feature.candidates.openRecruitingCandidate
 import com.example.mobileapp.feature.auth.AuthButton
@@ -25,11 +28,13 @@ import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthPage
 import com.example.mobileapp.feature.auth.AuthTextAction
 import com.example.mobileapp.feature.vacancies.ListingCard
+import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
 import java.util.UUID
 
 private const val LIST = "staff-applications"
 private const val DETAIL = "staff-application"
 private const val TIMELINE = "staff-application-timeline"
+private const val TRANSFER = "staff-application-transfer"
 
 internal fun NavController.openStaffApplications(vacancyId: UUID? = null) {
     navigate(if (vacancyId == null) LIST else "$LIST?vacancyId=$vacancyId") { launchSingleTop = true }
@@ -45,9 +50,11 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
     model: StaffApplicationsViewModel,
     onLocalPermission: () -> Unit,
     showCandidate: Boolean = false,
+    vacancies: StaffVacanciesViewModel? = null,
 ) {
     if (!scope.canBrowse) return
     val back = { navigation.popBackStack(); Unit }
+    val canTransfer = scope.role == UserRole.Hr && vacancies != null
     composable("$LIST?vacancyId={vacancyId}", arguments = listOf(navArgument("vacancyId") {
         type = NavType.StringType
         nullable = true
@@ -75,7 +82,24 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             { model.detail(scope, id) },
             { navigation.navigate("$TIMELINE/$id") { launchSingleTop = true } },
             if (showCandidate) navigation::openRecruitingCandidate else null,
+            if (canTransfer) ({ navigation.navigate("$TRANSFER/$id") { launchSingleTop = true } }) else null,
             back, onLocalPermission,
+        )
+    }
+    if (vacancies != null && canTransfer) composable("$TRANSFER/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let(::applicationId)
+        if (id != null) ApplicationTransferScreen(
+            loadSource = { model.detail(scope, id) },
+            loadVacancies = { page, search ->
+                vacancies.list(scope, StaffVacancyQuery(search = search, status = VacancyStatus.Published), page)
+            },
+            transfer = { model.transfer(scope, it) },
+            onBack = back,
+            onTransferred = { target ->
+                navigation.popBackStack()
+                navigation.openStaffApplication(target)
+            },
+            onLocalPermission = onLocalPermission,
         )
     }
     composable("$TIMELINE/{id}") { entry ->
@@ -91,6 +115,7 @@ private fun StaffApplicationDetailScreen(
     load: suspend () -> AuthResult<StaffApplication>,
     onHistory: () -> Unit,
     onCandidate: ((UUID) -> Unit)?,
+    onTransfer: (() -> Unit)?,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -111,6 +136,7 @@ private fun StaffApplicationDetailScreen(
                 Text(applicationDate(item.updatedAt))
                 item.publicationId?.let { Text(stringResource(R.string.staff_applications_source, it.toString())) }
                 AuthButton(R.string.applications_history, onClick = onHistory)
+                if (onTransfer != null && item.canTransfer) AuthTextAction(R.string.application_transfer_title, onClick = onTransfer)
                 onCandidate?.let { AuthTextAction(R.string.recruiting_candidate_card) { it(item.candidateId) } }
             }
             is AuthResult.Failure -> AuthFailure(response, onLocalPermission)
