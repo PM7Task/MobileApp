@@ -5,6 +5,8 @@ import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.EmploymentType
+import com.example.mobileapp.domain.PipelineDraft
+import com.example.mobileapp.domain.PipelineTemplate
 import com.example.mobileapp.domain.PublicationChanges
 import com.example.mobileapp.domain.PublicationCost
 import com.example.mobileapp.domain.VacancyPublication
@@ -102,6 +104,23 @@ internal class ApiStaffVacancyRepository(
         templateRequest(scope, scope.role, 200, { body: PipelineTemplateBody -> body.toPipelineTemplate(id, version) }) {
             bearer -> pipelineTemplate(bearer, id.toString(), version)
         }
+
+    override suspend fun savePipelineTemplate(
+        scope: StaffVacancyScope, original: PipelineTemplate?, draft: PipelineDraft,
+    ): AuthResult<PipelineTemplate> {
+        if (scope.role != UserRole.Admin) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!draft.isValid()) return AuthResult.Failure(AuthIssue.InvalidPipeline)
+        val payload = draft.toPipelineBody()
+        return if (original == null) {
+            templateRequest(scope, UserRole.Admin, 201, { body: PipelineTemplateBody -> body.toPipelineTemplate(null, 1) }) {
+                bearer -> createPipelineTemplate(bearer, payload)
+            }
+        } else {
+            templateRequest(scope, UserRole.Admin, 200, { body: PipelineTemplateBody ->
+                body.toPipelineTemplate(original.id, original.version + 1)
+            }) { bearer -> updatePipelineTemplate(bearer, original.id.toString(), UpdatePipelineTemplateBody(original.version, payload)) }
+        }
+    }
 
     override suspend fun archivePipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int): AuthResult<Unit> {
         if (scope.role != UserRole.Admin) return AuthResult.Failure(AuthIssue.Forbidden)

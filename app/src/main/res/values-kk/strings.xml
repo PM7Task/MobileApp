@@ -447,4 +447,26 @@
     <string name="pipeline_assignee_manager">Жалдаушы басшы</string>
     <string name="pipeline_assignee_interviewer">Сұхбат алушы</string>
     <string name="pipeline_transitions_to">Өтуге болатын кезеңдер — %1$s</string>
+    <string name="pipeline_edit_create">Іріктеу үлгісін жасау</string>
+    <string name="pipeline_edit_title">Үлгіні өңдеу</string>
+    <string name="pipeline_edit_name">Үлгінің атауы</string>
+    <string name="pipeline_edit_stage_name">Кезең атауы</string>
+    <string name="pipeline_edit_canonical">Негізгі кезең</string>
+    <string name="pipeline_edit_sla">SLA, 1 мен 8760 сағат аралығы</string>
+    <string name="pipeline_edit_assignee">Жауапты рөлі</string>
+    <string name="pipeline_edit_unassigned">Жауапты тағайындалмаған</string>
+    <string name="pipeline_edit_add_stage">Кезең қосу</string>
+    <string name="pipeline_edit_move_up">Кезеңді жоғары жылжыту</string>
+    <string name="pipeline_edit_move_down">Кезеңді төмен жылжыту</string>
+    <string name="pipeline_edit_remove_stage">Кезеңді жою</string>
+    <string name="pipeline_edit_transitions">Рұқсат етілген ауысулар</string>
+    <string name="pipeline_edit_from">Бастапқы кезеңді таңдау</string>
+    <string name="pipeline_edit_to">Кезеңге ауысуды қосу</string>
+    <string name="pipeline_edit_selected_stage">Бастапқы кезең — %1$s</string>
+    <string name="pipeline_edit_edge">%1$s → %2$s</string>
+    <string name="pipeline_edit_remove_edge">Ауысуды жою</string>
+    <string name="pipeline_edit_save">Үлгіні сақтау</string>
+    <string name="pipeline_edit_invalid">Атаулар мен SLA мерзімін тексеріңіз. Әр кезеңге бірінші кезеңнен өту мүмкін болуы керек. Соңғы кезеңдерден ауысу болмайды.</string>
+    <string name="pipeline_edit_reload_notice">Қайта әрекет ету алдында соңғы нұсқаны ашыңыз. Ағымдағы өзгерістер сақталмайды.</string>
+    <string name="pipeline_edit_check_catalog">Үлгіні қайта жасау алдында каталогты тексеріңіз.</string>
 </resources>

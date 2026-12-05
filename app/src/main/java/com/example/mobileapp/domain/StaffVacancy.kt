@@ -107,6 +107,7 @@ internal interface StaffVacancyRepository {
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft): AuthResult<StaffVacancyDetails>
     suspend fun pipelineTemplates(scope: StaffVacancyScope, page: Int): AuthResult<AccountPage<PipelineTemplateSummary>>
     suspend fun pipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int?): AuthResult<PipelineTemplate>
+    suspend fun savePipelineTemplate(scope: StaffVacancyScope, original: PipelineTemplate?, draft: PipelineDraft): AuthResult<PipelineTemplate>
     suspend fun archivePipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int): AuthResult<Unit>
 
     suspend fun templates(scope: StaffVacancyScope, page: Int, search: String, order: VacancyTemplateOrder): AuthResult<AccountPage<VacancyTemplateSummary>>

@@ -41,6 +41,8 @@ import kotlinx.coroutines.launch
 
 private const val CATALOG = "pipeline-templates"
 private const val DETAIL = "pipeline-template"
+private const val CREATE = "pipeline-template-create"
+private const val EDIT = "pipeline-template-edit"
 
 internal fun NavController.openPipelineTemplates() {
     navigate(CATALOG) { launchSingleTop = true }
@@ -54,10 +56,19 @@ internal fun NavGraphBuilder.pipelineTemplateRoutes(
 ) {
     if (!scope.canReadTemplates) return
     val back = { navigation.popBackStack(); Unit }
+    val admin = scope.role == UserRole.Admin
+    fun openDetails(id: UUID) {
+        navigation.navigate("$DETAIL/$id") { launchSingleTop = true }
+    }
+    fun reloadDetails(id: UUID) {
+        navigation.popBackStack("$DETAIL/$id", inclusive = true)
+        openDetails(id)
+    }
     composable(CATALOG) {
         PipelineTemplateCatalog(
             { page -> model.pipelineTemplates(scope, page) },
-            { id -> navigation.navigate("$DETAIL/$id") { launchSingleTop = true } },
+            ::openDetails,
+            if (admin) ({ navigation.navigate(CREATE) { launchSingleTop = true } }) else null,
             back, onLocalPermission,
         )
     }
@@ -65,11 +76,41 @@ internal fun NavGraphBuilder.pipelineTemplateRoutes(
         val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
         if (id != null) PipelineTemplateDetails(
             { version -> model.pipelineTemplate(scope, id, version) },
-            if (scope.role == UserRole.Admin) ({ version -> model.archivePipelineTemplate(scope, id, version) }) else null,
+            if (admin) ({ version -> model.archivePipelineTemplate(scope, id, version) }) else null,
+            onEdit = if (admin) ({ navigation.navigate("$EDIT/$id") { launchSingleTop = true } }) else null,
             onBack = back,
             onArchived = back,
             onLocalPermission = onLocalPermission,
         )
+    }
+    if (admin) {
+        composable(CREATE) {
+            PipelineTemplateEditor(null, { model.savePipelineTemplate(scope, null, it) }, { id ->
+                back()
+                openDetails(id)
+            }, null, back, onLocalPermission)
+        }
+        composable("$EDIT/{id}") { entry ->
+            val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+            if (id != null) {
+                var revision by remember { mutableIntStateOf(0) }
+                val result by produceState<AuthResult<PipelineTemplate>?>(null, id, revision) {
+                    value = null
+                    value = model.pipelineTemplate(scope, id, null)
+                }
+                when (val loaded = result) {
+                    is AuthResult.Success -> PipelineTemplateEditor(
+                        loaded.value, { model.savePipelineTemplate(scope, loaded.value, it) },
+                        ::reloadDetails, { reloadDetails(id) }, back, onLocalPermission,
+                    )
+                    else -> AuthPage(R.string.pipeline_edit_title, loaded == null) {
+                        AuthFailure(loaded as? AuthResult.Failure, onLocalPermission)
+                        AuthTextAction(R.string.staff_reload, loaded != null) { revision++ }
+                        AuthTextAction(R.string.appearance_back, onClick = back)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -77,6 +118,7 @@ internal fun NavGraphBuilder.pipelineTemplateRoutes(
 private fun PipelineTemplateCatalog(
     load: suspend (Int) -> AuthResult<AccountPage<PipelineTemplateSummary>>,
     open: (UUID) -> Unit,
+    onCreate: (() -> Unit)?,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -88,6 +130,7 @@ private fun PipelineTemplateCatalog(
         value = load(page)
     }
     AuthPage(R.string.pipeline_templates_title, records == null) {
+        onCreate?.let { AuthTextAction(R.string.pipeline_edit_create, onClick = it) }
         when (val result = records) {
             is AuthResult.Success -> {
                 if (result.value.items.isEmpty()) Text(stringResource(R.string.templates_empty))
@@ -113,6 +156,7 @@ internal fun PipelineTemplateDetails(
     onBack: () -> Unit,
     onArchived: () -> Unit,
     onLocalPermission: () -> Unit,
+    onEdit: (() -> Unit)? = null,
 ) {
     var version by rememberSaveable { mutableStateOf<Int?>(null) }
     var revision by remember { mutableIntStateOf(0) }
@@ -134,8 +178,9 @@ internal fun PipelineTemplateDetails(
             Text(stringResource(R.string.templates_version, item.version))
             Text(applicationDate(item.createdAt))
             if (item.version > 1) AuthTextAction(R.string.templates_previous, !saving) { version = item.version - 1 }
-            if (version == null && archive != null) {
-                AuthTextAction(R.string.templates_archive, !saving && archiveFailure == null) { confirm = true }
+            if (version == null) {
+                onEdit?.let { AuthTextAction(R.string.pipeline_edit_title, !saving && archiveFailure == null, it) }
+                if (archive != null) AuthTextAction(R.string.templates_archive, !saving && archiveFailure == null) { confirm = true }
             }
         }
         AuthTextAction(R.string.templates_latest, !saving && result != null) {
@@ -183,13 +228,7 @@ private fun PipelineStages(template: PipelineTemplate) {
         Text(stage.name, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(stageLabel(stage.canonicalStage)))
         stage.slaHours?.let { Text(stringResource(R.string.pipeline_sla_hours, it)) }
-        val roleLabel = when (stage.assigneeRole) {
-            UserRole.Hr -> R.string.pipeline_assignee_hr
-            UserRole.HiringManager -> R.string.pipeline_assignee_manager
-            UserRole.Interviewer -> R.string.pipeline_assignee_interviewer
-            else -> null
-        }
-        if (roleLabel != null) Text(stringResource(R.string.pipeline_assignee, stringResource(roleLabel)))
+        stage.assigneeRole?.let { Text(stringResource(R.string.pipeline_assignee, stringResource(pipelineRoleLabel(it)))) }
         outgoing[stage.id]?.let { Text(stringResource(R.string.pipeline_transitions_to, it.joinToString(", "))) }
     }
 }

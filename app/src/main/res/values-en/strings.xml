@@ -447,4 +447,26 @@
     <string name="pipeline_assignee_manager">Hiring manager</string>
     <string name="pipeline_assignee_interviewer">Interviewer</string>
     <string name="pipeline_transitions_to">Transitions to %1$s</string>
+    <string name="pipeline_edit_create">Create pipeline template</string>
+    <string name="pipeline_edit_title">Edit template</string>
+    <string name="pipeline_edit_name">Template name</string>
+    <string name="pipeline_edit_stage_name">Stage name</string>
+    <string name="pipeline_edit_canonical">Canonical stage</string>
+    <string name="pipeline_edit_sla">SLA hours, 1 to 8760</string>
+    <string name="pipeline_edit_assignee">Assignee role</string>
+    <string name="pipeline_edit_unassigned">Unassigned</string>
+    <string name="pipeline_edit_add_stage">Add stage</string>
+    <string name="pipeline_edit_move_up">Move stage up</string>
+    <string name="pipeline_edit_move_down">Move stage down</string>
+    <string name="pipeline_edit_remove_stage">Remove stage</string>
+    <string name="pipeline_edit_transitions">Allowed transitions</string>
+    <string name="pipeline_edit_from">Choose source stage</string>
+    <string name="pipeline_edit_to">Add transition to stage</string>
+    <string name="pipeline_edit_selected_stage">Source stage — %1$s</string>
+    <string name="pipeline_edit_edge">%1$s → %2$s</string>
+    <string name="pipeline_edit_remove_edge">Remove transition</string>
+    <string name="pipeline_edit_save">Save template</string>
+    <string name="pipeline_edit_invalid">Check names and SLA hours. Every stage must be reachable from the first. Terminal stages cannot have outgoing transitions.</string>
+    <string name="pipeline_edit_reload_notice">Open the latest revision before trying again. Current edits will be discarded.</string>
+    <string name="pipeline_edit_check_catalog">Check the catalog before creating the template again.</string>
 </resources>

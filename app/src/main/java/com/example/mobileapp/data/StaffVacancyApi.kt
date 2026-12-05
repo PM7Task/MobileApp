@@ -139,6 +139,19 @@ internal interface StaffVacancyApi {
         @Query("version") version: Int?,
     ): Response<PipelineTemplateBody>
 
+    @POST("api/v1/templates/pipeline")
+    suspend fun createPipelineTemplate(
+        @Header("Authorization") authorization: String,
+        @Body body: PipelineDraftBody,
+    ): Response<PipelineTemplateBody>
+
+    @PATCH("api/v1/templates/pipeline/{id}")
+    suspend fun updatePipelineTemplate(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: UpdatePipelineTemplateBody,
+    ): Response<PipelineTemplateBody>
+
     @DELETE("api/v1/templates/pipeline/{id}")
     suspend fun archivePipelineTemplate(
         @Header("Authorization") authorization: String,

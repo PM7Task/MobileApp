@@ -8,6 +8,9 @@ import com.example.mobileapp.data.ApiApplicationRepository
 import com.example.mobileapp.data.ApplicationApi
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.ApplicationStage
+import com.example.mobileapp.domain.PipelineDraft
+import com.example.mobileapp.domain.PipelineStage
+import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.RecruitingCandidate
@@ -799,6 +802,53 @@ class AuthSessionTest {
         val archived = server.takeRequest()
         assertEquals("DELETE", archived.method)
         assertEquals("$path/$id?version=4", archived.path)
+    }
+
+    @Test
+    fun pipelineTemplateEditorWritesOnlyValidVersionedGraphsAsAdmin() = runTest {
+        val session = login()
+        server.enqueue(tokens("admin", membership = USER_ID, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 290)
+        val start = PipelineStage(UUID(0, 291), "Inbox", ApplicationStage.New, null, null)
+        val end = PipelineStage(UUID(0, 292), "Declined", ApplicationStage.Rejected, 24, UserRole.Hr)
+        val transition = PipelineTransition(start.id, end.id)
+        val draft = PipelineDraft("Hiring", listOf(start, end), listOf(transition))
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.savePipelineTemplate(scope.copy(role = UserRole.Hr), null, draft))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidPipeline), repo.savePipelineTemplate(scope, null, draft.copy(transitions = emptyList())))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidPipeline), repo.savePipelineTemplate(scope, null,
+            draft.copy(transitions = listOf(transition, PipelineTransition(end.id, start.id)))))
+        assertEquals(before, server.requestCount)
+
+        val payload = """{"name":"Hiring","stages":[{"id":"${start.id}","name":"Inbox","canonicalStage":"new","slaHours":null,"assigneeRole":null},{"id":"${end.id}","name":"Declined","canonicalStage":"rejected","slaHours":24,"assigneeRole":"hr"}],"transitions":[{"fromStageId":"${start.id}","toStageId":"${end.id}"}]}"""
+        fun receipt(version: Int) = """{"id":"$id","version":$version,"createdAt":"2026-12-06T09:00:00Z","draft":$payload}"""
+        val path = "/api/v1/templates/pipeline"
+        server.enqueue(MockResponse().setResponseCode(201).setBody(receipt(1)))
+        val created = (repo.savePipelineTemplate(scope, null, draft) as AuthResult.Success).value
+        val post = server.takeRequest()
+        assertEquals(id, created.id)
+        assertEquals("POST", post.method)
+        assertEquals(path, post.path)
+        assertEquals("Bearer access-admin", post.getHeader("Authorization"))
+        assertEquals(payload, post.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(receipt(2)))
+        assertEquals(2, (repo.savePipelineTemplate(scope, created, draft) as AuthResult.Success).value.version)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("$path/$id", patch.path)
+        assertEquals("""{"version":1,"draft":$payload}""", patch.body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.savePipelineTemplate(scope, created, draft))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"code":"invalid_pipeline"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidPipeline), repo.savePipelineTemplate(scope, null, draft))
+        server.takeRequest()
     }
 
     @Test

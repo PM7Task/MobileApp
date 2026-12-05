@@ -449,4 +449,26 @@
     <string name="pipeline_assignee_manager">Руководитель</string>
     <string name="pipeline_assignee_interviewer">Интервьюер</string>
     <string name="pipeline_transitions_to">Переходы — %1$s</string>
+    <string name="pipeline_edit_create">Создать шаблон воронки</string>
+    <string name="pipeline_edit_title">Редактировать шаблон</string>
+    <string name="pipeline_edit_name">Название шаблона</string>
+    <string name="pipeline_edit_stage_name">Название этапа</string>
+    <string name="pipeline_edit_canonical">Канонический этап</string>
+    <string name="pipeline_edit_sla">SLA в часах, от 1 до 8760</string>
+    <string name="pipeline_edit_assignee">Роль ответственного</string>
+    <string name="pipeline_edit_unassigned">Без ответственного</string>
+    <string name="pipeline_edit_add_stage">Добавить этап</string>
+    <string name="pipeline_edit_move_up">Поднять этап</string>
+    <string name="pipeline_edit_move_down">Опустить этап</string>
+    <string name="pipeline_edit_remove_stage">Удалить этап</string>
+    <string name="pipeline_edit_transitions">Разрешённые переходы</string>
+    <string name="pipeline_edit_from">Выбрать исходный этап</string>
+    <string name="pipeline_edit_to">Добавить переход на этап</string>
+    <string name="pipeline_edit_selected_stage">Исходный этап — %1$s</string>
+    <string name="pipeline_edit_edge">%1$s → %2$s</string>
+    <string name="pipeline_edit_remove_edge">Удалить переход</string>
+    <string name="pipeline_edit_save">Сохранить шаблон</string>
+    <string name="pipeline_edit_invalid">Проверьте названия и сроки SLA. Каждый этап должен быть достижим из первого. Завершающие этапы не могут иметь исходящих переходов.</string>
+    <string name="pipeline_edit_reload_notice">Откройте последнюю редакцию перед повторной попыткой. Текущие правки будут сброшены.</string>
+    <string name="pipeline_edit_check_catalog">Проверьте каталог перед повторным созданием шаблона.</string>
 </resources>

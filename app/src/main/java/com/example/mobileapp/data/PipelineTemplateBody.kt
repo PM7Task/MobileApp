@@ -1,6 +1,7 @@
 package com.example.mobileapp.data
 
 import com.example.mobileapp.domain.ApplicationStage
+import com.example.mobileapp.domain.PipelineDraft
 import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.PipelineTemplate
 import com.example.mobileapp.domain.PipelineTemplateSummary
@@ -37,8 +38,20 @@ internal fun PipelineTemplateSummaryBody.toPipelineSummary(): PipelineTemplateSu
     return PipelineTemplateSummary(parseUuid(id), name, version, Instant.parse(updatedAt))
 }
 
-internal fun PipelineTemplateBody.toPipelineTemplate(expectedId: UUID, expectedVersion: Int?): PipelineTemplate {
-    require(parseUuid(id) == expectedId && version > 0 && (expectedVersion == null || expectedVersion == version))
+@Serializable
+internal class UpdatePipelineTemplateBody(val version: Int, val draft: PipelineDraftBody)
+
+internal fun PipelineDraft.toPipelineBody() = PipelineDraftBody(
+    name.trim(),
+    stages.map { stage -> PipelineStageBody(stage.id.toString(), stage.name.trim(), stage.canonicalStage.wireName,
+        stage.slaHours, stage.assigneeRole?.wireName) },
+    transitions.map { edge -> PipelineTransitionBody(edge.fromStageId.toString(), edge.toStageId.toString()) },
+)
+
+internal fun PipelineTemplateBody.toPipelineTemplate(expectedId: UUID?, expectedVersion: Int?): PipelineTemplate {
+    val templateId = parseUuid(id)
+    require(templateId != UUID(0, 0) && (expectedId == null || templateId == expectedId) &&
+        version > 0 && (expectedVersion == null || expectedVersion == version))
     require(draft.name.isNotBlank() && draft.stages.isNotEmpty())
     val stages = draft.stages.map { stage ->
         require(stage.name.isNotBlank() && (stage.slaHours == null || stage.slaHours in 1..8760))
@@ -58,5 +71,5 @@ internal fun PipelineTemplateBody.toPipelineTemplate(expectedId: UUID, expectedV
         require(from in stageIds && to in stageIds && from != to)
         PipelineTransition(from, to)
     }
-    return PipelineTemplate(expectedId, draft.name, version, Instant.parse(createdAt), stages, transitions)
+    return PipelineTemplate(templateId, draft.name, version, Instant.parse(createdAt), stages, transitions)
 }

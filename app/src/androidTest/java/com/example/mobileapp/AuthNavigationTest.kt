@@ -54,10 +54,12 @@ import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.PipelineDraft
 import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.PipelineTemplate
 import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.feature.pipeline.PipelineTemplateDetails
+import com.example.mobileapp.feature.pipeline.PipelineTemplateEditor
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.CandidateImportRow
@@ -359,6 +361,9 @@ class AuthNavigationTest {
                 AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun pipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int?) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun savePipelineTemplate(scope: StaffVacancyScope, original: PipelineTemplate?, draft: PipelineDraft) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun archivePipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -952,6 +957,33 @@ class AuthNavigationTest {
         compose.runOnIdle { assertEquals(true, archived) }
         assertEquals(listOf(null, 3, null, null), requested)
         assertEquals(listOf(4, 5), archiveAttempts)
+    }
+
+    @Test
+    fun pipelineEditorBlocksDisconnectedStagesAndStaleWrites() {
+        val id = UUID(0, 294)
+        val first = PipelineStage(UUID(0, 295), "Inbox", ApplicationStage.New, 24, UserRole.Hr)
+        val template = PipelineTemplate(id, "Engineering", 2, Instant.EPOCH, listOf(first), emptyList())
+        var draft: PipelineDraft? = null
+        var reloaded = false
+        compose.setContent {
+            PipelineTemplateEditor(template, { submitted ->
+                draft = submitted
+                AuthResult.Failure(AuthIssue.Conflict)
+            }, {}, { reloaded = true }, {}, {})
+        }
+        click(R.string.pipeline_edit_add_stage)
+        text(R.string.pipeline_edit_save).assertIsNotEnabled()
+        click(R.string.pipeline_edit_remove_stage)
+        enter(R.string.pipeline_edit_name, " updated")
+        click(R.string.pipeline_edit_save)
+        text(R.string.pipeline_edit_save).assertIsNotEnabled()
+        text(R.string.pipeline_edit_reload_notice).performScrollTo().assertIsDisplayed()
+        click(R.string.templates_latest)
+        compose.runOnIdle {
+            assertEquals(true, reloaded)
+            assertEquals(listOf(first), draft?.stages)
+        }
     }
 
     private fun mount(
