@@ -8,6 +8,7 @@ import com.example.mobileapp.data.ApiApplicationRepository
 import com.example.mobileapp.data.ApplicationApi
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.ApplicationStage
+import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.data.AuthApi
 import com.example.mobileapp.data.apiTransport
 import com.example.mobileapp.domain.AuthField
@@ -878,6 +879,66 @@ class AuthSessionTest {
         assertEquals("Bearer access-manager", server.takeRequest().getHeader("Authorization"))
         assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
         assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun recruiterIntakePostsCandidateAndApplicationWithPlacementAndKey() = runTest {
+        val session = login()
+        val org = UUID(0, 160)
+        val vacancy = UUID(0, 161)
+        val id = UUID(0, 162)
+        val placement = UUID(0, 163)
+        val key = UUID(0, 164)
+        server.enqueue(tokens("hr", membership = org, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val person = RecruitingCandidate(id, vacancy, "Synthetic")
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.registerCandidate(scope.copy(membershipId = id), vacancy,
+            person.displayName, "synthetic@example.test"))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"$id","vacancyId":"$vacancy","displayName":"Synthetic"}"""))
+        assertEquals(AuthResult.Success(person), repo.registerCandidate(scope, vacancy, person.displayName, "synthetic@example.test"))
+        val post = server.takeRequest()
+        assertEquals("/api/v1/candidates", post.path)
+        assertEquals("Bearer access-hr", post.getHeader("Authorization"))
+        assertEquals("""{"vacancyId":"$vacancy","displayName":"Synthetic","email":"synthetic@example.test"}""", post.body.readUtf8())
+
+        val applicationId = UUID(0, 165)
+        val body = applicationBody(applicationId, vacancy).dropLast(1) +
+            ""","candidateId":"$id","candidateDisplayName":"Synthetic","publicationId":"$placement"}"""
+        server.enqueue(MockResponse().setResponseCode(201).setBody(body))
+        assertEquals(applicationId, (repo.createStaffApplication(scope, person, placement, key) as AuthResult.Success).value.id)
+        val apply = server.takeRequest()
+        assertEquals("/api/v1/applications", apply.path)
+        assertEquals(key.toString(), apply.getHeader("Idempotency-Key"))
+        assertEquals("""{"vacancyId":"$vacancy","candidateId":"$id","publicationId":"$placement"}""", apply.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"candidate_exists"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.RecruitingCandidateExists),
+            repo.registerCandidate(scope, vacancy, "Other name", "synthetic@example.test"))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"code":"invalid_publication"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidPublication), repo.createStaffApplication(scope, person, placement, key))
+        server.takeRequest()
+    }
+
+    @Test
+    fun hiringManagerCannotRegisterCandidatesOrCreateApplications() = runTest {
+        val session = login()
+        val org = UUID(0, 166)
+        val vacancy = UUID(0, 167)
+        server.enqueue(tokens("manager", membership = org, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.registerCandidate(scope, vacancy, "Synthetic", "synthetic@example.test"))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.createStaffApplication(scope,
+            RecruitingCandidate(UUID(0, 168), vacancy, "Synthetic"), null, UUID(0, 169)))
+        assertEquals(2, server.requestCount)
     }
 
     private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {

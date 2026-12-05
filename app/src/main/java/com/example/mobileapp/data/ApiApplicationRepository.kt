@@ -9,6 +9,8 @@ import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CandidateApplication
 import com.example.mobileapp.domain.CandidateApplicationRepository
+import com.example.mobileapp.domain.RecruitingCandidate
+import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.StaffVacancyScope
@@ -29,6 +31,23 @@ internal class ApiApplicationRepository(
     private val io: CoroutineDispatcher,
     private val canReachServer: () -> Boolean,
 ) : CandidateApplicationRepository, StaffApplicationRepository {
+    override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String) =
+        staffIntakeRequest(scope, { body: RegisteredCandidateBody ->
+            require(parseUuid(body.vacancyId) == vacancyId && body.displayName.isNotBlank())
+            RecruitingCandidate(parseUuid(body.id), vacancyId, body.displayName)
+        }) { bearer -> registerCandidate(bearer, RegisterCandidateBody(vacancyId.toString(), name, email)) }
+
+    override suspend fun createStaffApplication(
+        scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?, key: UUID,
+    ) = staffIntakeRequest(scope, { body: StaffApplicationBody ->
+        body.toStaffApplication().also {
+            require(it.vacancyId == candidate.vacancyId && it.candidateId == candidate.id && it.publicationId == publicationId)
+        }
+    }) { bearer ->
+        createStaffApplication(bearer, key.toString(),
+            StaffApplyBody(candidate.vacancyId.toString(), candidate.id.toString(), publicationId?.toString()))
+    }
+
     override suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
         staffRequest(scope, { body: AccountPageResponse<StaffApplicationBody> ->
             body.applicationPage(page) { row ->
@@ -75,6 +94,10 @@ internal class ApiApplicationRepository(
         if (!scope.canBrowse) return AuthResult.Failure(AuthIssue.Forbidden)
         return session.staffVacancyRequest(scope, scope.role) { token -> request(token, 200, map, call) }
     }
+
+    private suspend fun <T, R> staffIntakeRequest(
+        scope: StaffVacancyScope, map: (T) -> R, call: suspend ApplicationApi.(String) -> Response<T>,
+    ): AuthResult<R> = session.staffVacancyRequest(scope, UserRole.Hr) { token -> request(token, 201, map, call) }
 
     private suspend fun <T, R> request(
         token: String, expected: Int, map: (T) -> R, call: suspend ApplicationApi.(String) -> Response<T>,

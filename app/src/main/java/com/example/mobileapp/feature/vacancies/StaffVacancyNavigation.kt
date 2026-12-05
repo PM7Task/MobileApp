@@ -19,6 +19,10 @@ import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.parseUuid
 import com.example.mobileapp.feature.auth.AuthViewModel
 import com.example.mobileapp.feature.applications.openStaffApplications
+import com.example.mobileapp.feature.applications.openStaffApplication
+import com.example.mobileapp.feature.applications.RecruitingCandidateScreen
+import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
+import com.example.mobileapp.domain.VacancyStatus
 import java.util.UUID
 
 internal const val STAFF_VACANCIES = "staff-vacancies"
@@ -32,6 +36,7 @@ private const val CREATE = "staff-vacancy-create"
 private const val EDIT = "staff-vacancy-edit"
 private const val PUBLICATIONS = "staff-vacancy-publications"
 private const val TRANSFER = "staff-vacancy-transfer"
+private const val INTAKE = "staff-candidate-intake"
 internal const val ADMIN_RECRUITER_TRANSFER = "admin-vacancy-transfer"
 
 internal fun NavGraphBuilder.staffVacancyRoutes(
@@ -40,7 +45,7 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
     scope: StaffVacancyScope?,
     auth: AuthViewModel,
     onLocalPermission: () -> Unit,
-    showApplications: Boolean = false,
+    applications: StaffApplicationsViewModel? = null,
 ) {
     if (model == null || scope == null) return
     val goBack = { navigation.popBackStack(); Unit }
@@ -83,7 +88,8 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
             { navigation.navigate("$EDIT/$id") { launchSingleTop = true } },
             { navigation.navigate("$PUBLICATIONS/$id") { launchSingleTop = true } },
             { navigation.navigate("$TRANSFER/$id") { launchSingleTop = true } },
-            onApplications = if (showApplications) ({ navigation.openStaffApplications(id) }) else null,
+            onApplications = if (applications != null) ({ navigation.openStaffApplications(id) }) else null,
+            onIntake = if (canCreate && applications != null) ({ navigation.navigate("$INTAKE/$id") { launchSingleTop = true } }) else null,
             onBack = goBack, onLocalPermission = onLocalPermission,
         )
     }
@@ -92,6 +98,36 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
         if (id != null) VacancyPublicationScreen(id, scope, model, goBack, onLocalPermission)
     }
     if (canCreate) {
+        if (applications != null) composable("$INTAKE/{id}") { entry ->
+            val id = entry.arguments?.getString("id")?.let(::vacancyFormId)
+            if (id != null) {
+                val result by produceState<AuthResult<StaffVacancyDetails>?>(null, id, scope) {
+                    value = model.detail(scope, id)
+                }
+                val vacancy = (result as? AuthResult.Success)?.value
+                if (vacancy?.summary?.status == VacancyStatus.Published) {
+                    RecruitingCandidateScreen(
+                        vacancy.summary.vacancy.title,
+                        { page -> model.publications(scope, id, page) },
+                        { name, email -> applications.registerCandidate(scope, id, name, email) },
+                        { candidate, placement -> applications.createApplication(scope, candidate, placement) },
+                        onApplied = { application ->
+                            navigation.popBackStack()
+                            navigation.openStaffApplication(application)
+                        },
+                        onApplications = {
+                            navigation.popBackStack()
+                            navigation.openStaffApplications(id)
+                        },
+                        onBack = goBack, onLocalPermission = onLocalPermission,
+                    )
+                } else AuthPage(R.string.intake_title, result == null) {
+                    StaffVacancyFailure(result as? AuthResult.Failure, onLocalPermission)
+                    if (vacancy != null) Text(stringResource(R.string.intake_vacancy_unavailable))
+                    AuthTextAction(R.string.appearance_back, onClick = goBack)
+                }
+            }
+        }
         composable("$TRANSFER/{id}") { entry ->
             val id = entry.arguments?.getString("id")?.let(::vacancyTransferId)
             if (id != null) {

@@ -13,6 +13,15 @@ import retrofit2.http.Query
 internal class ApplyBody(val vacancyId: String)
 
 @Serializable
+internal class RegisterCandidateBody(val vacancyId: String, val displayName: String, val email: String)
+
+@Serializable
+internal class RegisteredCandidateBody(val id: String, val vacancyId: String, val displayName: String)
+
+@Serializable
+internal class StaffApplyBody(val vacancyId: String, val candidateId: String, val publicationId: String? = null)
+
+@Serializable
 internal class WithdrawBody(val version: Int)
 
 @Serializable
@@ -45,6 +54,19 @@ internal class StaffApplicationBody(
 )
 
 internal interface ApplicationApi {
+    @POST("api/v1/candidates")
+    suspend fun registerCandidate(
+        @Header("Authorization") authorization: String,
+        @Body body: RegisterCandidateBody,
+    ): Response<RegisteredCandidateBody>
+
+    @POST("api/v1/applications")
+    suspend fun createStaffApplication(
+        @Header("Authorization") authorization: String,
+        @Header("Idempotency-Key") key: String,
+        @Body body: StaffApplyBody,
+    ): Response<StaffApplicationBody>
+
     @GET("api/v1/applications")
     suspend fun staffList(
         @Header("Authorization") authorization: String,

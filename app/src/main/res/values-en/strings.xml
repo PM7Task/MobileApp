@@ -320,4 +320,17 @@
     <string name="staff_applications_vacancy">Vacancy applications</string>
     <string name="staff_applications_search">Search by vacancy or candidate name</string>
     <string name="staff_applications_source">Placement ID: %1$s</string>
+    <string name="intake_title">Add candidate</string>
+    <string name="intake_intro">Enter the name and email. After saving, you can create an application for this vacancy.</string>
+    <string name="intake_save_candidate">Save candidate</string>
+    <string name="intake_saved">Candidate “%1$s” was saved.</string>
+    <string name="intake_create_application">Create application</string>
+    <string name="intake_pick_publication">Choose placement</string>
+    <string name="intake_empty_publications">No active placements on this page.</string>
+    <string name="intake_no_publication">No placement</string>
+    <string name="intake_select_placement">Select placement</string>
+    <string name="intake_candidate_exists">This vacancy already has a candidate with this email and a different name.</string>
+    <string name="intake_invalid_publication">Choose an active placement for this vacancy or continue without one.</string>
+    <string name="intake_vacancy_unavailable">This vacancy is currently unavailable for manual registration or applications.</string>
+    <string name="intake_application_exists">This candidate already has an active application for this vacancy.</string>
 </resources>

@@ -279,7 +279,7 @@ private fun WorkspaceNavigation(
             } else null,
         )
         val canReadStaffApplications = staffScope?.canBrowse == true && staffApplications != null
-        staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission, showApplications = canReadStaffApplications)
+        staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission, staffApplications)
         if (staffScope?.canBrowse == true && staffApplications != null) {
             staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission)
         }

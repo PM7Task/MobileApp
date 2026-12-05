@@ -135,6 +135,7 @@ internal fun StaffVacancyDetailScreen(
     onPublications: () -> Unit,
     onTransfer: () -> Unit,
     onApplications: (() -> Unit)? = null,
+    onIntake: (() -> Unit)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -167,6 +168,9 @@ internal fun StaffVacancyDetailScreen(
                 for (action in detail.actions(scope)) {
                     AuthButton(vacancyActionLabel(action, detail.summary.status)) { selected = action }
                 }
+            }
+            if (stale == null && detail.summary.status == VacancyStatus.Published) {
+                onIntake?.let { AuthTextAction(R.string.intake_title, onClick = it) }
             }
             onApplications?.let { AuthTextAction(R.string.staff_applications_title, onClick = it) }
             AuthTextAction(R.string.publication_title, onClick = onPublications)

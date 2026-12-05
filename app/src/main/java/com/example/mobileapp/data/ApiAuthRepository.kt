@@ -207,6 +207,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
             "invalid_parent_department", "department_cycle" -> AuthIssue.DepartmentHierarchy
             "invalid_hiring_manager" -> AuthIssue.InvalidHiringManager
             "invalid_url" -> AuthIssue.InvalidPublicationUrl
+            "invalid_publication" -> AuthIssue.InvalidPublication
             "invalid_recruiter" -> AuthIssue.InvalidRecruiter
             else -> AuthIssue.InvalidInput
         }
@@ -217,6 +218,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition
             "publication_exists" -> AuthIssue.PublicationExists
             "application_exists" -> AuthIssue.ApplicationExists
+            "candidate_exists" -> AuthIssue.RecruitingCandidateExists
             "idempotency_conflict" -> AuthIssue.IdempotencyConflict
             else -> AuthIssue.Conflict
         }

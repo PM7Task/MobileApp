@@ -1,6 +1,8 @@
 package com.example.mobileapp.feature.applications
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.StaffVacancyScope
@@ -9,7 +11,20 @@ import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
-internal class StaffApplicationsViewModel @Inject constructor(private val repository: StaffApplicationRepository) : ViewModel() {
+internal class StaffApplicationsViewModel @Inject constructor(
+    private val repository: StaffApplicationRepository,
+    state: SavedStateHandle,
+) : ViewModel() {
+    private val submissions = ApplicationAttempts(state)
+
+    suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String) =
+        repository.registerCandidate(scope, vacancyId, name, email)
+
+    suspend fun createApplication(scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?) =
+        submissions.submit("staff.${scope.userId}.${scope.organizationId}.${candidate.vacancyId}.${candidate.id}.$publicationId") {
+            repository.createStaffApplication(scope, candidate, publicationId, it)
+        }
+
     suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
         repository.list(scope, vacancyId, page, query)
 

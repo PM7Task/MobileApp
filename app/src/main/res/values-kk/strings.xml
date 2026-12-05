@@ -320,4 +320,17 @@
     <string name="staff_applications_vacancy">Бос орынға берілген өтінімдер</string>
     <string name="staff_applications_search">Бос орын немесе кандидат аты бойынша іздеу</string>
     <string name="staff_applications_source">Орналастыру ID: %1$s</string>
+    <string name="intake_title">Кандидат қосу</string>
+    <string name="intake_intro">Аты мен электрондық поштасын енгізіңіз. Сақтағаннан кейін осы бос орынға өтінім жасауға болады.</string>
+    <string name="intake_save_candidate">Кандидатты сақтау</string>
+    <string name="intake_saved">«%1$s» кандидаты сақталды.</string>
+    <string name="intake_create_application">Өтінім жасау</string>
+    <string name="intake_pick_publication">Орналастыруды таңдау</string>
+    <string name="intake_empty_publications">Бұл бетте белсенді орналастырулар жоқ.</string>
+    <string name="intake_no_publication">Орналастырусыз</string>
+    <string name="intake_select_placement">Осы орналастыруды таңдау</string>
+    <string name="intake_candidate_exists">Бұл бос орында осы электрондық пошта басқа аты бар кандидатқа тіркелген.</string>
+    <string name="intake_invalid_publication">Осы бос орынның белсенді орналастыруын таңдаңыз немесе онсыз жалғастырыңыз.</string>
+    <string name="intake_vacancy_unavailable">Бұл бос орын үшін қазір кандидатты қолмен қосу немесе өтінім жасау мүмкін емес.</string>
+    <string name="intake_application_exists">Бұл кандидаттың осы бос орынға белсенді өтінімі бар.</string>
 </resources>

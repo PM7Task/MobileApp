@@ -34,6 +34,10 @@ internal fun NavController.openStaffApplications(vacancyId: UUID? = null) {
     navigate(if (vacancyId == null) LIST else "$LIST?vacancyId=$vacancyId") { launchSingleTop = true }
 }
 
+internal fun NavController.openStaffApplication(id: UUID) {
+    navigate("$DETAIL/$id") { launchSingleTop = true }
+}
+
 internal fun NavGraphBuilder.staffApplicationRoutes(
     navigation: NavController,
     scope: StaffVacancyScope,
@@ -56,7 +60,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             back, onLocalPermission,
         ) { application ->
             ListingCard(application.candidateName, application.vacancyTitle, {
-                navigation.navigate("$DETAIL/${application.id}") { launchSingleTop = true }
+                navigation.openStaffApplication(application.id)
             }) {
                 Text(stringResource(stageLabel(application.stage)))
                 Text(applicationDate(application.updatedAt))

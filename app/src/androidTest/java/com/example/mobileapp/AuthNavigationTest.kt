@@ -24,6 +24,7 @@ import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffApplicationRepository
+import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionTokenStore
 import com.example.mobileapp.data.AppearancePreferences
@@ -357,6 +358,10 @@ class AuthNavigationTest {
         val record = StaffApplication(UUID(0, 150), vacancy.id, vacancy.title, UUID(0, 151), "Synthetic Candidate",
             UUID(0, 152), ApplicationStage.New, null, Instant.EPOCH)
         val staffApplications = StaffApplicationsViewModel(object : StaffApplicationRepository {
+            override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun createStaffApplication(scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?, key: UUID) =
+                AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery): AuthResult<AccountPage<StaffApplication>> {
                 filteredVacancy = vacancyId
                 return AuthResult.Success(AccountPage(listOf(record), page, 20, 1))
@@ -366,7 +371,7 @@ class AuthNavigationTest {
 
             override suspend fun timeline(scope: StaffVacancyScope, id: UUID, page: Int) =
                 AuthResult.Success(AccountPage(listOf(ApplicationEvent(1, ApplicationStage.New, null, Instant.EPOCH)), page, 20, 1))
-        })
+        }, SavedStateHandle())
         mount(FixtureAuth().apply { contextRole = UserRole.HiringManager }, savedToken = "refresh-synthetic",
             staffVacancies = staff, staffApplications = staffApplications)
         click(R.string.staff_applications_title)
@@ -496,6 +501,55 @@ class AuthNavigationTest {
         assertEquals(1, withdrawnVersion)
         click(R.string.applications_history)
         text(R.string.applications_candidate_withdrew).assertIsDisplayed()
+    }
+
+    @Test
+    fun recruiterRegistersCandidateThenRetriesApplicationWithSameKey() {
+        val organization = UUID(0, 160)
+        val vacancy = UUID(0, 161)
+        val recruiter = UUID(0, 162)
+        val candidate = RecruitingCandidate(UUID(0, 163), vacancy, "Synthetic Candidate")
+        val record = StaffApplication(UUID(0, 164), vacancy, "Android", candidate.id, candidate.displayName,
+            null, ApplicationStage.New, null, Instant.EPOCH)
+        val scope = StaffVacancyScope(recruiter, organization, recruiter, null, UserRole.Hr)
+        val keys = mutableListOf<UUID>()
+        var input: Pair<String, String>? = null
+        var opened: UUID? = null
+        val model = StaffApplicationsViewModel(object : StaffApplicationRepository {
+            override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String): AuthResult<RecruitingCandidate> {
+                input = name to email
+                return AuthResult.Success(candidate)
+            }
+            override suspend fun createStaffApplication(scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?, key: UUID): AuthResult<StaffApplication> {
+                keys.add(key)
+                return if (keys.size == 1) AuthResult.Failure(AuthIssue.Network) else AuthResult.Success(record)
+            }
+            override suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun detail(scope: StaffVacancyScope, id: UUID) = AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun timeline(scope: StaffVacancyScope, id: UUID, page: Int) = AuthResult.Failure(AuthIssue.Forbidden)
+        }, SavedStateHandle())
+        compose.setContent {
+            com.example.mobileapp.feature.applications.RecruitingCandidateScreen(
+                "Android", { AuthResult.Success(AccountPage(emptyList(), it, 20, 0)) },
+                { name, email -> model.registerCandidate(scope, vacancy, name, email) },
+                { selected, publication -> model.createApplication(scope, selected, publication) },
+                { opened = it }, {}, {}, {},
+            )
+        }
+        text(R.string.intake_save_candidate).assertIsNotEnabled()
+        enter(R.string.auth_name, candidate.displayName)
+        enter(R.string.auth_email, "synthetic@example.test")
+        click(R.string.intake_save_candidate)
+        compose.onNodeWithText(context.getString(R.string.intake_saved, candidate.displayName)).assertIsDisplayed()
+        assertEquals(candidate.displayName to "synthetic@example.test", input)
+        assertEquals(emptyList<UUID>(), keys)
+        click(R.string.intake_create_application)
+        text(R.string.auth_network).assertIsDisplayed()
+        click(R.string.intake_create_application)
+        compose.waitUntil(10_000) { opened == record.id }
+        assertEquals(2, keys.size)
+        assertEquals(keys.first(), keys.last())
     }
 
     private fun mount(
