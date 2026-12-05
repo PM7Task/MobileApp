@@ -65,7 +65,52 @@ internal class CandidateImportReportBody(val succeeded: Int, val failed: Int, va
 @Serializable
 internal class CandidateImportOutcomeBody(val row: Int, val candidateId: String?, val applicationId: String?, val errorCode: String?)
 
+@Serializable
+internal class RecruitingCandidateCardBody(
+    val id: String,
+    val displayName: String,
+    val origin: String,
+    val createdAt: String,
+    val applicationCount: Long,
+    val lastApplicationAt: String?,
+)
+
+@Serializable
+internal class RecruitingCandidateEventBody(
+    val applicationId: String,
+    val vacancyId: String,
+    val vacancyTitle: String,
+    val version: Int,
+    val canonicalStage: String,
+    val statusReason: String?,
+    val occurredAt: String,
+)
+
 internal interface ApplicationApi {
+    @GET("api/v1/candidates")
+    suspend fun directory(
+        @Header("Authorization") authorization: String,
+        @Query("page") page: Int,
+        @Query("search") search: String?,
+        @Query("vacancyId") vacancyId: String?,
+        @Query("stage") stage: String?,
+        @Query("origin") origin: String?,
+        @Query("sort") sort: String,
+    ): Response<AccountPageResponse<RecruitingCandidateCardBody>>
+
+    @GET("api/v1/candidates/{id}")
+    suspend fun candidateCard(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+    ): Response<RecruitingCandidateCardBody>
+
+    @GET("api/v1/candidates/{id}/timeline")
+    suspend fun candidateTimeline(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Query("page") page: Int,
+    ): Response<AccountPageResponse<RecruitingCandidateEventBody>>
+
     @POST("api/v1/candidates/import")
     suspend fun importCandidates(
         @Header("Authorization") authorization: String,

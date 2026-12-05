@@ -23,6 +23,7 @@ import com.example.mobileapp.feature.applications.CandidateImportScreen
 import com.example.mobileapp.feature.applications.openStaffApplication
 import com.example.mobileapp.feature.applications.RecruitingCandidateScreen
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
+import com.example.mobileapp.feature.candidates.openRecruitingDirectory
 import com.example.mobileapp.domain.VacancyStatus
 import java.util.UUID
 
@@ -48,6 +49,7 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
     auth: AuthViewModel,
     onLocalPermission: () -> Unit,
     applications: StaffApplicationsViewModel? = null,
+    showCandidates: Boolean = false,
 ) {
     if (model == null || scope == null) return
     val goBack = { navigation.popBackStack(); Unit }
@@ -91,6 +93,7 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
             { navigation.navigate("$PUBLICATIONS/$id") { launchSingleTop = true } },
             { navigation.navigate("$TRANSFER/$id") { launchSingleTop = true } },
             onApplications = if (applications != null) ({ navigation.openStaffApplications(id) }) else null,
+            onCandidates = if (showCandidates && canCreate) ({ navigation.openRecruitingDirectory(id) }) else null,
             onIntake = if (canCreate && applications != null) ({ navigation.navigate("$INTAKE/$id") { launchSingleTop = true } }) else null,
             onImport = if (canCreate && applications != null) ({ navigation.navigate("$IMPORT/$id") { launchSingleTop = true } }) else null,
             onBack = goBack, onLocalPermission = onLocalPermission,

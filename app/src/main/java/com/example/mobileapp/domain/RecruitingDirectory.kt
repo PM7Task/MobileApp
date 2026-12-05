@@ -1,0 +1,44 @@
+package com.example.mobileapp.domain
+
+import java.time.Instant
+import java.util.UUID
+
+internal enum class CandidateOrigin(val wireName: String) {
+    SelfApplied("selfApplied"), StaffIntake("staffIntake"),
+}
+
+internal enum class CandidateSort(val wireName: String) {
+    Recent("-createdAt"), Oldest("createdAt"), Name("name"), NameDescending("-name"),
+}
+
+internal data class RecruitingDirectoryQuery(
+    val search: String = "",
+    val stage: ApplicationStage? = null,
+    val origin: CandidateOrigin? = null,
+    val sort: CandidateSort = CandidateSort.Recent,
+)
+
+internal data class RecruitingCandidateCard(
+    val id: UUID,
+    val name: String,
+    val origin: CandidateOrigin?,
+    val createdAt: Instant,
+    val applicationCount: Long,
+    val lastApplicationAt: Instant?,
+)
+
+internal data class RecruitingCandidateEvent(
+    val applicationId: UUID,
+    val vacancyId: UUID,
+    val vacancyTitle: String,
+    val version: Int,
+    val stage: ApplicationStage?,
+    val statusReason: String?,
+    val occurredAt: Instant,
+)
+
+internal interface RecruitingDirectoryRepository {
+    suspend fun candidates(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: RecruitingDirectoryQuery): AuthResult<AccountPage<RecruitingCandidateCard>>
+    suspend fun candidate(scope: StaffVacancyScope, id: UUID): AuthResult<RecruitingCandidateCard>
+    suspend fun candidateTimeline(scope: StaffVacancyScope, id: UUID, page: Int): AuthResult<AccountPage<RecruitingCandidateEvent>>
+}

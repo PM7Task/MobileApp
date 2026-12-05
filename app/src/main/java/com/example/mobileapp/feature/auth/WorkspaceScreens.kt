@@ -52,6 +52,7 @@ internal fun WorkspaceScreen(
     onVacancyTemplates: (() -> Unit)? = null,
     onApplications: (() -> Unit)? = null,
     onStaffApplications: (() -> Unit)? = null,
+    onRecruitingDirectory: (() -> Unit)? = null,
     onOrganization: (() -> Unit)? = null,
 ) {
     var confirmLogout by remember { mutableStateOf(false) }
@@ -68,6 +69,7 @@ internal fun WorkspaceScreen(
         onVacancies?.let { AuthButton(R.string.vacancies_title, !state.busy, it) }
         onApplications?.let { AuthButton(R.string.applications_title, !state.busy, it) }
         onStaffApplications?.let { AuthButton(R.string.staff_applications_title, !state.busy, it) }
+        onRecruitingDirectory?.let { AuthButton(R.string.recruiting_candidates_title, !state.busy, it) }
         onProfile?.let { AuthButton(R.string.account_profile, !state.busy, it) }
         onOrganization?.let { AuthButton(R.string.account_organization, !state.busy, it) }
         AuthButton(R.string.auth_switch_context, !state.busy, onContext)

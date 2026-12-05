@@ -353,4 +353,20 @@
     <string name="candidate_import_columns">Число полей не совпадает с заголовком.</string>
     <string name="candidate_import_publication">Укажите корректный UUID размещения или оставьте поле пустым.</string>
     <string name="candidate_import_failed_row">Сервер не обработал строку.</string>
+    <string name="recruiting_candidates_title">Каталог кандидатов</string>
+    <string name="recruiting_candidates_vacancy">Кандидаты на вакансию</string>
+    <string name="recruiting_candidates_empty">Кандидаты по этим условиям не найдены.</string>
+    <string name="recruiting_candidates_search">Поиск по имени кандидата</string>
+    <string name="recruiting_candidates_origin">Происхождение записи</string>
+    <string name="recruiting_candidates_all_origins">Все варианты</string>
+    <string name="recruiting_candidates_self_applied">Кандидат откликнулся сам</string>
+    <string name="recruiting_candidates_staff_intake">Добавлен HR</string>
+    <string name="recruiting_candidates_origin_unknown">Происхождение неизвестно</string>
+    <string name="recruiting_candidates_count">Отклики: %1$d</string>
+    <string name="recruiting_candidate_card">Карточка кандидата</string>
+    <string name="recruiting_candidates_since">Добавлен %1$s</string>
+    <string name="recruiting_candidates_last_application">Последнее изменение отклика: %1$s</string>
+    <string name="recruiting_candidate_history">История кандидата</string>
+    <string name="recruiting_candidates_name_order">По имени, А–Я</string>
+    <string name="recruiting_candidates_name_reverse">По имени, Я–А</string>
 </resources>

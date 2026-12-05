@@ -14,6 +14,7 @@ import com.example.mobileapp.domain.PublicVacancyRepository
 import com.example.mobileapp.domain.StaffVacancyRepository
 import com.example.mobileapp.domain.CandidateApplicationRepository
 import com.example.mobileapp.domain.StaffApplicationRepository
+import com.example.mobileapp.domain.RecruitingDirectoryRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -74,6 +75,9 @@ internal object AppModule {
 
     @Provides
     fun staffApplications(repository: ApiApplicationRepository): StaffApplicationRepository = repository
+
+    @Provides
+    fun recruitingDirectory(repository: ApiApplicationRepository): RecruitingDirectoryRepository = repository
 
     @Provides
     @Singleton

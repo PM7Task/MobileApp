@@ -15,6 +15,16 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
+import com.example.mobileapp.domain.CandidateOrigin
+import com.example.mobileapp.domain.RecruitingCandidateCard
+import com.example.mobileapp.domain.RecruitingCandidateEvent
+import com.example.mobileapp.domain.RecruitingDirectoryQuery
+import com.example.mobileapp.domain.RecruitingDirectoryRepository
+import com.example.mobileapp.feature.candidates.RECRUITING_DIRECTORY
+import com.example.mobileapp.feature.candidates.RecruitingDirectoryViewModel
+import com.example.mobileapp.feature.candidates.recruitingDirectoryRoutes
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -630,6 +640,44 @@ class AuthNavigationTest {
         } finally {
             csv.delete()
         }
+    }
+
+    @Test
+    fun recruiterOpensDirectoryCardAndTheApplicationFromHistory() {
+        val user = UUID(0, 181)
+        val scope = StaffVacancyScope(user, UUID(0, 182), UUID(0, 183), null, UserRole.Hr)
+        val card = RecruitingCandidateCard(UUID(0, 184), "Synthetic Person", CandidateOrigin.StaffIntake,
+            Instant.EPOCH, 1, Instant.EPOCH)
+        val event = RecruitingCandidateEvent(UUID(0, 185), UUID(0, 186), "Synthetic vacancy",
+            1, ApplicationStage.New, null, Instant.EPOCH)
+        var link: UUID? = null
+        var searched: String? = null
+        val model = RecruitingDirectoryViewModel(object : RecruitingDirectoryRepository {
+            override suspend fun candidates(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: RecruitingDirectoryQuery): AuthResult<AccountPage<RecruitingCandidateCard>> {
+                searched = query.search
+                return AuthResult.Success(AccountPage(listOf(card), page, 20, 1))
+            }
+
+            override suspend fun candidate(scope: StaffVacancyScope, id: UUID) = AuthResult.Success(card)
+
+            override suspend fun candidateTimeline(scope: StaffVacancyScope, id: UUID, page: Int) =
+                AuthResult.Success(AccountPage(listOf(event), page, 20, 1))
+        })
+        compose.setContent {
+            val nav = rememberNavController()
+            NavHost(nav, startDestination = RECRUITING_DIRECTORY) {
+                recruitingDirectoryRoutes(nav, scope, model, {}, { link = it })
+            }
+        }
+        enter(R.string.recruiting_candidates_search, "Synthetic")
+        click(R.string.vacancies_find)
+        compose.onNodeWithText(card.name).performScrollTo().performClick()
+        text(R.string.recruiting_candidate_card).assertIsDisplayed()
+        text(R.string.recruiting_candidates_staff_intake).assertIsDisplayed()
+        assertEquals("Synthetic", searched)
+        click(R.string.recruiting_candidate_history)
+        compose.onNodeWithText(event.vacancyTitle).performScrollTo().performClick()
+        assertEquals(event.applicationId, link)
     }
 
     private fun mount(

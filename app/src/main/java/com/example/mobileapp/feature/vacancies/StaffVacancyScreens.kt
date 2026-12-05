@@ -135,6 +135,7 @@ internal fun StaffVacancyDetailScreen(
     onPublications: () -> Unit,
     onTransfer: () -> Unit,
     onApplications: (() -> Unit)? = null,
+    onCandidates: (() -> Unit)? = null,
     onIntake: (() -> Unit)? = null,
     onImport: (() -> Unit)? = null,
     onBack: () -> Unit,
@@ -175,6 +176,7 @@ internal fun StaffVacancyDetailScreen(
                 onImport?.let { AuthTextAction(R.string.candidate_import_title, onClick = it) }
             }
             onApplications?.let { AuthTextAction(R.string.staff_applications_title, onClick = it) }
+            onCandidates?.let { AuthTextAction(R.string.recruiting_candidates_vacancy, onClick = it) }
             AuthTextAction(R.string.publication_title, onClick = onPublications)
             detail.template?.let { Text(stringResource(R.string.templates_origin, it.id.toString(), it.version)) }
             Text(detail.content.description)

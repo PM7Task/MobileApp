@@ -351,4 +351,20 @@
     <string name="candidate_import_columns">The field count does not match the header.</string>
     <string name="candidate_import_publication">Enter a valid placement UUID or leave the field empty.</string>
     <string name="candidate_import_failed_row">The server could not process this row.</string>
+    <string name="recruiting_candidates_title">Candidate directory</string>
+    <string name="recruiting_candidates_vacancy">Candidates for this vacancy</string>
+    <string name="recruiting_candidates_empty">No matching candidates.</string>
+    <string name="recruiting_candidates_search">Search by candidate name</string>
+    <string name="recruiting_candidates_origin">Candidate origin</string>
+    <string name="recruiting_candidates_all_origins">All origins</string>
+    <string name="recruiting_candidates_self_applied">Self-applied</string>
+    <string name="recruiting_candidates_staff_intake">Added by HR</string>
+    <string name="recruiting_candidates_origin_unknown">Unknown origin</string>
+    <string name="recruiting_candidates_count">Applications: %1$d</string>
+    <string name="recruiting_candidate_card">Candidate details</string>
+    <string name="recruiting_candidates_since">Added %1$s</string>
+    <string name="recruiting_candidates_last_application">Latest application update: %1$s</string>
+    <string name="recruiting_candidate_history">Candidate history</string>
+    <string name="recruiting_candidates_name_order">Name, A–Z</string>
+    <string name="recruiting_candidates_name_reverse">Name, Z–A</string>
 </resources>

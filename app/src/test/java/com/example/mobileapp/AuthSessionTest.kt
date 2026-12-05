@@ -9,6 +9,9 @@ import com.example.mobileapp.data.ApplicationApi
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.domain.RecruitingCandidate
+import com.example.mobileapp.domain.RecruitingDirectoryQuery
+import com.example.mobileapp.domain.CandidateOrigin
+import com.example.mobileapp.domain.CandidateSort
 import com.example.mobileapp.domain.CandidateImportEntry
 import com.example.mobileapp.domain.CandidateImportRow
 import com.example.mobileapp.data.AuthApi
@@ -983,6 +986,73 @@ class AuthSessionTest {
         assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.importCandidates(scope, vacancy, rows))
         server.takeRequest()
         assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun recruitingDirectoryUsesServerFiltersAndKeepsTheVacancyLinkInHistory() = runTest {
+        val session = login()
+        val org = UUID(0, 181)
+        val vacancy = UUID(0, 182)
+        val candidate = UUID(0, 183)
+        val application = UUID(0, 184)
+        server.enqueue(tokens("hr", membership = org, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val card = """{"id":"$candidate","displayName":"Synthetic","origin":"staffIntake",
+            "createdAt":"2026-12-05T00:01:00+00:00","applicationCount":"2","lastApplicationAt":"2026-12-05T02:03:00Z"}"""
+        server.enqueue(MockResponse().setBody("""{"items":[$card],"page":2,"pageSize":20,"total":"22"}"""))
+        val query = RecruitingDirectoryQuery("Synthetic", ApplicationStage.Screening, CandidateOrigin.StaffIntake, CandidateSort.NameDescending)
+        val listed = (repo.candidates(scope, vacancy, 2, query) as AuthResult.Success).value.items.single()
+        assertEquals(CandidateOrigin.StaffIntake, listed.origin)
+        assertEquals(2L, listed.applicationCount)
+        val list = server.takeRequest()
+        assertEquals("/api/v1/candidates?page=2&search=Synthetic&vacancyId=$vacancy&stage=screening&origin=staffIntake&sort=-name", list.path)
+        assertEquals("Bearer access-hr", list.getHeader("Authorization"))
+
+        server.enqueue(MockResponse().setBody(card))
+        assertEquals(AuthResult.Success(listed), repo.candidate(scope, candidate))
+        assertEquals("/api/v1/candidates/$candidate", server.takeRequest().path)
+
+        val event = """{"applicationId":"$application","vacancyId":"$vacancy","vacancyTitle":"Android","version":3,
+            "canonicalStage":"screening","statusReason":null,"occurredAt":"2026-12-05T02:03:00Z"}"""
+        server.enqueue(MockResponse().setBody("""{"items":[$event],"page":1,"pageSize":20,"total":"1"}"""))
+        val history = (repo.candidateTimeline(scope, candidate, 1) as AuthResult.Success).value.items.single()
+        assertEquals(application, history.applicationId)
+        assertEquals(vacancy, history.vacancyId)
+        assertEquals(ApplicationStage.Screening, history.stage)
+        assertEquals("/api/v1/candidates/$candidate/timeline?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun recruitingDirectoryRejectsOtherRolesAndStopsAfterContextChangeOnRefresh() = runTest {
+        val session = login()
+        val org = UUID(0, 185)
+        val candidate = UUID(0, 186)
+        server.enqueue(tokens("manager", membership = org, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        fun scope() = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.candidate(scope(), candidate))
+        server.enqueue(tokens("hr", membership = org, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"code":"not_found"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.NotFound), repo.candidates(scope(), candidate, 1, RecruitingDirectoryQuery()))
+        server.takeRequest()
+
+        val current = scope()
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(tokens("other-scope", membership = candidate, role = "hr"))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.candidateTimeline(current, candidate, 1))
+        assertEquals("/api/v1/candidates/$candidate/timeline?page=1", server.takeRequest().path)
+        assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
+        assertEquals(6, server.requestCount)
     }
 
     private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {

@@ -19,6 +19,7 @@ import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.parseUuid
+import com.example.mobileapp.feature.candidates.openRecruitingCandidate
 import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthPage
@@ -43,6 +44,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
     scope: StaffVacancyScope,
     model: StaffApplicationsViewModel,
     onLocalPermission: () -> Unit,
+    showCandidate: Boolean = false,
 ) {
     if (!scope.canBrowse) return
     val back = { navigation.popBackStack(); Unit }
@@ -72,6 +74,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
         if (id != null) StaffApplicationDetailScreen(
             { model.detail(scope, id) },
             { navigation.navigate("$TIMELINE/$id") { launchSingleTop = true } },
+            if (showCandidate) navigation::openRecruitingCandidate else null,
             back, onLocalPermission,
         )
     }
@@ -87,6 +90,7 @@ private fun applicationId(value: String) = runCatching { parseUuid(value) }.getO
 private fun StaffApplicationDetailScreen(
     load: suspend () -> AuthResult<StaffApplication>,
     onHistory: () -> Unit,
+    onCandidate: ((UUID) -> Unit)?,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -107,6 +111,7 @@ private fun StaffApplicationDetailScreen(
                 Text(applicationDate(item.updatedAt))
                 item.publicationId?.let { Text(stringResource(R.string.staff_applications_source, it.toString())) }
                 AuthButton(R.string.applications_history, onClick = onHistory)
+                onCandidate?.let { AuthTextAction(R.string.recruiting_candidate_card) { it(item.candidateId) } }
             }
             is AuthResult.Failure -> AuthFailure(response, onLocalPermission)
             null -> Unit

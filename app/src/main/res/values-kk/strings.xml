@@ -351,4 +351,20 @@
     <string name="candidate_import_columns">Өрістер саны тақырыпқа сәйкес келмейді.</string>
     <string name="candidate_import_publication">Орналастырудың жарамды UUID мәнін енгізіңіз немесе бос қалдырыңыз.</string>
     <string name="candidate_import_failed_row">Сервер жолды өңдей алмады.</string>
+    <string name="recruiting_candidates_title">Кандидаттар каталогы</string>
+    <string name="recruiting_candidates_vacancy">Осы бос орынның кандидаттары</string>
+    <string name="recruiting_candidates_empty">Осы шарттар бойынша кандидаттар табылмады.</string>
+    <string name="recruiting_candidates_search">Кандидат аты бойынша іздеу</string>
+    <string name="recruiting_candidates_origin">Жазбаның шығу тегі</string>
+    <string name="recruiting_candidates_all_origins">Барлық нұсқа</string>
+    <string name="recruiting_candidates_self_applied">Кандидат өзі өтінім берді</string>
+    <string name="recruiting_candidates_staff_intake">HR қосты</string>
+    <string name="recruiting_candidates_origin_unknown">Шығу тегі белгісіз</string>
+    <string name="recruiting_candidates_count">Өтінімдер: %1$d</string>
+    <string name="recruiting_candidate_card">Кандидат карточкасы</string>
+    <string name="recruiting_candidates_since">Қосылған күні: %1$s</string>
+    <string name="recruiting_candidates_last_application">Өтінімнің соңғы өзгерісі: %1$s</string>
+    <string name="recruiting_candidate_history">Кандидат тарихы</string>
+    <string name="recruiting_candidates_name_order">Аты бойынша, А–Я</string>
+    <string name="recruiting_candidates_name_reverse">Аты бойынша, Я–А</string>
 </resources>

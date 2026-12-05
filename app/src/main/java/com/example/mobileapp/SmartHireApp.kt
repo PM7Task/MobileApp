@@ -41,6 +41,9 @@ import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.feature.applications.openStaffApplications
 import com.example.mobileapp.feature.applications.staffApplicationRoutes
+import com.example.mobileapp.feature.candidates.RecruitingDirectoryViewModel
+import com.example.mobileapp.feature.candidates.openRecruitingDirectory
+import com.example.mobileapp.feature.candidates.recruitingDirectoryRoutes
 import com.example.mobileapp.feature.applications.MY_APPLICATIONS
 import com.example.mobileapp.feature.applications.VacancyApplicationAction
 import com.example.mobileapp.feature.applications.applicationRoutes
@@ -90,6 +93,7 @@ internal fun SmartHireApp(
     staffVacancies: StaffVacanciesViewModel? = null,
     applications: CandidateApplicationsViewModel? = null,
     staffApplications: StaffApplicationsViewModel? = null,
+    recruitingDirectory: RecruitingDirectoryViewModel? = null,
 ) {
     var pendingVacancy by rememberSaveable { mutableStateOf<String?>(null) }
     val theme by appearance.theme.collectAsStateWithLifecycle()
@@ -126,7 +130,7 @@ internal fun SmartHireApp(
                 ) {
                     WorkspaceNavigation(
                         account, ui, auth, appearance, theme, onLocalPermission, vacancies, staffVacancies,
-                        applications, staffApplications, pendingVacancy, { pendingVacancy = null },
+                        applications, staffApplications, recruitingDirectory, pendingVacancy, { pendingVacancy = null },
                     )
                 }
             }
@@ -249,6 +253,7 @@ private fun WorkspaceNavigation(
     staffVacancies: StaffVacanciesViewModel?,
     applications: CandidateApplicationsViewModel?,
     staffApplications: StaffApplicationsViewModel?,
+    recruitingDirectory: RecruitingDirectoryViewModel?,
     pendingVacancy: String?,
     clearPendingVacancy: () -> Unit,
 ) {
@@ -279,9 +284,13 @@ private fun WorkspaceNavigation(
             } else null,
         )
         val canReadStaffApplications = staffScope?.canBrowse == true && staffApplications != null
-        staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission, staffApplications)
+        val canReadDirectory = staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null
+        staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission, staffApplications, canReadDirectory)
         if (staffScope?.canBrowse == true && staffApplications != null) {
-            staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission)
+            staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory)
+        }
+        if (staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null) {
+            recruitingDirectoryRoutes(navigation, staffScope, recruitingDirectory, onLocalPermission)
         }
         if (candidateApplications != null) applicationRoutes(navigation, account.user.id, candidateApplications, onLocalPermission)
         composable(home) {
@@ -304,6 +313,7 @@ private fun WorkspaceNavigation(
                 } else null,
                 onApplications = if (candidateApplications != null) ({ navigation.open(MY_APPLICATIONS) }) else null,
                 onStaffApplications = if (canReadStaffApplications) ({ navigation.openStaffApplications() }) else null,
+                onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
                 onVacancyTemplates = if (staffScope?.role == UserRole.Admin && staffVacancies != null) {
                     { navigation.open(VACANCY_TEMPLATES) }
                 } else null,

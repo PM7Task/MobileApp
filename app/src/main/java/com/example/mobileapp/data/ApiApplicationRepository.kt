@@ -13,6 +13,11 @@ import com.example.mobileapp.domain.CandidateImportOutcome
 import com.example.mobileapp.domain.CandidateImportRow
 import com.example.mobileapp.domain.MAX_IMPORT_ROWS
 import com.example.mobileapp.domain.RecruitingCandidate
+import com.example.mobileapp.domain.RecruitingCandidateCard
+import com.example.mobileapp.domain.RecruitingCandidateEvent
+import com.example.mobileapp.domain.RecruitingDirectoryQuery
+import com.example.mobileapp.domain.RecruitingDirectoryRepository
+import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffApplicationRepository
@@ -33,7 +38,29 @@ internal class ApiApplicationRepository(
     private val json: Json,
     private val io: CoroutineDispatcher,
     private val canReachServer: () -> Boolean,
-) : CandidateApplicationRepository, StaffApplicationRepository {
+) : CandidateApplicationRepository, StaffApplicationRepository, RecruitingDirectoryRepository {
+    override suspend fun candidates(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: RecruitingDirectoryQuery) =
+        recruiterRequest(scope, 200, { body: AccountPageResponse<RecruitingCandidateCardBody> ->
+            body.applicationPage(page) { it.toCandidateCard() }
+        }) { bearer ->
+            directory(bearer, page, query.search.ifBlank { null }, vacancyId?.toString(),
+                query.stage?.wireName, query.origin?.wireName, query.sort.wireName)
+        }
+
+    override suspend fun candidate(scope: StaffVacancyScope, id: UUID) =
+        recruiterRequest(scope, 200, { body: RecruitingCandidateCardBody -> body.toCandidateCard(id) }) {
+            bearer -> candidateCard(bearer, id.toString())
+        }
+
+    override suspend fun candidateTimeline(scope: StaffVacancyScope, id: UUID, page: Int) =
+        recruiterRequest(scope, 200, { body: AccountPageResponse<RecruitingCandidateEventBody> ->
+            body.applicationPage(page) {
+                require(it.version > 0)
+                RecruitingCandidateEvent(parseUuid(it.applicationId), parseUuid(it.vacancyId), it.vacancyTitle, it.version,
+                    stage(it.canonicalStage), it.statusReason, Instant.parse(it.occurredAt))
+            }
+        }) { bearer -> candidateTimeline(bearer, id.toString(), page) }
+
     override suspend fun importCandidates(
         scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>,
     ): AuthResult<List<CandidateImportOutcome>> {
@@ -48,14 +75,14 @@ internal class ApiApplicationRepository(
     }
 
     override suspend fun registerCandidate(scope: StaffVacancyScope, vacancyId: UUID, name: String, email: String) =
-        staffIntakeRequest(scope, { body: RegisteredCandidateBody ->
+        recruiterRequest(scope, 201, { body: RegisteredCandidateBody ->
             require(parseUuid(body.vacancyId) == vacancyId && body.displayName.isNotBlank())
             RecruitingCandidate(parseUuid(body.id), vacancyId, body.displayName)
         }) { bearer -> registerCandidate(bearer, RegisterCandidateBody(vacancyId.toString(), name, email)) }
 
     override suspend fun createStaffApplication(
         scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?, key: UUID,
-    ) = staffIntakeRequest(scope, { body: StaffApplicationBody ->
+    ) = recruiterRequest(scope, 201, { body: StaffApplicationBody ->
         body.toStaffApplication().also {
             require(it.vacancyId == candidate.vacancyId && it.candidateId == candidate.id && it.publicationId == publicationId)
         }
@@ -111,9 +138,9 @@ internal class ApiApplicationRepository(
         return session.staffVacancyRequest(scope, scope.role) { token -> request(token, 200, map, call) }
     }
 
-    private suspend fun <T, R> staffIntakeRequest(
-        scope: StaffVacancyScope, map: (T) -> R, call: suspend ApplicationApi.(String) -> Response<T>,
-    ): AuthResult<R> = session.staffVacancyRequest(scope, UserRole.Hr) { token -> request(token, 201, map, call) }
+    private suspend fun <T, R> recruiterRequest(
+        scope: StaffVacancyScope, status: Int, map: (T) -> R, call: suspend ApplicationApi.(String) -> Response<T>,
+    ): AuthResult<R> = session.staffVacancyRequest(scope, UserRole.Hr) { token -> request(token, status, map, call) }
 
     private suspend fun <T, R> request(
         token: String, expected: Int, map: (T) -> R, call: suspend ApplicationApi.(String) -> Response<T>,
@@ -142,6 +169,13 @@ internal class ApiApplicationRepository(
             AuthResult.Failure(AuthIssue.Unexpected)
         }
     }
+}
+
+private fun RecruitingCandidateCardBody.toCandidateCard(expected: UUID? = null): RecruitingCandidateCard {
+    val id = parseUuid(id)
+    require((expected == null || expected == id) && displayName.isNotBlank() && applicationCount >= 0)
+    return RecruitingCandidateCard(id, displayName, CandidateOrigin.entries.firstOrNull { it.wireName == origin },
+        Instant.parse(createdAt), applicationCount, lastApplicationAt?.let(Instant::parse))
 }
 
 private fun CandidateImportReportBody.toOutcomes(size: Int): List<CandidateImportOutcome> {
