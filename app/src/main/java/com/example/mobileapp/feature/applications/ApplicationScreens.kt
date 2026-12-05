@@ -258,7 +258,8 @@ internal fun applicationDate(value: Instant): String {
 
 @Composable
 internal fun ApplicationReason(value: String?) {
-    if (value == "candidate_withdrew") Text(stringResource(R.string.applications_candidate_withdrew))
+    if (value == "candidate_merged") Text(stringResource(R.string.candidate_merge_history))
+    else if (value == "candidate_withdrew") Text(stringResource(R.string.applications_candidate_withdrew))
     else if (!value.isNullOrBlank()) Text(value)
 }
 

@@ -406,4 +406,21 @@
     <string name="candidate_duplicates_same_phone">Совпадает телефон</string>
     <string name="candidate_duplicates_same_name">Совпадает отображаемое имя</string>
     <string name="candidate_duplicates_unknown">Другой признак совпадения</string>
+    <string name="candidate_merge_review">Проверка объединения</string>
+    <string name="candidate_merge_review_named">Сравнить с кандидатом «%1$s»</string>
+    <string name="candidate_merge_action">Объединить карточки</string>
+    <string name="candidate_merge_target">Сохранится карточка «%1$s»</string>
+    <string name="candidate_merge_source">Будет архивирована карточка «%1$s»</string>
+    <string name="candidate_merge_swap">Поменять направление</string>
+    <string name="candidate_merge_missing_versions">Для объединения нужны версии обеих карточек.</string>
+    <string name="candidate_merge_source_rule">Исходной может быть только запись, которую HR добавил вручную.</string>
+    <string name="candidate_merge_reason">Причина объединения</string>
+    <string name="candidate_merge_confirm">Перенести отклики из «%1$s» в «%2$s» и архивировать исходную карточку?</string>
+    <string name="candidate_merge_success">Карточки объединены. Перенесено откликов: %1$d.</string>
+    <string name="candidate_merge_open_target">Открыть сохранённую карточку</string>
+    <string name="candidate_merge_stale">Одна из карточек изменилась. Обновите обе записи.</string>
+    <string name="candidate_merge_identity_conflict">Сервер обнаружил конфликт идентичности кандидатов. Проверьте выбранные карточки и направление объединения.</string>
+    <string name="candidate_merge_application_conflict">У обеих карточек есть активный отклик на одну вакансию. Объединение остановлено.</string>
+    <string name="candidate_merge_history">Отклик перенесён при объединении кандидатов.</string>
+    <string name="candidate_merge_record">ID записи %1$s</string>
 </resources>

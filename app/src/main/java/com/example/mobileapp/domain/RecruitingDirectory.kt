@@ -29,6 +29,7 @@ internal data class RecruitingCandidateCard(
     val lastApplicationAt: Instant?,
     val inReserve: Boolean? = null,
     val tags: List<CandidateTag> = emptyList(),
+    val version: Int? = null,
 )
 
 internal data class CandidateTag(val id: UUID, val name: String)
@@ -60,7 +61,14 @@ internal enum class DuplicateMatchReason(val wireName: String) {
 
 internal data class CandidateDuplicateHint(val candidateId: UUID, val displayName: String, val reasons: List<DuplicateMatchReason>)
 
+internal data class CandidateMergeRequest(
+    val sourceId: UUID, val targetId: UUID, val sourceVersion: Int, val targetVersion: Int, val reason: String,
+)
+
+internal data class CandidateMergeReceipt(val targetId: UUID, val applicationsMoved: Int)
+
 internal interface RecruitingDirectoryRepository {
+    suspend fun mergeCandidates(scope: StaffVacancyScope, merge: CandidateMergeRequest): AuthResult<CandidateMergeReceipt>
     suspend fun candidateDuplicates(scope: StaffVacancyScope, candidateId: UUID, page: Int): AuthResult<AccountPage<CandidateDuplicateHint>>
     suspend fun segments(scope: StaffVacancyScope, page: Int, search: String): AuthResult<AccountPage<CandidateSegment>>
     suspend fun createSegment(scope: StaffVacancyScope, name: String, filters: CandidateSegmentFilters): AuthResult<CandidateSegment>

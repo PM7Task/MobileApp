@@ -19,6 +19,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.CandidateDuplicateHint
+import com.example.mobileapp.domain.CandidateMergeRequest
+import com.example.mobileapp.domain.CandidateMergeReceipt
+import com.example.mobileapp.feature.candidates.CandidateMergeScreen
 import com.example.mobileapp.domain.DuplicateMatchReason
 import com.example.mobileapp.domain.CandidateTag
 import com.example.mobileapp.domain.CandidateSegment
@@ -662,6 +665,7 @@ class AuthNavigationTest {
         var searched: String? = null
         val duplicate = card.copy(id = UUID(0, 189), name = "Possible duplicate")
         val model = RecruitingDirectoryViewModel(object : RecruitingDirectoryRepository {
+            override suspend fun mergeCandidates(scope: StaffVacancyScope, merge: CandidateMergeRequest) = AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun candidateDuplicates(scope: StaffVacancyScope, candidateId: UUID, page: Int) =
                 AuthResult.Success(AccountPage(listOf(CandidateDuplicateHint(duplicate.id, duplicate.name,
                     listOf(DuplicateMatchReason.SameEmail, DuplicateMatchReason.SameDisplayName))), page, 20, 1))
@@ -798,6 +802,45 @@ class AuthNavigationTest {
         text(R.string.staff_confirm).performClick()
         text(R.string.segments_empty).performScrollTo().assertIsDisplayed()
         assertEquals(3, deletedVersion)
+    }
+
+    @Test
+    fun candidateMergeRequiresReasonAndConfirmationAndReloadsStaleVersions() {
+        val keep = RecruitingCandidateCard(UUID(0, 211), "Kept candidate", CandidateOrigin.SelfApplied,
+            Instant.EPOCH, 1, null, version = 7)
+        val archive = RecruitingCandidateCard(UUID(0, 212), "Archived candidate", CandidateOrigin.StaffIntake,
+            Instant.EPOCH, 2, null, version = 3)
+        val requests = mutableListOf<CandidateMergeRequest>()
+        var opened: UUID? = null
+        compose.setContent {
+            CandidateMergeScreen(
+                keep.id, archive.id,
+                load = { id -> AuthResult.Success(if (id == keep.id) keep else archive.copy(version = 3 + requests.size)) },
+                merge = { request ->
+                    requests.add(request)
+                    if (requests.size == 1) AuthResult.Failure(AuthIssue.Conflict)
+                    else AuthResult.Success(CandidateMergeReceipt(keep.id, 2))
+                },
+                onBack = {}, onMerged = { opened = it }, onLocalPermission = {},
+            )
+        }
+        text(R.string.candidate_merge_action).assertIsNotEnabled()
+        enter(R.string.candidate_merge_reason, "Verified duplicate")
+        click(R.string.candidate_merge_action)
+        assertEquals(0, requests.size)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.candidate_merge_stale).performScrollTo().assertIsDisplayed()
+        text(R.string.candidate_merge_action).assertIsNotEnabled()
+        click(R.string.staff_reload)
+        click(R.string.candidate_merge_action)
+        text(R.string.staff_confirm).performClick()
+        compose.onNodeWithText(context.getString(R.string.candidate_merge_success, 2)).assertIsDisplayed()
+        assertEquals(listOf(3, 4), requests.map { it.sourceVersion })
+        assertEquals(archive.id, requests.last().sourceId)
+        assertEquals(keep.id, requests.last().targetId)
+        assertEquals(7, requests.last().targetVersion)
+        click(R.string.candidate_merge_open_target)
+        assertEquals(keep.id, opened)
     }
 
     private fun mount(

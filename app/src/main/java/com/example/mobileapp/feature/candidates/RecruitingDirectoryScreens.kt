@@ -2,6 +2,7 @@ package com.example.mobileapp.feature.candidates
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -148,6 +149,7 @@ internal fun CandidateDuplicatesScreen(
     openCandidate: (UUID) -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    onMerge: (UUID) -> Unit,
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     RefreshApplicationsOnResume { refresh++ }
@@ -157,6 +159,9 @@ internal fun CandidateDuplicatesScreen(
     ) { duplicate ->
         ListingCard(duplicate.displayName, stringResource(R.string.recruiting_candidate_card), { openCandidate(duplicate.candidateId) }) {
             duplicate.reasons.forEach { Text(stringResource(duplicateReasonLabel(it))) }
+        }
+        TextButton(onClick = { onMerge(duplicate.candidateId) }) {
+            Text(stringResource(R.string.candidate_merge_review_named, duplicate.displayName))
         }
     }
 }

@@ -2,6 +2,7 @@ package com.example.mobileapp.feature.candidates
 
 import androidx.lifecycle.ViewModel
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
+import com.example.mobileapp.domain.CandidateMergeRequest
 import com.example.mobileapp.domain.CandidateSegment
 import com.example.mobileapp.domain.CandidateSegmentFilters
 import com.example.mobileapp.domain.CandidateSort
@@ -13,6 +14,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 internal class RecruitingDirectoryViewModel @Inject constructor(private val repository: RecruitingDirectoryRepository) : ViewModel() {
+    suspend fun merge(scope: StaffVacancyScope, request: CandidateMergeRequest) = repository.mergeCandidates(scope, request)
+
     suspend fun duplicates(scope: StaffVacancyScope, candidateId: UUID, page: Int) =
         repository.candidateDuplicates(scope, candidateId, page)
 

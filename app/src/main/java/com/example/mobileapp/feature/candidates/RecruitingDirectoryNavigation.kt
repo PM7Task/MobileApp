@@ -18,6 +18,7 @@ internal const val RECRUITING_DIRECTORY = "recruiting-directory"
 private const val CARD = "recruiting-candidate"
 private const val HISTORY = "recruiting-candidate-history"
 private const val DUPLICATES = "recruiting-candidate-duplicates"
+private const val MERGE = "recruiting-candidate-merge"
 private const val SEGMENTS = "candidate-segments"
 private const val SEGMENT_RESULTS = "candidate-segment-results"
 
@@ -91,6 +92,20 @@ internal fun NavGraphBuilder.recruitingDirectoryRoutes(
         val id = entry.arguments?.getString("id")?.let(::directoryUuid)
         if (id != null) CandidateDuplicatesScreen(
             { page -> model.duplicates(scope, id, page) }, navigation::openRecruitingCandidate, back, onLocalPermission,
+            onMerge = { other -> navigation.navigate("$MERGE/$id/$other") { launchSingleTop = true } },
+        )
+    }
+    composable("$MERGE/{original}/{other}") { entry ->
+        val original = entry.arguments?.getString("original")?.let(::directoryUuid)
+        val other = entry.arguments?.getString("other")?.let(::directoryUuid)
+        if (original != null && other != null && original != other) CandidateMergeScreen(
+            original, other, { id -> model.candidate(scope, id) }, { model.merge(scope, it) },
+            onBack = back,
+            onMerged = { target ->
+                navigation.popBackStack("$CARD/$original", inclusive = true)
+                navigation.openRecruitingCandidate(target)
+            },
+            onLocalPermission = onLocalPermission,
         )
     }
     composable("$HISTORY/{id}") { entry ->

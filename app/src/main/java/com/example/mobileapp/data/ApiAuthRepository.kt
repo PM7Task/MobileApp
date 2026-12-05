@@ -219,6 +219,8 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
             "publication_exists" -> AuthIssue.PublicationExists
             "application_exists" -> AuthIssue.ApplicationExists
             "candidate_exists" -> AuthIssue.RecruitingCandidateExists
+            "merge_identity_conflict" -> AuthIssue.MergeIdentityConflict
+            "merge_application_conflict" -> AuthIssue.MergeApplicationConflict
             "idempotency_conflict" -> AuthIssue.IdempotencyConflict
             else -> AuthIssue.Conflict
         }

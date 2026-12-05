@@ -12,6 +12,8 @@ import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
 import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.DuplicateMatchReason
+import com.example.mobileapp.domain.CandidateMergeRequest
+import com.example.mobileapp.domain.CandidateMergeReceipt
 import com.example.mobileapp.domain.CandidateSort
 import com.example.mobileapp.domain.CandidateSegmentFilters
 import com.example.mobileapp.domain.CandidateImportEntry
@@ -1196,6 +1198,42 @@ class AuthSessionTest {
         assertEquals(AuthResult.Failure(AuthIssue.NotFound), repo.candidateDuplicates(scope, candidate, 1))
         server.takeRequest()
         assertEquals(5, server.requestCount)
+    }
+
+    @Test
+    fun candidateMergeSendsTwoVersionsAndKeepsDistinctConflictReasons() = runTest {
+        val session = login()
+        val org = UUID(0, 210)
+        val source = UUID(0, 211)
+        val target = UUID(0, 212)
+        server.enqueue(tokens("hr", membership = org, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(org))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val merge = CandidateMergeRequest(source, target, 3, 7, "Verified duplicate")
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.mergeCandidates(scope.copy(membershipId = target), merge))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.mergeCandidates(scope, merge.copy(sourceId = target)))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.mergeCandidates(scope, merge.copy(reason = "  ")))
+
+        for ((code, issue) in listOf("merge_identity_conflict" to AuthIssue.MergeIdentityConflict,
+            "merge_application_conflict" to AuthIssue.MergeApplicationConflict, "version_conflict" to AuthIssue.Conflict)
+        ) {
+            server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"$code"}"""))
+            assertEquals(AuthResult.Failure(issue), repo.mergeCandidates(scope, merge))
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("/api/v1/candidates/merge", request.path)
+            assertEquals("Bearer access-hr", request.getHeader("Authorization"))
+            assertEquals("""{"sourceId":"$source","targetId":"$target","sourceVersion":3,"targetVersion":7,"reason":"Verified duplicate"}""",
+                request.body.readUtf8())
+        }
+        server.enqueue(MockResponse().setBody("""{"mergeId":"${UUID(0, 213)}","sourceId":"$source","targetId":"$target",
+            "targetVersion":8,"applicationsMoved":2,"occurredAt":"2026-12-05T00:01:00Z"}"""))
+        assertEquals(AuthResult.Success(CandidateMergeReceipt(target, 2)), repo.mergeCandidates(scope, merge))
+        server.takeRequest()
+        assertEquals(6, server.requestCount)
     }
 
     private fun applicationBody(id: UUID, vacancy: UUID, withdrawn: Boolean = false): String {

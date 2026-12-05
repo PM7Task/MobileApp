@@ -19,6 +19,8 @@ import com.example.mobileapp.domain.RecruitingDirectoryQuery
 import com.example.mobileapp.domain.RecruitingDirectoryRepository
 import com.example.mobileapp.domain.CandidateOrigin
 import com.example.mobileapp.domain.CandidateDuplicateHint
+import com.example.mobileapp.domain.CandidateMergeReceipt
+import com.example.mobileapp.domain.CandidateMergeRequest
 import com.example.mobileapp.domain.DuplicateMatchReason
 import com.example.mobileapp.domain.CandidateTag
 import com.example.mobileapp.domain.CandidateSegment
@@ -45,6 +47,23 @@ internal class ApiApplicationRepository(
     private val io: CoroutineDispatcher,
     private val canReachServer: () -> Boolean,
 ) : CandidateApplicationRepository, StaffApplicationRepository, RecruitingDirectoryRepository {
+    override suspend fun mergeCandidates(scope: StaffVacancyScope, merge: CandidateMergeRequest): AuthResult<CandidateMergeReceipt> {
+        if (merge.sourceId == merge.targetId || merge.sourceVersion <= 0 || merge.targetVersion <= 0 ||
+            merge.reason.isBlank() || merge.reason.length > 1000 || '\u0000' in merge.reason
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return recruiterRequest(scope, 200, { body: CandidateMergeReceiptBody ->
+            require(parseUuid(body.sourceId) == merge.sourceId && parseUuid(body.targetId) == merge.targetId &&
+                body.targetVersion > merge.targetVersion && body.applicationsMoved >= 0)
+            parseUuid(body.mergeId)
+            Instant.parse(body.occurredAt)
+            CandidateMergeReceipt(merge.targetId, body.applicationsMoved)
+        }) { bearer ->
+            mergeCandidates(bearer, CandidateMergeBody(
+                merge.sourceId.toString(), merge.targetId.toString(), merge.sourceVersion, merge.targetVersion, merge.reason,
+            ))
+        }
+    }
+
     override suspend fun candidateDuplicates(scope: StaffVacancyScope, candidateId: UUID, page: Int) =
         recruiterRequest(scope, 200, { body: AccountPageResponse<CandidateDuplicateHintBody> ->
             body.applicationPage(page) { hint ->
@@ -251,10 +270,11 @@ private fun CandidateSegmentBody.toSegment(expected: UUID? = null): CandidateSeg
 
 private fun RecruitingCandidateCardBody.toCandidateCard(expected: UUID? = null): RecruitingCandidateCard {
     val id = parseUuid(id)
-    require((expected == null || expected == id) && displayName.isNotBlank() && applicationCount >= 0)
+    require((expected == null || expected == id) && displayName.isNotBlank() && applicationCount >= 0 &&
+        (version == null || version > 0))
     return RecruitingCandidateCard(id, displayName, CandidateOrigin.entries.firstOrNull { it.wireName == origin },
         Instant.parse(createdAt), applicationCount, lastApplicationAt?.let(Instant::parse),
-        inReserve, tags.map(CandidateTagBody::toCandidateTag))
+        inReserve, tags.map(CandidateTagBody::toCandidateTag), version)
 }
 
 private fun CandidateTagBody.toCandidateTag(): CandidateTag {

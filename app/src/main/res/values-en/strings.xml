@@ -404,4 +404,21 @@
     <string name="candidate_duplicates_same_phone">Matching phone</string>
     <string name="candidate_duplicates_same_name">Matching display name</string>
     <string name="candidate_duplicates_unknown">Other match reason</string>
+    <string name="candidate_merge_review">Review merge</string>
+    <string name="candidate_merge_review_named">Compare with “%1$s”</string>
+    <string name="candidate_merge_action">Merge records</string>
+    <string name="candidate_merge_target">Keep “%1$s”</string>
+    <string name="candidate_merge_source">Archive “%1$s”</string>
+    <string name="candidate_merge_swap">Swap direction</string>
+    <string name="candidate_merge_missing_versions">Both record versions are required to merge.</string>
+    <string name="candidate_merge_source_rule">The source must be a record manually added by HR.</string>
+    <string name="candidate_merge_reason">Merge reason</string>
+    <string name="candidate_merge_confirm">Move the applications from “%1$s” to “%2$s” and archive the source record?</string>
+    <string name="candidate_merge_success">Records merged. Applications moved: %1$d.</string>
+    <string name="candidate_merge_open_target">Open the retained record</string>
+    <string name="candidate_merge_stale">A candidate record changed. Reload both records.</string>
+    <string name="candidate_merge_identity_conflict">The server found an identity conflict. Review the records and merge direction.</string>
+    <string name="candidate_merge_application_conflict">Both records have an active application for the same vacancy. The merge stopped.</string>
+    <string name="candidate_merge_history">Application moved during candidate merge.</string>
+    <string name="candidate_merge_record">Record ID %1$s</string>
 </resources>

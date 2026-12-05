@@ -404,4 +404,21 @@
     <string name="candidate_duplicates_same_phone">Телефон сәйкес</string>
     <string name="candidate_duplicates_same_name">Көрсетілетін аты сәйкес</string>
     <string name="candidate_duplicates_unknown">Басқа сәйкестік белгісі</string>
+    <string name="candidate_merge_review">Біріктіруді тексеру</string>
+    <string name="candidate_merge_review_named">«%1$s» кандидатымен салыстыру</string>
+    <string name="candidate_merge_action">Карточкаларды біріктіру</string>
+    <string name="candidate_merge_target">«%1$s» карточкасы сақталады</string>
+    <string name="candidate_merge_source">«%1$s» карточкасы мұрағатталады</string>
+    <string name="candidate_merge_swap">Бағытты ауыстыру</string>
+    <string name="candidate_merge_missing_versions">Біріктіру үшін екі карточканың нұсқасы қажет.</string>
+    <string name="candidate_merge_source_rule">Бастапқы жазбаны HR қолмен қосқан болуы керек.</string>
+    <string name="candidate_merge_reason">Біріктіру себебі</string>
+    <string name="candidate_merge_confirm">Өтінімдерді «%1$s» жазбасынан «%2$s» жазбасына көшіріп, бастапқы карточканы мұрағаттау керек пе?</string>
+    <string name="candidate_merge_success">Карточкалар біріктірілді. Көшірілген өтінімдер: %1$d.</string>
+    <string name="candidate_merge_open_target">Сақталған карточканы ашу</string>
+    <string name="candidate_merge_stale">Кандидат карточкасы өзгерді. Екі жазбаны да жаңартыңыз.</string>
+    <string name="candidate_merge_identity_conflict">Сервер кандидат деректері бойынша қайшылық тапты. Карточкаларды және біріктіру бағытын тексеріңіз.</string>
+    <string name="candidate_merge_application_conflict">Екі карточкада да бір бос орынға белсенді өтінім бар. Біріктіру тоқтатылды.</string>
+    <string name="candidate_merge_history">Өтінім кандидаттарды біріктіру кезінде көшірілді.</string>
+    <string name="candidate_merge_record">Жазба ID: %1$s</string>
 </resources>

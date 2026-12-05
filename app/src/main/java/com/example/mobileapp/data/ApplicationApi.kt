@@ -77,6 +77,7 @@ internal class RecruitingCandidateCardBody(
     val lastApplicationAt: String?,
     val inReserve: Boolean? = null,
     val tags: List<CandidateTagBody> = emptyList(),
+    val version: Int? = null,
 )
 
 @Serializable
@@ -118,7 +119,24 @@ internal class UpdateSegmentBody(val version: Int, val name: String, val filters
 @Serializable
 internal class CandidateDuplicateHintBody(val candidateId: String, val displayName: String, val reasons: List<String>)
 
+@Serializable
+internal class CandidateMergeBody(
+    val sourceId: String, val targetId: String, val sourceVersion: Int, val targetVersion: Int, val reason: String,
+)
+
+@Serializable
+internal class CandidateMergeReceiptBody(
+    val mergeId: String, val sourceId: String, val targetId: String,
+    val targetVersion: Int, val applicationsMoved: Int, val occurredAt: String,
+)
+
 internal interface ApplicationApi {
+    @POST("api/v1/candidates/merge")
+    suspend fun mergeCandidates(
+        @Header("Authorization") authorization: String,
+        @Body body: CandidateMergeBody,
+    ): Response<CandidateMergeReceiptBody>
+
     @GET("api/v1/candidates/duplicates")
     suspend fun candidateDuplicates(
         @Header("Authorization") authorization: String,
