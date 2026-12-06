@@ -22,6 +22,10 @@ private const val MEMBERS = "members"
 private const val PREFERENCES = "account-preferences"
 private const val CONSENTS = "account-consents"
 
+internal fun NavController.openOrganizationDepartments() {
+    navigate(DEPARTMENTS) { launchSingleTop = true }
+}
+
 internal fun activeOrganization(result: AuthResult<AccountProfile>?): AccountProfile? =
     (result as? AuthResult.Success)?.value?.takeIf {
         it.account.context.organizationId != null && READ_ORGANIZATION in it.allowedActions
@@ -66,7 +70,7 @@ internal fun NavGraphBuilder.accountRoutes(
         if (profile != null) {
             OrganizationScreen(
                 profile, auth,
-                { navigation.navigate(DEPARTMENTS) { launchSingleTop = true } },
+                navigation::openOrganizationDepartments,
                 { navigation.navigate(MEMBERS) { launchSingleTop = true } },
                 goBack, onLocalPermission,
             )

@@ -86,6 +86,8 @@ import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountPreferences
+import com.example.mobileapp.domain.AccountTask
+import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.PublicVacancyRepository
 import com.example.mobileapp.domain.EmploymentType
@@ -1296,6 +1298,37 @@ class AuthNavigationTest {
         }
     }
 
+    @Test
+    fun candidateTaskOpensProfileAndFeedRefreshesWhenReturning() {
+        val fixture = FixtureAuth().apply {
+            taskItems = listOf(AccountTask("resume", AccountTaskKind.CompleteResume, null, null, Instant.EPOCH, false))
+        }
+        mount(fixture, savedToken = "refresh-synthetic")
+        click(R.string.tasks_title)
+        click(R.string.tasks_complete_resume)
+        text(R.string.account_profile).assertIsDisplayed()
+        compose.runOnIdle { fixture.taskItems = emptyList() }
+        click(R.string.auth_back_workspace)
+        text(R.string.tasks_empty).performScrollTo().assertIsDisplayed()
+        text(R.string.tasks_complete_resume).assertDoesNotExist()
+    }
+
+    @Test
+    fun interviewerTaskShowsDeadlineAndOverdueFilterWithoutResourceAction() {
+        val fixture = FixtureAuth().apply {
+            contextRole = UserRole.Interviewer
+            taskItems = listOf(AccountTask("interview", AccountTaskKind.PrepareInterview, null, Instant.EPOCH, Instant.EPOCH, true))
+        }
+        mount(fixture, savedToken = "refresh-synthetic")
+        click(R.string.tasks_title)
+        text(R.string.tasks_prepare_interview).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText(context.getString(R.string.tasks_prepare_interview)) and hasClickAction())
+            .assertDoesNotExist()
+        click(R.string.tasks_overdue_filter)
+        compose.runOnIdle { assertEquals(1 to true, fixture.taskQueries.last()) }
+        text(R.string.tasks_prepare_interview).performScrollTo().assertIsDisplayed()
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -1342,6 +1375,8 @@ class AuthNavigationTest {
         var revokedConsent: UUID? = null
         var lastPreferencesUpdate: PreferencesUpdate? = null
         var nextRole = UserRole.Hr
+        var taskItems: List<AccountTask> = emptyList()
+        val taskQueries = mutableListOf<Pair<Int, Boolean>>()
         var registrations = 0
         var switchedTo: UUID? = null
         var refreshFailure: AuthResult.Failure? = null
@@ -1390,6 +1425,12 @@ class AuthNavigationTest {
             revokedConsent = id
             consentItems = consentItems.map { if (it.id == id) it.copy(revokedAt = Instant.EPOCH.plusSeconds(1)) else it }
             return AuthResult.Success(Unit)
+        }
+
+        override suspend fun tasks(accessToken: String, role: UserRole, page: Int, overdueOnly: Boolean): AuthResult<AccountPage<AccountTask>> {
+            taskQueries += page to overdueOnly
+            val visible = taskItems.filter { !overdueOnly || it.overdue }
+            return AuthResult.Success(AccountPage(visible, page, 20, visible.size.toLong()))
         }
 
         override suspend fun memberships(accessToken: String, page: Int) = AuthResult.Success(

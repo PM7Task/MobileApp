@@ -3,6 +3,8 @@ package com.example.mobileapp.data
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.AccountTask
+import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.Department
@@ -86,6 +88,15 @@ internal class ApiAuthRepository(
 
     override suspend fun revokeConsent(accessToken: String, id: UUID) =
         request(204, { _: Unit? -> Unit }) { revokeConsent(accessToken.bearer(), id.toString()) }
+
+    override suspend fun tasks(accessToken: String, role: UserRole, page: Int, overdueOnly: Boolean) =
+        request(200, { response: AccountPageResponse<AccountTaskBody>? ->
+            response.toAccountPage { it.toTask(role) }.also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy(AccountTask::id).size == it.items.size &&
+                    (!overdueOnly || it.items.all(AccountTask::overdue)))
+            }
+        }) { tasks(accessToken.bearer(), page, overdueOnly) }
 
     override suspend fun memberships(accessToken: String, page: Int) =
         request(200, { response: AccountPageResponse<MembershipResponse>? ->
@@ -293,6 +304,16 @@ private fun PreferencesResponse?.toPreferences(): AccountPreferences {
 }
 
 private fun parseRole(value: String) = requireNotNull(UserRole.entries.firstOrNull { it.wireName == value })
+
+private fun AccountTaskBody.toTask(role: UserRole): AccountTask {
+    val taskKind = AccountTaskKind.entries.firstOrNull { it.wireName == kind }
+    require(id.isNotBlank() && kind.isNotBlank() && entityType.isNotBlank() &&
+        (taskKind == null || (taskKind.role == role && taskKind.entityType == entityType)))
+    val entity = entityId?.let(::parseUuid)
+    val deadline = dueAt?.let(Instant::parse)
+    require(entity != UUID(0, 0) && (!overdue || deadline != null))
+    return AccountTask(id, taskKind, entity, deadline, Instant.parse(updatedAt), overdue)
+}
 
 private fun <T, R> AccountPageResponse<T>?.toAccountPage(map: (T) -> R): AccountPage<R> {
     requireNotNull(this)

@@ -525,4 +525,20 @@
     <string name="bulk_transition_save_item">Добавить в пакет</string>
     <string name="pipeline_board_title">Доска воронки</string>
     <string name="pipeline_board_total">Всего на этапе — %1$d</string>
+    <string name="tasks_title">Мои задачи</string>
+    <string name="tasks_overdue_filter">Только просроченные</string>
+    <string name="tasks_no_overdue">Просроченных задач нет.</string>
+    <string name="tasks_empty">Задач пока нет.</string>
+    <string name="tasks_due">Срок — %1$s</string>
+    <string name="tasks_overdue_since">Просрочено с %1$s</string>
+    <string name="tasks_updated">Обновлено — %1$s</string>
+    <string name="tasks_complete_resume">Заполнить данные резюме</string>
+    <string name="tasks_submit_vacancy">Отправить вакансию на согласование</string>
+    <string name="tasks_publish_vacancy">Опубликовать вакансию</string>
+    <string name="tasks_review_application">Рассмотреть отклик</string>
+    <string name="tasks_approve_vacancy">Согласовать вакансию</string>
+    <string name="tasks_decide_application">Принять решение по отклику</string>
+    <string name="tasks_prepare_interview">Подготовиться к интервью</string>
+    <string name="tasks_create_department">Создать подразделение</string>
+    <string name="tasks_generic">Задача</string>
 </resources>

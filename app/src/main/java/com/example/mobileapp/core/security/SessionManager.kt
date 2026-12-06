@@ -156,6 +156,19 @@ internal class SessionManager(
 
     suspend fun revokeConsent(id: UUID) = serialized { authorized { repository.revokeConsent(it, id) } }
 
+    suspend fun tasks(expected: Account, page: Int, overdueOnly: Boolean) = serialized {
+        fun matches() = current?.issued?.account?.let { active ->
+            active.user.id == expected.user.id &&
+                active.context.copy(permissions = expected.context.permissions) == expected.context
+        } == true
+
+        if (!matches()) return@serialized AuthResult.Failure(AuthIssue.Forbidden)
+        authorized { token ->
+            if (matches()) repository.tasks(token, expected.context.role, page, overdueOnly)
+            else AuthResult.Failure(AuthIssue.Forbidden)
+        }
+    }
+
     suspend fun memberships(page: Int) = serialized { authorized { repository.memberships(it, page) } }
 
     suspend fun organization(id: UUID) = organizationRequest(id) { repository.organization(it, id) }

@@ -12,6 +12,7 @@ import com.example.mobileapp.domain.PipelineDraft
 import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.BulkTransitionItem
 import com.example.mobileapp.domain.BulkTransitionOutcome
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
@@ -1307,6 +1308,51 @@ class AuthSessionTest {
         server.enqueue(MockResponse().setResponseCode(413))
         assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.bulkTransition(scope, items, UUID(0, 383)))
         server.takeRequest()
+    }
+
+    @Test
+    fun taskFeedUsesActiveRoleAndDoesNotRetryAcrossContextChange() = runTest {
+        val session = login()
+        val account = (session.state.value as SessionState.Active).account
+        val date = "2026-12-06T15:00:00Z"
+        fun body(kind: AccountTaskKind, id: UUID?, page: Int = 1) = """
+            {"items":[{"id":"opaque-task","kind":"${kind.wireName}","entityType":"${kind.entityType}",
+              "entityId":${id?.let { "\"$it\"" } ?: "null"},"dueAt":"$date","updatedAt":"$date","overdue":true}],
+             "page":$page,"pageSize":20,"total":21}
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(body(AccountTaskKind.CompleteResume, null, page = 2)))
+        val candidate = (session.tasks(account, 2, true) as AuthResult.Success).value
+        assertEquals(AccountTaskKind.CompleteResume, candidate.items.single().kind)
+        assertEquals("/api/v1/me/tasks?page=2&overdueOnly=true", server.takeRequest().path)
+        val roles = listOf(AccountTaskKind.PublishVacancy, AccountTaskKind.DecideApplication,
+            AccountTaskKind.PrepareInterview, AccountTaskKind.CreateDepartment)
+        for ((index, kind) in roles.withIndex()) {
+            val membership = UUID(0, 400L + index)
+            server.enqueue(tokens("task-role", membership = membership, role = kind.role.wireName))
+            assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+            server.takeRequest()
+            val staff = (session.state.value as SessionState.Active).account
+            val target = UUID(0, 414).takeUnless { kind == AccountTaskKind.PrepareInterview }
+            server.enqueue(MockResponse().setBody(body(kind, target)))
+            val task = (session.tasks(staff, 1, false) as AuthResult.Success).value.items.single()
+            assertEquals(kind, task.kind)
+            assertEquals(target, task.entityId)
+            assertEquals(true, task.overdue)
+            assertEquals("Bearer access-task-role", server.takeRequest().getHeader("Authorization"))
+        }
+        val admin = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody(body(AccountTaskKind.DecideApplication, UUID(0, 415))))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.tasks(admin, 1, false))
+        server.takeRequest()
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.tasks(account, 1, false))
+        assertEquals(before, server.requestCount)
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(tokens("other-admin", membership = UUID(0, 416), role = "admin"))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.tasks(admin, 1, false))
+        assertEquals("/api/v1/me/tasks?page=1&overdueOnly=false", server.takeRequest().path)
+        assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
+        assertEquals(before + 2, server.requestCount)
     }
 
     @Test

@@ -523,4 +523,20 @@
     <string name="bulk_transition_save_item">Add to batch</string>
     <string name="pipeline_board_title">Pipeline board</string>
     <string name="pipeline_board_total">Total at this stage — %1$d</string>
+    <string name="tasks_title">My tasks</string>
+    <string name="tasks_overdue_filter">Overdue only</string>
+    <string name="tasks_no_overdue">No overdue tasks.</string>
+    <string name="tasks_empty">No tasks yet.</string>
+    <string name="tasks_due">Due — %1$s</string>
+    <string name="tasks_overdue_since">Overdue since %1$s</string>
+    <string name="tasks_updated">Updated — %1$s</string>
+    <string name="tasks_complete_resume">Complete resume details</string>
+    <string name="tasks_submit_vacancy">Submit vacancy for approval</string>
+    <string name="tasks_publish_vacancy">Publish vacancy</string>
+    <string name="tasks_review_application">Review application</string>
+    <string name="tasks_approve_vacancy">Approve vacancy</string>
+    <string name="tasks_decide_application">Decide on application</string>
+    <string name="tasks_prepare_interview">Prepare for interview</string>
+    <string name="tasks_create_department">Create department</string>
+    <string name="tasks_generic">Task</string>
 </resources>

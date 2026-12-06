@@ -44,6 +44,10 @@ private const val INTAKE = "staff-candidate-intake"
 private const val IMPORT = "staff-candidate-import"
 internal const val ADMIN_RECRUITER_TRANSFER = "admin-vacancy-transfer"
 
+internal fun NavController.openStaffVacancy(id: UUID) {
+    navigate("$DETAILS/$id") { launchSingleTop = true }
+}
+
 internal fun NavGraphBuilder.staffVacancyRoutes(
     navigation: NavController,
     model: StaffVacanciesViewModel?,
@@ -79,7 +83,7 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
     composable(STAFF_VACANCIES) {
         StaffVacancyList(
             load = { query, page -> model.list(scope, query, page) },
-            onOpen = { id -> navigation.navigate("$DETAILS/$id") { launchSingleTop = true } },
+            onOpen = navigation::openStaffVacancy,
             onCreate = if (canCreate) ({ navigation.navigate(CREATE) { launchSingleTop = true } }) else null,
             onTemplates = if (canCreate) ({ navigation.navigate(VACANCY_TEMPLATES) { launchSingleTop = true } }) else null,
             onBack = goBack,

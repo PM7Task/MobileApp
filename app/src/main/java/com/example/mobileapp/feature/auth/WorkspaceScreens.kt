@@ -47,6 +47,7 @@ internal fun WorkspaceScreen(
     onLogout: () -> Unit,
     onLocalPermission: () -> Unit,
     onProfile: (() -> Unit)? = null,
+    onTasks: (() -> Unit)? = null,
     onVacancies: (() -> Unit)? = null,
     onStaffVacancies: (() -> Unit)? = null,
     onVacancyTemplates: (() -> Unit)? = null,
@@ -65,6 +66,7 @@ internal fun WorkspaceScreen(
             else stringResource(R.string.auth_current_organization, organization.toString()),
         )
         AuthFailure(state.failure, onLocalPermission)
+        onTasks?.let { AuthButton(R.string.tasks_title, !state.busy, it) }
         onStaffVacancies?.let { AuthButton(R.string.staff_vacancies, !state.busy, it) }
         onVacancyTemplates?.let { AuthButton(R.string.templates_title, !state.busy, it) }
         onPipelineTemplates?.let { AuthButton(R.string.pipeline_templates_title, !state.busy, it) }

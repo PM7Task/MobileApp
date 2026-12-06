@@ -74,7 +74,25 @@ internal class SessionPageResponse(
 @Serializable
 internal class ProblemResponse(val code: String? = null, val errors: Map<String, JsonElement>? = null)
 
+@Serializable
+internal class AccountTaskBody(
+    val id: String,
+    val kind: String,
+    val entityType: String,
+    val entityId: String?,
+    val dueAt: String?,
+    val updatedAt: String,
+    val overdue: Boolean,
+)
+
 internal interface AuthApi {
+    @GET("api/v1/me/tasks")
+    suspend fun tasks(
+        @Header("Authorization") bearer: String,
+        @Query("page") page: Int,
+        @Query("overdueOnly") overdueOnly: Boolean,
+    ): Response<AccountPageResponse<AccountTaskBody>>
+
     @POST("api/v1/auth/login")
     suspend fun login(@Body request: LoginRequest): Response<AuthResponse>
 

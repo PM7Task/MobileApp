@@ -523,4 +523,20 @@
     <string name="bulk_transition_save_item">Топтамаға қосу</string>
     <string name="pipeline_board_title">Іріктеу тақтасы</string>
     <string name="pipeline_board_total">Кезеңдегі өтінімдер саны — %1$d</string>
+    <string name="tasks_title">Менің тапсырмаларым</string>
+    <string name="tasks_overdue_filter">Тек мерзімі өткендер</string>
+    <string name="tasks_no_overdue">Мерзімі өткен тапсырмалар жоқ.</string>
+    <string name="tasks_empty">Тапсырмалар әлі жоқ.</string>
+    <string name="tasks_due">Мерзімі — %1$s</string>
+    <string name="tasks_overdue_since">Мерзімі %1$s күні өтті</string>
+    <string name="tasks_updated">Жаңартылды — %1$s</string>
+    <string name="tasks_complete_resume">Түйіндеме деректерін толтыру</string>
+    <string name="tasks_submit_vacancy">Бос орынды келісуге жіберу</string>
+    <string name="tasks_publish_vacancy">Бос орынды жариялау</string>
+    <string name="tasks_review_application">Өтінімді қарау</string>
+    <string name="tasks_approve_vacancy">Бос орынды келісу</string>
+    <string name="tasks_decide_application">Өтінім бойынша шешім қабылдау</string>
+    <string name="tasks_prepare_interview">Сұхбатқа дайындалу</string>
+    <string name="tasks_create_department">Бөлімше құру</string>
+    <string name="tasks_generic">Тапсырма</string>
 </resources>

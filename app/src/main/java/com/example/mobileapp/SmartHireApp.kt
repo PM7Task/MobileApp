@@ -25,6 +25,8 @@ import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.data.ThemeMode
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.AccountTaskKind
+import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffVacancyScope
@@ -56,6 +58,10 @@ import com.example.mobileapp.feature.account.ORGANIZATION
 import com.example.mobileapp.feature.account.PROFILE
 import com.example.mobileapp.feature.account.accountRoutes
 import com.example.mobileapp.feature.account.activeOrganization
+import com.example.mobileapp.feature.account.TaskFeedScreen
+import com.example.mobileapp.feature.account.openOrganizationDepartments
+import com.example.mobileapp.feature.applications.openStaffApplication
+import com.example.mobileapp.feature.vacancies.openStaffVacancy
 import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthForm
@@ -83,6 +89,7 @@ private const val RESET_CODE = "reset-code"
 private const val RESET = "password-reset"
 private const val CONTEXT = "context"
 private const val SESSIONS = "sessions"
+private const val TASKS = "account-tasks"
 
 @Composable
 internal fun SmartHireApp(
@@ -317,6 +324,7 @@ private fun WorkspaceNavigation(
                 onLogout = { auth.logout() },
                 onLocalPermission = onLocalPermission,
                 onProfile = { navigation.open(PROFILE) },
+                onTasks = { navigation.open(TASKS) },
                 onStaffVacancies = if (staffScope?.canBrowse == true && staffVacancies != null) {
                     { navigation.open(STAFF_VACANCIES) }
                 } else null,
@@ -335,6 +343,30 @@ private fun WorkspaceNavigation(
                 onOrganization = if (activeOrganization(profileResult) != null) {
                     { navigation.open(ORGANIZATION) }
                 } else null,
+            )
+        }
+        composable(TASKS) {
+            TaskFeedScreen(
+                load = { page, overdueOnly -> auth.tasks(account, page, overdueOnly) },
+                onBack = { navigation.popBackStack() },
+                onLocalPermission = onLocalPermission,
+                action = { task ->
+                    val kind = task.kind?.takeIf { it.role == account.context.role }
+                    val id = task.entityId
+                    when (kind) {
+                        AccountTaskKind.CompleteResume -> ({ navigation.open(PROFILE) })
+                        AccountTaskKind.SubmitVacancy, AccountTaskKind.PublishVacancy, AccountTaskKind.ApproveVacancy ->
+                            if (id != null && staffScope?.canBrowse == true && staffVacancies != null)
+                                ({ navigation.openStaffVacancy(id) }) else null
+                        AccountTaskKind.ReviewApplication, AccountTaskKind.DecideApplication ->
+                            if (id != null && canReadStaffApplications) ({ navigation.openStaffApplication(id) }) else null
+                        AccountTaskKind.CreateDepartment ->
+                            if (id != null && id == account.context.organizationId &&
+                                activeOrganization(profileResult)?.allowedActions?.contains(MANAGE_ORGANIZATION) == true
+                            ) navigation::openOrganizationDepartments else null
+                        AccountTaskKind.PrepareInterview, null -> null
+                    }
+                },
             )
         }
         composable(CONTEXT) {
