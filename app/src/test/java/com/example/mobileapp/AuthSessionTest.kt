@@ -1193,6 +1193,66 @@ class AuthSessionTest {
     }
 
     @Test
+    fun stageAssignmentSendsExplicitNullAndReadsPagedHistory() = runTest {
+        val session = login()
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 366)
+        val vacancy = UUID(0, 367)
+        val stage = UUID(0, 368)
+        val member = UUID(0, 369)
+        val date = "2026-12-06T11:00:00Z"
+        val detail = """
+            {"id":"$id","vacancyId":"$vacancy","vacancyTitle":"Engineering","candidateId":"${UUID(0, 370)}",
+             "candidateDisplayName":"Synthetic","publicationId":null,"stageId":"$stage","canonicalStage":"interview",
+             "statusReason":null,"version":4,"updatedAt":"$date","stageAssigneeRole":"interviewer",
+             "stageAssigneeMembershipId":"$member","allowedActions":["assignStage"]}
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(detail))
+        val source = (repo.detail(scope, id) as AuthResult.Success).value
+        assertEquals(true, source.canAssignStage)
+        assertEquals(member, source.stageAssigneeMembershipId)
+        server.takeRequest()
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.assignStage(scope.copy(role = UserRole.HiringManager), source, null, "Removed"))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.assignStage(scope, source, null, " "))
+        assertEquals(before, server.requestCount)
+
+        val path = "/api/v1/applications/$id/stage-assignee"
+        val receipt = """{"applicationId":"$id","stageId":"$stage","version":5,"role":"interviewer","membershipId":null,"updatedAt":"$date"}"""
+        server.enqueue(MockResponse().setBody(receipt))
+        assertEquals(AuthResult.Success(Unit), repo.assignStage(scope, source, null, "  Removed  "))
+        val clear = server.takeRequest()
+        assertEquals("PATCH", clear.method)
+        assertEquals(path, clear.path)
+        assertEquals("Bearer access-hr", clear.getHeader("Authorization"))
+        assertEquals("""{"version":4,"membershipId":null,"reason":"Removed"}""", clear.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(receipt.replace(""""version":5""", """"version":4""").replace(""""membershipId":null""", """"membershipId":"$member"""")))
+        assertEquals(AuthResult.Success(Unit), repo.assignStage(scope, source, member, "Confirmed"))
+        assertEquals("""{"version":4,"membershipId":"$member","reason":"Confirmed"}""", server.takeRequest().body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"code":"invalid_assignee"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidStageAssignee), repo.assignStage(scope, source, member, "Confirmed"))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.assignStage(scope, source, null, "Removed"))
+        server.takeRequest()
+        server.enqueue(MockResponse().setBody("""
+            {"items":[{"version":5,"stageId":"$stage","changedByMembershipId":"$USER_ID","previousMembershipId":"$member",
+             "membershipId":null,"reason":"Removed","occurredAt":"$date"}],"page":2,"pageSize":20,"total":21}
+        """.trimIndent()))
+        val event = (repo.stageAssignments(scope, id, 2) as AuthResult.Success).value.items.single()
+        assertEquals(member, event.previousMembershipId)
+        assertEquals(null, event.membershipId)
+        assertEquals(USER_ID, event.changedByMembershipId)
+        assertEquals("$path?page=2", server.takeRequest().path)
+    }
+
+    @Test
     fun staffApplicationsCheckMembershipAgainBeforeRetryingAfterRefresh() = runTest {
         val session = login()
         val org = UUID(0, 156)

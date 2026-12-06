@@ -23,6 +23,8 @@ internal data class StaffApplication(
     val shortlistReason: String? = null,
     val canShortlist: Boolean = false,
     val rejectionTargets: List<PipelineStage> = emptyList(),
+    val stageAssigneeMembershipId: UUID? = null,
+    val canAssignStage: Boolean = false,
 ) {
     val canTransfer: Boolean get() = version > 0 && statusReason != "application_transferred" && when (stage) {
         ApplicationStage.Hired, ApplicationStage.Rejected, ApplicationStage.Withdrawn, null -> false
@@ -38,6 +40,16 @@ internal data class ApplicationDecisionRequest(
     val decision: StaffApplicationDecision,
     val reason: String,
     val stageId: UUID? = null,
+)
+
+internal data class StageAssignmentEvent(
+    val version: Int,
+    val stageId: UUID,
+    val changedByMembershipId: UUID,
+    val previousMembershipId: UUID?,
+    val membershipId: UUID?,
+    val reason: String,
+    val occurredAt: Instant,
 )
 
 internal data class ApplicationTransferRequest(
@@ -56,6 +68,12 @@ internal interface StaffApplicationRepository {
     suspend fun createStaffApplication(
         scope: StaffVacancyScope, candidate: RecruitingCandidate, publicationId: UUID?, key: UUID,
     ): AuthResult<StaffApplication>
+
+    suspend fun assignStage(
+        scope: StaffVacancyScope, source: StaffApplication, membershipId: UUID?, reason: String,
+    ): AuthResult<Unit>
+
+    suspend fun stageAssignments(scope: StaffVacancyScope, id: UUID, page: Int): AuthResult<AccountPage<StageAssignmentEvent>>
 
     suspend fun decide(
         scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest,

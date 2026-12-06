@@ -62,6 +62,31 @@ internal class StaffApplicationBody(
     val shortlisted: Boolean = false,
     val shortlistReason: String? = null,
     val decisionTargets: List<PipelineStageBody>? = null,
+    val stageAssigneeMembershipId: String? = null,
+)
+
+@Serializable
+internal class AssignStageBody(val version: Int, val membershipId: String?, val reason: String)
+
+@Serializable
+internal class StageAssignmentReceiptBody(
+    val applicationId: String,
+    val stageId: String,
+    val version: Int,
+    val role: String,
+    val membershipId: String?,
+    val updatedAt: String,
+)
+
+@Serializable
+internal class StageAssignmentEventBody(
+    val version: Int,
+    val stageId: String,
+    val changedByMembershipId: String,
+    val previousMembershipId: String?,
+    val membershipId: String?,
+    val reason: String,
+    val occurredAt: String,
 )
 
 @Serializable
@@ -182,6 +207,20 @@ internal class ApplicationTransferReceiptBody(
 )
 
 internal interface ApplicationApi {
+    @PATCH("api/v1/applications/{id}/stage-assignee")
+    suspend fun assignStage(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: AssignStageBody,
+    ): Response<StageAssignmentReceiptBody>
+
+    @GET("api/v1/applications/{id}/stage-assignee")
+    suspend fun stageAssignments(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Query("page") page: Int,
+    ): Response<AccountPageResponse<StageAssignmentEventBody>>
+
     @POST("api/v1/applications/{id}/decision")
     suspend fun decide(
         @Header("Authorization") authorization: String,

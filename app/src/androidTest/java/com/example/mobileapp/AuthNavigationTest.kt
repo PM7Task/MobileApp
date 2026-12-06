@@ -421,6 +421,11 @@ class AuthNavigationTest {
         val staffApplications = StaffApplicationsViewModel(object : StaffApplicationRepository {
             override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun assignStage(scope: StaffVacancyScope, source: StaffApplication, membershipId: UUID?, reason: String) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun stageAssignments(scope: StaffVacancyScope, id: UUID, page: Int) =
+                AuthResult.Success(AccountPage(emptyList<com.example.mobileapp.domain.StageAssignmentEvent>(), page, 20, 0))
+
             override suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -481,6 +486,10 @@ class AuthNavigationTest {
         assertEquals(vacancy.id, filteredVacancy)
         text(R.string.applications_withdraw).assertDoesNotExist()
         text(R.string.application_transfer_title).assertDoesNotExist()
+        text(R.string.stage_assignment_title).assertDoesNotExist()
+        click(R.string.stage_assignment_history)
+        text(R.string.stage_assignment_empty).assertIsDisplayed()
+        click(R.string.appearance_back)
         compose.onNodeWithText(context.getString(R.string.staff_applications_source, record.publicationId.toString())).assertIsDisplayed()
         click(R.string.applications_history)
         text(R.string.applications_new).assertIsDisplayed()
@@ -600,6 +609,11 @@ class AuthNavigationTest {
         val model = StaffApplicationsViewModel(object : StaffApplicationRepository {
             override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun assignStage(scope: StaffVacancyScope, source: StaffApplication, membershipId: UUID?, reason: String) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun stageAssignments(scope: StaffVacancyScope, id: UUID, page: Int) =
+                AuthResult.Success(AccountPage(emptyList<com.example.mobileapp.domain.StageAssignmentEvent>(), page, 20, 0))
+
             override suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -1136,6 +1150,43 @@ class AuthNavigationTest {
             4 to ApplicationDecisionRequest(StaffApplicationDecision.Shortlist, "Strong portfolio"),
             5 to ApplicationDecisionRequest(StaffApplicationDecision.Reject, "Role closed", target.id),
         ), requests)
+    }
+
+    @Test
+    fun stageAssignmentRequiresReasonAndReloadsBeforeSubmittingFreshVersion() {
+        val member = UUID(0, 361)
+        val item = StaffApplication(UUID(0, 362), UUID(0, 363), "Engineering", UUID(0, 364), "Synthetic candidate",
+            null, ApplicationStage.Interview, null, Instant.EPOCH, 4, stageAssigneeRole = UserRole.Interviewer,
+            stageId = UUID(0, 365), canAssignStage = true)
+        val requests = mutableListOf<Triple<Int, UUID?, String>>()
+        var saved = false
+        compose.setContent {
+            com.example.mobileapp.feature.applications.StageAssignmentScreen(
+                load = { AuthResult.Success(item.copy(version = 4 + requests.size)) },
+                assign = { source, membership, reason ->
+                    requests += Triple(source.version, membership, reason)
+                    if (requests.size == 1) AuthResult.Failure(AuthIssue.Conflict) else AuthResult.Success(Unit)
+                },
+                onBack = {}, onSaved = { saved = true }, onLocalPermission = {},
+            )
+        }
+        enter(R.string.stage_assignment_membership_id, member.toString())
+        text(R.string.stage_assignment_review).assertIsNotEnabled()
+        enter(R.string.stage_assignment_reason, "Interview owner")
+        repeat(2) { index ->
+            click(R.string.stage_assignment_review)
+            assertEquals(index, requests.size)
+            text(R.string.staff_confirm).performClick()
+            if (index == 0) {
+                text(R.string.application_update_reload).performScrollTo().assertIsDisplayed()
+                text(R.string.stage_assignment_review).assertIsNotEnabled()
+                click(R.string.staff_reload)
+            }
+        }
+        compose.runOnIdle {
+            assertEquals(true, saved)
+            assertEquals(listOf(Triple(4, member, "Interview owner"), Triple(5, member, "Interview owner")), requests)
+        }
     }
 
     private fun mount(

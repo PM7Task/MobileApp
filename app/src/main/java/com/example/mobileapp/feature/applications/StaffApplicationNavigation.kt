@@ -44,6 +44,8 @@ import java.util.UUID
 private const val LIST = "staff-applications"
 private const val DETAIL = "staff-application"
 private const val TIMELINE = "staff-application-timeline"
+private const val ASSIGN_STAGE = "staff-application-assign-stage"
+private const val ASSIGNMENT_HISTORY = "staff-application-assignment-history"
 private const val TRANSFER = "staff-application-transfer"
 
 internal fun NavController.openStaffApplications(vacancyId: UUID? = null) {
@@ -97,6 +99,8 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             back, onLocalPermission,
             transition = if (scope.role == UserRole.Hr) ({ source, stage, reason -> model.transition(scope, source, stage, reason) }) else null,
             decide = if (scope.role == UserRole.HiringManager) ({ source, request -> model.decide(scope, source, request) }) else null,
+            onAssignStage = if (scope.role == UserRole.Hr) ({ navigation.navigate("$ASSIGN_STAGE/$id") { launchSingleTop = true } }) else null,
+            onAssignmentHistory = { navigation.navigate("$ASSIGNMENT_HISTORY/$id") { launchSingleTop = true } },
         )
     }
     if (vacancies != null && canTransfer) composable("$TRANSFER/{id}") { entry ->
@@ -113,6 +117,21 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
                 navigation.openStaffApplication(target)
             },
             onLocalPermission = onLocalPermission,
+        )
+    }
+    if (scope.role == UserRole.Hr) composable("$ASSIGN_STAGE/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let(::applicationId)
+        if (id != null) StageAssignmentScreen(
+            load = { model.detail(scope, id) },
+            assign = { source, member, reason -> model.assignStage(scope, source, member, reason) },
+            onBack = back, onSaved = back, onLocalPermission = onLocalPermission,
+        )
+    }
+    composable("$ASSIGNMENT_HISTORY/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let(::applicationId)
+        if (id != null) StageAssignmentHistory(
+            load = { page -> model.stageAssignments(scope, id, page) },
+            onBack = back, onLocalPermission = onLocalPermission,
         )
     }
     composable("$TIMELINE/{id}") { entry ->
@@ -135,6 +154,8 @@ internal fun StaffApplicationDetailScreen(
     onLocalPermission: () -> Unit,
     transition: (suspend (StaffApplication, UUID, String?) -> AuthResult<Unit>)? = null,
     decide: (suspend (StaffApplication, ApplicationDecisionRequest) -> AuthResult<Unit>)? = null,
+    onAssignStage: (() -> Unit)? = null,
+    onAssignmentHistory: (() -> Unit)? = null,
 ) {
     var revision by remember { mutableIntStateOf(0) }
     var choosing by remember(revision) { mutableStateOf(false) }
@@ -169,7 +190,12 @@ internal fun StaffApplicationDetailScreen(
                 }
                 item.stageAssigneeRole?.let { role ->
                     Text(stringResource(R.string.pipeline_assignee, stringResource(pipelineRoleLabel(role))))
+                    StageAssignmentMember(item.stageAssigneeMembershipId)
                 }
+                if (item.canAssignStage && onAssignStage != null) {
+                    AuthTextAction(R.string.stage_assignment_title, !working && !requiresReload, onAssignStage)
+                }
+                onAssignmentHistory?.let { AuthTextAction(R.string.stage_assignment_history, !working, it) }
                 item.rejectionReason?.takeIf { it.isNotBlank() }?.let {
                     Text(stringResource(R.string.application_transition_reason_required), style = MaterialTheme.typography.titleMedium)
                     Text(it)

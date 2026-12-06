@@ -32,6 +32,7 @@ import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.ApplicationDecisionRequest
 import com.example.mobileapp.domain.StaffApplicationDecision
+import com.example.mobileapp.domain.StageAssignmentEvent
 import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.parseUuid
 import java.io.IOException
@@ -165,6 +166,37 @@ internal class ApiApplicationRepository(
         createStaffApplication(bearer, key.toString(),
             StaffApplyBody(candidate.vacancyId.toString(), candidate.id.toString(), publicationId?.toString()))
     }
+
+    override suspend fun assignStage(
+        scope: StaffVacancyScope, source: StaffApplication, membershipId: UUID?, reason: String,
+    ): AuthResult<Unit> {
+        if (scope.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        val cleanReason = reason.trim()
+        if (!source.canAssignStage || source.stageId == null || source.stageAssigneeRole == null ||
+            source.version !in 1 until Int.MAX_VALUE || membershipId == UUID(0, 0) ||
+            reason.length > 1000 || cleanReason.isEmpty() || '\u0000' in reason
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return recruiterRequest(scope, 200, { body: StageAssignmentReceiptBody ->
+            require(parseUuid(body.applicationId) == source.id && parseUuid(body.stageId) == source.stageId &&
+                readStageAssignee(body.role) == source.stageAssigneeRole && body.membershipId?.let(::parseUuid) == membershipId)
+            require(body.version == source.version + 1 ||
+                (body.version == source.version && membershipId == source.stageAssigneeMembershipId))
+            Instant.parse(body.updatedAt)
+            Unit
+        }) { bearer ->
+            assignStage(bearer, source.id.toString(), AssignStageBody(source.version, membershipId?.toString(), cleanReason))
+        }
+    }
+
+    override suspend fun stageAssignments(scope: StaffVacancyScope, id: UUID, page: Int) =
+        staffRequest(scope, { body: AccountPageResponse<StageAssignmentEventBody> ->
+            body.applicationPage(page) { row ->
+                require(row.version > 0 && row.reason.isNotBlank() && row.previousMembershipId != row.membershipId)
+                StageAssignmentEvent(row.version, parseUuid(row.stageId), parseUuid(row.changedByMembershipId),
+                    row.previousMembershipId?.let(::parseUuid), row.membershipId?.let(::parseUuid),
+                    row.reason, Instant.parse(row.occurredAt))
+            }
+        }) { bearer -> stageAssignments(bearer, id.toString(), page) }
 
     override suspend fun decide(
         scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest,
@@ -390,7 +422,8 @@ private fun StaffApplicationBody.toStaffApplication(expected: UUID? = null): Sta
     return StaffApplication(applicationId, parseUuid(vacancyId), vacancyTitle, parseUuid(candidateId), candidateDisplayName,
         publicationId?.let(::parseUuid), stage(canonicalStage), statusReason, Instant.parse(updatedAt), version,
         stageDueAt?.let(Instant::parse), readStageAssignee(stageAssigneeRole), rejectionReason, targets,
-        stageId?.let(::parseUuid), shortlisted, shortlistReason, "shortlist" in allowedActions && !shortlisted, rejectionTargets)
+        stageId?.let(::parseUuid), shortlisted, shortlistReason, "shortlist" in allowedActions && !shortlisted, rejectionTargets,
+        stageAssigneeMembershipId?.let(::parseUuid), "assignStage" in allowedActions && stageId != null && stageAssigneeRole != null)
 }
 
 private fun stage(value: String) = ApplicationStage.entries.firstOrNull { it.wireName == value }

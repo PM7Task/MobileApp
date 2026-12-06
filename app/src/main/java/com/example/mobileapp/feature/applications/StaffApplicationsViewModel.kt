@@ -36,6 +36,11 @@ internal class StaffApplicationsViewModel @Inject constructor(
     suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
         repository.list(scope, vacancyId, page, query)
 
+    suspend fun assignStage(scope: StaffVacancyScope, source: StaffApplication, memberId: UUID?, reason: String) =
+        repository.assignStage(scope, source, memberId, reason)
+
+    suspend fun stageAssignments(scope: StaffVacancyScope, id: UUID, page: Int) = repository.stageAssignments(scope, id, page)
+
     suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
         repository.decide(scope, source, request)
 

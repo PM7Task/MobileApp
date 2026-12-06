@@ -489,4 +489,23 @@
     <string name="application_shortlist_reason">Shortlist reason</string>
     <string name="application_manager_reject">Reject application</string>
     <string name="application_already_shortlisted">This application is already shortlisted. Reload the details.</string>
+    <string name="stage_assignment_title">Stage assignee</string>
+    <string name="stage_assignment_history">Assignment history</string>
+    <string name="stage_assignment_empty">No manual assignments yet.</string>
+    <string name="stage_assignment_invalid">This membership is unavailable for the stage role or department.</string>
+    <string name="stage_assignment_action">Action</string>
+    <string name="stage_assignment_remove">Remove assignment</string>
+    <string name="stage_assignment_set">Assign staff member</string>
+    <string name="stage_assignment_membership_hint">Ask your organization administrator for the membership UUID.</string>
+    <string name="stage_assignment_membership_id">Membership UUID</string>
+    <string name="stage_assignment_reason">Reason for change</string>
+    <string name="stage_assignment_review">Review assignment</string>
+    <string name="stage_assignment_unavailable">Assignment is unavailable for the current stage.</string>
+    <string name="stage_assignment_confirm_remove">Remove the current staff assignment?</string>
+    <string name="stage_assignment_confirm_set">Assign the staff member with membership %1$s?</string>
+    <string name="stage_assignment_unassigned">No staff member assigned</string>
+    <string name="stage_assignment_current">Assigned membership — %1$s</string>
+    <string name="stage_assignment_event_stage">Stage ID — %1$s</string>
+    <string name="stage_assignment_event_actor">Changed by membership — %1$s</string>
+    <string name="stage_assignment_event_previous">Previous membership — %1$s</string>
 </resources>

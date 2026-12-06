@@ -204,6 +204,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
     val issue = when (code()) {
         400 -> when (problem?.code) {
             "registration_failed" -> AuthIssue.RegistrationFailed
+            "invalid_assignee" -> AuthIssue.InvalidStageAssignee
             "rejection_reason_required" -> AuthIssue.RejectionReasonRequired
             "invalid_pipeline" -> AuthIssue.InvalidPipeline
             "invalid_parent_department", "department_cycle" -> AuthIssue.DepartmentHierarchy

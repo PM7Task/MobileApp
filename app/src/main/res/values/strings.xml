@@ -491,4 +491,23 @@
     <string name="application_shortlist_reason">Причина включения в шорт-лист</string>
     <string name="application_manager_reject">Отклонить отклик</string>
     <string name="application_already_shortlisted">Отклик уже в шорт-листе. Обновите карточку.</string>
+    <string name="stage_assignment_title">Ответственный за этап</string>
+    <string name="stage_assignment_history">История назначений</string>
+    <string name="stage_assignment_empty">Ручных назначений пока нет.</string>
+    <string name="stage_assignment_invalid">Указанное членство недоступно для роли или подразделения этапа.</string>
+    <string name="stage_assignment_action">Действие</string>
+    <string name="stage_assignment_remove">Снять назначение</string>
+    <string name="stage_assignment_set">Назначить сотрудника</string>
+    <string name="stage_assignment_membership_hint">UUID членства можно получить у администратора организации.</string>
+    <string name="stage_assignment_membership_id">UUID членства</string>
+    <string name="stage_assignment_reason">Причина изменения</string>
+    <string name="stage_assignment_review">Проверить назначение</string>
+    <string name="stage_assignment_unavailable">Назначение на текущем этапе недоступно.</string>
+    <string name="stage_assignment_confirm_remove">Снять назначение с текущего сотрудника?</string>
+    <string name="stage_assignment_confirm_set">Назначить сотрудника с членством %1$s?</string>
+    <string name="stage_assignment_unassigned">Сотрудник не назначен</string>
+    <string name="stage_assignment_current">Членство сотрудника — %1$s</string>
+    <string name="stage_assignment_event_stage">ID этапа — %1$s</string>
+    <string name="stage_assignment_event_actor">Автор изменения — %1$s</string>
+    <string name="stage_assignment_event_previous">Предыдущее членство — %1$s</string>
 </resources>

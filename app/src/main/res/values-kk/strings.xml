@@ -489,4 +489,23 @@
     <string name="application_shortlist_reason">Қысқа тізімге қосу себебі</string>
     <string name="application_manager_reject">Өтінімді қабылдамау</string>
     <string name="application_already_shortlisted">Өтінім қысқа тізімде бар. Карточканы жаңартыңыз.</string>
+    <string name="stage_assignment_title">Кезеңге жауапты</string>
+    <string name="stage_assignment_history">Тағайындаулар тарихы</string>
+    <string name="stage_assignment_empty">Қолмен жасалған тағайындаулар әлі жоқ.</string>
+    <string name="stage_assignment_invalid">Бұл мүшелік кезеңнің рөліне немесе бөлімшесіне сәйкес келмейді.</string>
+    <string name="stage_assignment_action">Әрекет</string>
+    <string name="stage_assignment_remove">Тағайындауды алып тастау</string>
+    <string name="stage_assignment_set">Қызметкерді тағайындау</string>
+    <string name="stage_assignment_membership_hint">Мүшелік UUID идентификаторын ұйым әкімшісінен алыңыз.</string>
+    <string name="stage_assignment_membership_id">Мүшелік UUID идентификаторы</string>
+    <string name="stage_assignment_reason">Өзгерту себебі</string>
+    <string name="stage_assignment_review">Тағайындауды тексеру</string>
+    <string name="stage_assignment_unavailable">Ағымдағы кезеңде тағайындау қолжетімсіз.</string>
+    <string name="stage_assignment_confirm_remove">Ағымдағы қызметкердің тағайындауын алып тастау керек пе?</string>
+    <string name="stage_assignment_confirm_set">Мүшелігі %1$s қызметкерді тағайындау керек пе?</string>
+    <string name="stage_assignment_unassigned">Қызметкер тағайындалмаған</string>
+    <string name="stage_assignment_current">Тағайындалған мүшелік — %1$s</string>
+    <string name="stage_assignment_event_stage">Кезең ID — %1$s</string>
+    <string name="stage_assignment_event_actor">Өзгерткен мүшелік — %1$s</string>
+    <string name="stage_assignment_event_previous">Алдыңғы мүшелік — %1$s</string>
 </resources>
