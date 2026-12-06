@@ -9,6 +9,7 @@ import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.VacancyPipeline
 import com.example.mobileapp.domain.parseUuid
+import com.example.mobileapp.domain.pipelineAssigneeRoles
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -61,21 +62,23 @@ internal fun PipelineDraft.toPipelineBody() = PipelineDraftBody(
     transitions.map { edge -> PipelineTransitionBody(edge.fromStageId.toString(), edge.toStageId.toString()) },
 )
 
+internal fun readStageAssignee(wire: String?): UserRole? = wire?.let { name ->
+    requireNotNull(pipelineAssigneeRoles.firstOrNull { it.wireName == name })
+}
+
+internal fun PipelineStageBody.toPipelineStage(): PipelineStage {
+    val uuid = parseUuid(id)
+    require(uuid != UUID(0, 0) && name.isNotBlank() && (slaHours == null || slaHours in 1..8760))
+    val canonical = requireNotNull(ApplicationStage.entries.firstOrNull { it.wireName == canonicalStage })
+    return PipelineStage(uuid, name, canonical, slaHours, readStageAssignee(assigneeRole))
+}
+
 internal fun PipelineTemplateBody.toPipelineTemplate(expectedId: UUID?, expectedVersion: Int?): PipelineTemplate {
     val templateId = parseUuid(id)
     require(templateId != UUID(0, 0) && (expectedId == null || templateId == expectedId) &&
         version > 0 && (expectedVersion == null || expectedVersion == version))
     require(draft.name.isNotBlank() && draft.stages.isNotEmpty())
-    val stages = draft.stages.map { stage ->
-        require(stage.name.isNotBlank() && (stage.slaHours == null || stage.slaHours in 1..8760))
-        val canonical = requireNotNull(ApplicationStage.entries.firstOrNull { it.wireName == stage.canonicalStage })
-        val assignee = stage.assigneeRole?.let { wire ->
-            requireNotNull(UserRole.entries.firstOrNull { it.wireName == wire }).also {
-                require(it == UserRole.Hr || it == UserRole.HiringManager || it == UserRole.Interviewer)
-            }
-        }
-        PipelineStage(parseUuid(stage.id), stage.name, canonical, stage.slaHours, assignee)
-    }
+    val stages = draft.stages.map(PipelineStageBody::toPipelineStage)
     val stageIds = stages.map(PipelineStage::id).toSet()
     require(stageIds.size == stages.size)
     val transitions = draft.transitions.map { transition ->

@@ -475,4 +475,12 @@
     <string name="vacancy_pipeline_saved">Нұсқа тағайындалды.</string>
     <string name="vacancy_pipeline_default">Кіріктірілген іріктеу кезеңдері қолданылады.</string>
     <string name="vacancy_pipeline_confirm">«%1$s» үлгісінің %2$d-нұсқасын тағайындау керек пе? Өзгеріс жаңа өтінімдерге қолданылады. Ағымдағы өтінімдердің кезеңдері мен нұсқалары сақталады.</string>
+    <string name="application_transition_title">Кезеңді өзгерту</string>
+    <string name="application_transition_target">Жаңа кезең — %1$s</string>
+    <string name="application_transition_reason_required">Бас тарту себебі</string>
+    <string name="application_transition_reason_optional">Пікір (міндетті емес)</string>
+    <string name="application_transition_reload">Кезеңді қайта өзгертпес бұрын өтінімді жаңартыңыз.</string>
+    <string name="application_transition_rejected">Өтінім қабылданбады</string>
+    <string name="application_stage_due">Кезең мерзімі — %1$s</string>
+    <string name="application_stage_overdue">Кезең мерзімі %1$s күні аяқталды</string>
 </resources>

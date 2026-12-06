@@ -261,6 +261,7 @@ internal fun ApplicationReason(value: String?) {
     val label = when (value) {
         "candidate_merged" -> R.string.candidate_merge_history
         "candidate_withdrew" -> R.string.applications_candidate_withdrew
+        "application_rejected" -> R.string.application_transition_rejected
         "application_transferred" -> R.string.application_transfer_history_source
         "application_received_by_transfer" -> R.string.application_transfer_history_target
         else -> null

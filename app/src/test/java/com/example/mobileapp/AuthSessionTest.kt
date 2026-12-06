@@ -1077,6 +1077,64 @@ class AuthSessionTest {
     }
 
     @Test
+    fun applicationTransitionUsesServerPermissionTargetVersionAndPrivateRejectionReason() = runTest {
+        val session = login()
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 324)
+        val vacancy = UUID(0, 325)
+        val targetId = UUID(0, 326)
+        val date = "2026-12-06T09:00:00Z"
+        val body = """
+            {"id":"$id","vacancyId":"$vacancy","vacancyTitle":"Engineering","candidateId":"${UUID(0, 327)}","candidateDisplayName":"Candidate",
+             "publicationId":null,"canonicalStage":"screening","statusReason":null,"version":4,"updatedAt":"$date",
+             "stageDueAt":"$date","stageAssigneeRole":"hr","allowedActions":["transition"],
+             "transitionTargets":[{"id":"$targetId","name":"Declined","canonicalStage":"rejected","slaHours":null,"assigneeRole":null}]}
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(body))
+        val source = (repo.detail(scope, id) as AuthResult.Success).value
+        assertEquals(targetId, source.transitionTargets.single().id)
+        assertEquals(java.time.Instant.parse(date), source.stageDueAt)
+        assertEquals(UserRole.Hr, source.stageAssigneeRole)
+        server.takeRequest()
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.transition(scope, source, UUID(0, 328), null))
+        assertEquals(AuthResult.Failure(AuthIssue.RejectionReasonRequired), repo.transition(scope, source, targetId, " "))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.transition(scope.copy(role = UserRole.HiringManager), source, targetId, "Reason"))
+        assertEquals(before, server.requestCount)
+
+        val receipt = """
+            {"id":"$id","stageId":"$targetId","canonicalStage":"rejected","statusReason":"application_rejected",
+             "version":5,"updatedAt":"$date","stageDueAt":null,"stageAssigneeRole":null}
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(receipt))
+        assertEquals(AuthResult.Success(Unit), repo.transition(scope, source, targetId, "  Reason  "))
+        val post = server.takeRequest()
+        assertEquals("POST", post.method)
+        assertEquals("/api/v1/applications/$id/transition", post.path)
+        assertEquals("Bearer access-hr", post.getHeader("Authorization"))
+        assertEquals("""{"stageId":"$targetId","version":4,"reason":"Reason"}""", post.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(receipt.replace(targetId.toString(), vacancy.toString())))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.transition(scope, source, targetId, "Reason"))
+        server.takeRequest()
+        for ((code, issue) in mapOf("version_conflict" to AuthIssue.Conflict, "invalid_transition" to AuthIssue.InvalidVacancyTransition)) {
+            server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"$code"}"""))
+            assertEquals(AuthResult.Failure(issue), repo.transition(scope, source, targetId, "Reason"))
+            server.takeRequest()
+        }
+        server.enqueue(MockResponse().setBody(body.replace("""["transition"]""", "[]").dropLast(1) + ""","rejectionReason":"Private rationale"}"""))
+        val updated = (repo.detail(scope, id) as AuthResult.Success).value
+        assertEquals(emptyList<PipelineStage>(), updated.transitionTargets)
+        assertEquals("Private rationale", updated.rejectionReason)
+        server.takeRequest()
+    }
+
+    @Test
     fun staffApplicationsCheckMembershipAgainBeforeRetryingAfterRefresh() = runTest {
         val session = login()
         val org = UUID(0, 156)

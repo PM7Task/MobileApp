@@ -164,6 +164,30 @@ internal class ApiApplicationRepository(
             StaffApplyBody(candidate.vacancyId.toString(), candidate.id.toString(), publicationId?.toString()))
     }
 
+    override suspend fun transition(
+        scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?,
+    ): AuthResult<Unit> {
+        if (scope.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        val target = source.transitionTargets.firstOrNull { it.id == stageId }
+        if (source.version !in 1 until Int.MAX_VALUE || target == null || (reason?.length ?: 0) > 1000 ||
+            reason?.contains('\u0000') == true
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val cleanReason = reason?.trim()?.ifEmpty { null }
+        if (target.canonicalStage == ApplicationStage.Rejected && cleanReason == null) {
+            return AuthResult.Failure(AuthIssue.RejectionReasonRequired)
+        }
+        return recruiterRequest(scope, 200, { body: ApplicationTransitionReceiptBody ->
+            require(parseUuid(body.id) == source.id && parseUuid(body.stageId) == target.id)
+            require(body.version == source.version + 1 && stage(body.canonicalStage) == target.canonicalStage)
+            Instant.parse(body.updatedAt)
+            body.stageDueAt?.let(Instant::parse)
+            readStageAssignee(body.stageAssigneeRole)
+            Unit
+        }) { bearer ->
+            transition(bearer, source.id.toString(), TransitionApplicationBody(stageId.toString(), source.version, cleanReason))
+        }
+    }
+
     override suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest): AuthResult<UUID> {
         val source = request.source
         val reason = request.reason.trim()
@@ -327,8 +351,11 @@ private fun timelinePage(page: Int): (AccountPageResponse<ApplicationEventBody>)
 private fun StaffApplicationBody.toStaffApplication(expected: UUID? = null): StaffApplication {
     val applicationId = parseUuid(id)
     require(version > 0 && (expected == null || expected == applicationId))
+    val targets = if ("transition" in allowedActions) transitionTargets.orEmpty().map(PipelineStageBody::toPipelineStage) else emptyList()
+    require(targets.distinctBy { it.id }.size == targets.size)
     return StaffApplication(applicationId, parseUuid(vacancyId), vacancyTitle, parseUuid(candidateId), candidateDisplayName,
-        publicationId?.let(::parseUuid), stage(canonicalStage), statusReason, Instant.parse(updatedAt), version)
+        publicationId?.let(::parseUuid), stage(canonicalStage), statusReason, Instant.parse(updatedAt), version,
+        stageDueAt?.let(Instant::parse), readStageAssignee(stageAssigneeRole), rejectionReason, targets)
 }
 
 private fun stage(value: String) = ApplicationStage.entries.firstOrNull { it.wireName == value }

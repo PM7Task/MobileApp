@@ -53,6 +53,26 @@ internal class StaffApplicationBody(
     val statusReason: String?,
     val version: Int,
     val updatedAt: String,
+    val allowedActions: List<String> = emptyList(),
+    val stageDueAt: String? = null,
+    val stageAssigneeRole: String? = null,
+    val rejectionReason: String? = null,
+    val transitionTargets: List<PipelineStageBody>? = null,
+)
+
+@Serializable
+internal class TransitionApplicationBody(val stageId: String, val version: Int, val reason: String? = null)
+
+@Serializable
+internal class ApplicationTransitionReceiptBody(
+    val id: String,
+    val stageId: String,
+    val canonicalStage: String,
+    val statusReason: String?,
+    val version: Int,
+    val updatedAt: String,
+    val stageDueAt: String?,
+    val stageAssigneeRole: String?,
 )
 
 @Serializable
@@ -145,6 +165,13 @@ internal class ApplicationTransferReceiptBody(
 )
 
 internal interface ApplicationApi {
+    @POST("api/v1/applications/{id}/transition")
+    suspend fun transition(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: TransitionApplicationBody,
+    ): Response<ApplicationTransitionReceiptBody>
+
     @POST("api/v1/applications/{id}/transfer")
     suspend fun transfer(
         @Header("Authorization") authorization: String,

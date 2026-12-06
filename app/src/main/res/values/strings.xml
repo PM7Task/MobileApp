@@ -477,4 +477,12 @@
     <string name="vacancy_pipeline_saved">Редакция назначена.</string>
     <string name="vacancy_pipeline_default">Используется встроенная воронка.</string>
     <string name="vacancy_pipeline_confirm">Назначить «%1$s», редакция %2$d? Изменение применяется к новым откликам. Текущие отклики сохранят свои этапы и редакции.</string>
+    <string name="application_transition_title">Сменить этап</string>
+    <string name="application_transition_target">Новый этап — %1$s</string>
+    <string name="application_transition_reason_required">Причина отказа</string>
+    <string name="application_transition_reason_optional">Комментарий (необязательно)</string>
+    <string name="application_transition_reload">Обновите отклик перед повторной сменой этапа.</string>
+    <string name="application_transition_rejected">Отклик отклонён</string>
+    <string name="application_stage_due">Срок этапа — %1$s</string>
+    <string name="application_stage_overdue">Срок этапа истёк — %1$s</string>
 </resources>

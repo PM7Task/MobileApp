@@ -475,4 +475,12 @@
     <string name="vacancy_pipeline_saved">Revision assigned.</string>
     <string name="vacancy_pipeline_default">This vacancy uses the built-in pipeline.</string>
     <string name="vacancy_pipeline_confirm">Assign “%1$s”, revision %2$d? The change applies to new applications. Existing applications keep their stages and revisions.</string>
+    <string name="application_transition_title">Change stage</string>
+    <string name="application_transition_target">New stage — %1$s</string>
+    <string name="application_transition_reason_required">Rejection reason</string>
+    <string name="application_transition_reason_optional">Comment (optional)</string>
+    <string name="application_transition_reload">Reload the application before trying another transition.</string>
+    <string name="application_transition_rejected">Application rejected</string>
+    <string name="application_stage_due">Stage due — %1$s</string>
+    <string name="application_stage_overdue">Stage overdue since %1$s</string>
 </resources>

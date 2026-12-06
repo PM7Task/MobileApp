@@ -418,6 +418,9 @@ class AuthNavigationTest {
         val staffApplications = StaffApplicationsViewModel(object : StaffApplicationRepository {
             override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -587,6 +590,9 @@ class AuthNavigationTest {
         val model = StaffApplicationsViewModel(object : StaffApplicationRepository {
             override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -1038,6 +1044,45 @@ class AuthNavigationTest {
         }
         text(R.string.vacancy_pipeline_saved).assertIsDisplayed()
         assertEquals(listOf(0 to 2, 1 to 2), writes)
+    }
+
+    @Test
+    fun applicationTransitionRequiresRejectionReasonAndReloadsAfterConflict() {
+        val rejected = PipelineStage(UUID(0, 320), "Declined by recruiter", ApplicationStage.Rejected, null, null)
+        val item = StaffApplication(UUID(0, 321), UUID(0, 322), "Engineering", UUID(0, 323), "Sample candidate",
+            null, ApplicationStage.Screening, null, Instant.EPOCH, 5, transitionTargets = listOf(rejected))
+        val attempts = mutableListOf<Pair<Int, String?>>()
+        compose.setContent {
+            com.example.mobileapp.feature.applications.StaffApplicationDetailScreen(
+                load = {
+                    AuthResult.Success(when (attempts.size) {
+                        0 -> item
+                        1 -> item.copy(version = 6)
+                        else -> item.copy(stage = ApplicationStage.Rejected, version = 7,
+                            rejectionReason = "Requirements changed", transitionTargets = emptyList())
+                    })
+                },
+                onHistory = {}, onCandidate = null, onTransfer = null, onBack = {}, onLocalPermission = {},
+                transition = { source, stage, reason ->
+                    assertEquals(rejected.id, stage)
+                    attempts += source.version to reason
+                    if (attempts.size == 1) AuthResult.Failure(AuthIssue.Conflict) else AuthResult.Success(Unit)
+                },
+            )
+        }
+        repeat(2) { attempt ->
+            click(R.string.application_transition_title)
+            compose.onNodeWithText(rejected.name).performScrollTo().performClick()
+            text(R.string.staff_confirm).assertIsNotEnabled()
+            compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.application_transition_reason_required)))
+                .performTextInput("Requirements changed")
+            text(R.string.staff_confirm).performClick()
+            if (attempt == 0) text(R.string.application_transition_reload).performScrollTo().assertIsDisplayed()
+            if (attempt == 0) click(R.string.staff_reload)
+        }
+        compose.onNodeWithText("Requirements changed").performScrollTo().assertIsDisplayed()
+        text(R.string.application_transition_title).assertDoesNotExist()
+        assertEquals(listOf(5 to "Requirements changed", 6 to "Requirements changed"), attempts)
     }
 
     private fun mount(

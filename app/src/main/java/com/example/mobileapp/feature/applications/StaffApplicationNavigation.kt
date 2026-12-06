@@ -1,10 +1,13 @@
 package com.example.mobileapp.feature.applications
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -15,7 +18,9 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.mobileapp.R
+import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.domain.StaffVacancyScope
@@ -27,7 +32,10 @@ import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthPage
 import com.example.mobileapp.feature.auth.AuthTextAction
+import com.example.mobileapp.feature.pipeline.pipelineRoleLabel
 import com.example.mobileapp.feature.vacancies.ListingCard
+import java.time.Instant
+import kotlinx.coroutines.launch
 import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
 import java.util.UUID
 
@@ -84,6 +92,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             if (showCandidate) navigation::openRecruitingCandidate else null,
             if (canTransfer) ({ navigation.navigate("$TRANSFER/$id") { launchSingleTop = true } }) else null,
             back, onLocalPermission,
+            transition = if (scope.role == UserRole.Hr) ({ source, stage, reason -> model.transition(scope, source, stage, reason) }) else null,
         )
     }
     if (vacancies != null && canTransfer) composable("$TRANSFER/{id}") { entry ->
@@ -111,21 +120,33 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
 private fun applicationId(value: String) = runCatching { parseUuid(value) }.getOrNull()
 
 @Composable
-private fun StaffApplicationDetailScreen(
+internal fun StaffApplicationDetailScreen(
     load: suspend () -> AuthResult<StaffApplication>,
     onHistory: () -> Unit,
     onCandidate: ((UUID) -> Unit)?,
     onTransfer: (() -> Unit)?,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    transition: (suspend (StaffApplication, UUID, String?) -> AuthResult<Unit>)? = null,
 ) {
     var revision by remember { mutableIntStateOf(0) }
-    RefreshApplicationsOnResume { revision++ }
+    var choosing by remember(revision) { mutableStateOf(false) }
+    var target by remember(revision) { mutableStateOf<PipelineStage?>(null) }
+    var working by remember { mutableStateOf(false) }
+    var failure by remember(revision) { mutableStateOf<AuthResult.Failure?>(null) }
+    val coroutine = rememberCoroutineScope()
+    val requiresReload = failure?.issue in setOf(AuthIssue.Conflict, AuthIssue.InvalidVacancyTransition, AuthIssue.NotFound,
+        AuthIssue.Forbidden, AuthIssue.Network, AuthIssue.Unavailable, AuthIssue.Unexpected)
+    RefreshApplicationsOnResume { if (!working) revision++ }
+    BackHandler(working) {}
     val result by produceState<AuthResult<StaffApplication>?>(null, revision) {
         value = null
         value = load()
     }
-    AuthPage(R.string.applications_detail, result == null) {
+    val itemToChange = (result as? AuthResult.Success)?.value
+    AuthPage(R.string.applications_detail, result == null || working) {
+        if (requiresReload) Text(stringResource(R.string.application_transition_reload), color = MaterialTheme.colorScheme.error)
+        else AuthFailure(failure, onLocalPermission)
         when (val response = result) {
             is AuthResult.Success -> {
                 val item = response.value
@@ -134,6 +155,25 @@ private fun StaffApplicationDetailScreen(
                 Text(stringResource(stageLabel(item.stage)))
                 ApplicationReason(item.statusReason)
                 Text(applicationDate(item.updatedAt))
+                item.stageDueAt?.let { due ->
+                    val label = if (due.isBefore(Instant.now())) R.string.application_stage_overdue else R.string.application_stage_due
+                    Text(stringResource(label, applicationDate(due)))
+                }
+                item.stageAssigneeRole?.let { role ->
+                    Text(stringResource(R.string.pipeline_assignee, stringResource(pipelineRoleLabel(role))))
+                }
+                item.rejectionReason?.takeIf { it.isNotBlank() }?.let {
+                    Text(stringResource(R.string.application_transition_reason_required), style = MaterialTheme.typography.titleMedium)
+                    Text(it)
+                }
+                if (transition != null && item.transitionTargets.isNotEmpty()) {
+                    AuthButton(R.string.application_transition_title, !working && !requiresReload) { choosing = !choosing }
+                    if (choosing && !requiresReload) item.transitionTargets.forEach { option ->
+                        ListingCard(option.name, stringResource(stageLabel(option.canonicalStage)), { target = option }) {
+                            option.slaHours?.let { Text(stringResource(R.string.pipeline_sla_hours, it)) }
+                        }
+                    }
+                }
                 item.publicationId?.let { Text(stringResource(R.string.staff_applications_source, it.toString())) }
                 AuthButton(R.string.applications_history, onClick = onHistory)
                 if (onTransfer != null && item.canTransfer) AuthTextAction(R.string.application_transfer_title, onClick = onTransfer)
@@ -142,7 +182,29 @@ private fun StaffApplicationDetailScreen(
             is AuthResult.Failure -> AuthFailure(response, onLocalPermission)
             null -> Unit
         }
-        AuthTextAction(R.string.staff_reload, result != null) { revision++ }
-        AuthTextAction(R.string.appearance_back, onClick = onBack)
+        AuthTextAction(R.string.staff_reload, result != null && !working) { revision++ }
+        AuthTextAction(R.string.appearance_back, !working, onBack)
+    }
+
+    val selection = target
+    if (selection != null && itemToChange != null && transition != null) {
+        ApplicationTransitionDialog(selection, working, { target = null }) { reason ->
+            if (!working) {
+                working = true
+                failure = null
+                coroutine.launch {
+                    try {
+                        when (val outcome = transition(itemToChange, selection.id, reason)) {
+                            is AuthResult.Success -> revision++
+                            is AuthResult.Failure -> failure = outcome
+                        }
+                    } finally {
+                        working = false
+                        target = null
+                        choosing = false
+                    }
+                }
+            }
+        }
     }
 }

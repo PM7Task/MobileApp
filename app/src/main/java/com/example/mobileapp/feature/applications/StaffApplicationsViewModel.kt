@@ -6,6 +6,7 @@ import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.CandidateImportEntry
 import com.example.mobileapp.domain.ApplicationQuery
+import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.StaffVacancyScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +34,9 @@ internal class StaffApplicationsViewModel @Inject constructor(
 
     suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
         repository.list(scope, vacancyId, page, query)
+
+    suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, target: UUID, reason: String?) =
+        repository.transition(scope, source, target, reason)
 
     suspend fun transfer(scope: StaffVacancyScope, request: ApplicationTransferRequest) = repository.transfer(scope, request)
 
