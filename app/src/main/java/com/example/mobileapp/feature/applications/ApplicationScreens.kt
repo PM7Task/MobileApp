@@ -67,6 +67,7 @@ internal fun <T> ApplicationListScreen(
     onLocalPermission: () -> Unit,
     shortlistFilter: Boolean = false,
     onBulkTransition: (() -> Unit)? = null,
+    onBoard: (() -> Unit)? = null,
     header: @Composable () -> Unit = {},
     row: @Composable (T) -> Unit,
 ) {
@@ -86,6 +87,7 @@ internal fun <T> ApplicationListScreen(
         value = load(page, ApplicationQuery(appliedSearch, appliedStage, appliedOldest, shortlistFilter && appliedShortlist))
     }
     AuthPage(title, records == null) {
+        onBoard?.let { AuthTextAction(R.string.pipeline_board_title, onClick = it) }
         onBulkTransition?.let { AuthTextAction(R.string.bulk_transition_title, onClick = it) }
         header()
         AuthTextField(search, { search = it.take(128) }, searchLabel, false, null)

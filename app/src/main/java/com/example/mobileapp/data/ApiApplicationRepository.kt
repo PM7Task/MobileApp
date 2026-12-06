@@ -311,7 +311,8 @@ internal class ApiApplicationRepository(
         staffRequest(scope, { body: AccountPageResponse<StaffApplicationBody> ->
             body.applicationPage(page) { row ->
                 row.toStaffApplication().also {
-                    require((vacancyId == null || it.vacancyId == vacancyId) && (!query.shortlistedOnly || it.shortlisted))
+                    require((vacancyId == null || it.vacancyId == vacancyId) &&
+                        (query.stage == null || it.stage == query.stage) && (!query.shortlistedOnly || it.shortlisted))
                 }
             }
         }) { bearer ->

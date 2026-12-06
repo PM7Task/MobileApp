@@ -43,6 +43,7 @@ import java.util.UUID
 
 private const val LIST = "staff-applications"
 private const val BULK = "staff-applications-bulk"
+private const val BOARD = "staff-applications-board"
 private const val DETAIL = "staff-application"
 private const val TIMELINE = "staff-application-timeline"
 private const val ASSIGN_STAGE = "staff-application-assign-stage"
@@ -82,6 +83,9 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             R.string.staff_applications_search,
             { page, query -> model.list(scope, vacancyId, page, query) },
             back, onLocalPermission, shortlistFilter = true,
+            onBoard = {
+                navigation.navigate(if (vacancyId == null) BOARD else "$BOARD?vacancyId=$vacancyId") { launchSingleTop = true }
+            },
             onBulkTransition = if (isHr) ({
                 navigation.navigate(if (vacancyId == null) BULK else "$BULK?vacancyId=$vacancyId") { launchSingleTop = true }
             }) else null,
@@ -94,6 +98,16 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
                 Text(applicationDate(application.updatedAt))
             }
         }
+    }
+    composable("$BOARD?vacancyId={vacancyId}", arguments = vacancyArguments) { entry ->
+        val argument = entry.arguments?.getString("vacancyId")
+        val vacancyId = argument?.let(::applicationId)
+        if (argument == null || vacancyId != null) PipelineBoardScreen(
+            load = { page, query -> model.list(scope, vacancyId, page, query) },
+            onOpen = navigation::openStaffApplication,
+            onBack = back,
+            onLocalPermission = onLocalPermission,
+        )
     }
     if (isHr) composable("$BULK?vacancyId={vacancyId}", arguments = vacancyArguments) { entry ->
         val argument = entry.arguments?.getString("vacancyId")

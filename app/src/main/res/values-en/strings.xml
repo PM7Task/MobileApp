@@ -521,4 +521,6 @@
     <string name="bulk_transition_loading">Loading available stages…</string>
     <string name="bulk_transition_confirm">Applications in this batch — %1$d. Submit changes and review the results?</string>
     <string name="bulk_transition_save_item">Add to batch</string>
+    <string name="pipeline_board_title">Pipeline board</string>
+    <string name="pipeline_board_total">Total at this stage — %1$d</string>
 </resources>

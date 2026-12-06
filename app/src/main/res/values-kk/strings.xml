@@ -521,4 +521,6 @@
     <string name="bulk_transition_loading">Қолжетімді кезеңдер жүктелуде…</string>
     <string name="bulk_transition_confirm">%1$d өтінімге өзгерістерді жіберу керек пе? Сервер әр өтінім бойынша нәтиже қайтарады.</string>
     <string name="bulk_transition_save_item">Топтамаға қосу</string>
+    <string name="pipeline_board_title">Іріктеу тақтасы</string>
+    <string name="pipeline_board_total">Кезеңдегі өтінімдер саны — %1$d</string>
 </resources>

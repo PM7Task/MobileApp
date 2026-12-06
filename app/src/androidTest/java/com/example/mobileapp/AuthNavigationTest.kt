@@ -57,6 +57,13 @@ import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.BulkTransitionItem
 import com.example.mobileapp.domain.BulkTransitionOutcome
 import com.example.mobileapp.feature.applications.BulkTransitionScreen
+import com.example.mobileapp.feature.applications.PipelineBoardScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performScrollToNode
 import com.example.mobileapp.domain.ApplicationDecisionRequest
 import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.domain.VacancyPipeline
@@ -1233,6 +1240,60 @@ class AuthNavigationTest {
         text(R.string.bulk_transition_stale).performScrollTo().assertIsDisplayed()
         assertEquals(requests.first(), requests.last())
         assertEquals(listOf(5, 8), requests.first().map { it.source.version })
+    }
+
+    @Test
+    fun compactPipelineBoardLoadsOneStageAndPaginatesWithAppliedSearch() {
+        val id = UUID(0, 390)
+        val queries = mutableListOf<Pair<Int, ApplicationQuery>>()
+        var opened: UUID? = null
+        compose.setContent {
+            Box(Modifier.requiredWidth(375.dp)) {
+                PipelineBoardScreen(
+                    load = { page, query ->
+                        queries += page to query
+                        val application = StaffApplication(id, UUID(0, 391), "Engineering", UUID(0, 392),
+                            if (page == 1) "First candidate" else "Second candidate", null, query.stage, null, Instant.EPOCH)
+                        AuthResult.Success(AccountPage(listOf(application), page, 1, 2))
+                    },
+                    onOpen = { opened = it }, onBack = {}, onLocalPermission = {},
+                )
+            }
+        }
+        compose.runOnIdle { assertEquals(setOf(ApplicationStage.New), queries.map { it.second.stage }.toSet()) }
+        val screening = context.getString(R.string.applications_screening)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(screening))
+        compose.onNodeWithText(screening).performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(context.getString(R.string.auth_next_page)))
+        text(R.string.auth_next_page).performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Second candidate"))
+        compose.onNodeWithText("Second candidate").performClick()
+        compose.runOnIdle { assertEquals(id, opened) }
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.staff_applications_search)))
+            .performTextInput("Mobile")
+        text(R.string.vacancies_find).performClick()
+        compose.runOnIdle { assertEquals(1 to ApplicationQuery("Mobile", ApplicationStage.Screening), queries.last()) }
+    }
+
+    @Test
+    fun widePipelineBoardLoadsMultipleColumnsWithDedicatedStageQueries() {
+        val requests = mutableListOf<ApplicationStage?>()
+        compose.setContent {
+            Box(Modifier.requiredWidth(920.dp)) {
+                PipelineBoardScreen(
+                    load = { page, query ->
+                        requests += query.stage
+                        AuthResult.Success(AccountPage(emptyList(), page, 20, 0))
+                    },
+                    onOpen = {}, onBack = {}, onLocalPermission = {},
+                )
+            }
+        }
+        compose.runOnIdle {
+            assertEquals(true, ApplicationStage.New in requests)
+            assertEquals(true, ApplicationStage.Screening in requests)
+            assertEquals(false, null in requests)
+        }
     }
 
     private fun mount(

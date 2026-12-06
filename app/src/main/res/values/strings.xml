@@ -523,4 +523,6 @@
     <string name="bulk_transition_loading">Загружаются допустимые этапы…</string>
     <string name="bulk_transition_confirm">Отправить изменения для %1$d откл.? Сервер вернёт результат для каждого отклика.</string>
     <string name="bulk_transition_save_item">Добавить в пакет</string>
+    <string name="pipeline_board_title">Доска воронки</string>
+    <string name="pipeline_board_total">Всего на этапе — %1$d</string>
 </resources>
