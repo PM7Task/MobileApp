@@ -126,6 +126,19 @@ internal class CreateFromTemplateBody(
 )
 
 internal interface StaffVacancyApi {
+    @GET("api/v1/vacancies/{id}/pipeline")
+    suspend fun vacancyPipeline(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+    ): Response<VacancyPipelineBody>
+
+    @PATCH("api/v1/vacancies/{id}/pipeline")
+    suspend fun assignVacancyPipeline(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: AssignVacancyPipelineBody,
+    ): Response<VacancyPipelineBody>
+
     @GET("api/v1/templates/pipeline")
     suspend fun pipelineTemplates(
         @Header("Authorization") authorization: String,

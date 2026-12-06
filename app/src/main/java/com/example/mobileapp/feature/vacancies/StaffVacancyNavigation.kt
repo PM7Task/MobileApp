@@ -24,6 +24,7 @@ import com.example.mobileapp.feature.applications.openStaffApplication
 import com.example.mobileapp.feature.applications.RecruitingCandidateScreen
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.feature.candidates.openRecruitingDirectory
+import com.example.mobileapp.feature.pipeline.VacancyPipelineScreen
 import com.example.mobileapp.domain.VacancyStatus
 import java.util.UUID
 
@@ -37,6 +38,7 @@ private const val DETAILS = "staff-vacancy"
 private const val CREATE = "staff-vacancy-create"
 private const val EDIT = "staff-vacancy-edit"
 private const val PUBLICATIONS = "staff-vacancy-publications"
+private const val PIPELINE = "staff-vacancy-pipeline"
 private const val TRANSFER = "staff-vacancy-transfer"
 private const val INTAKE = "staff-candidate-intake"
 private const val IMPORT = "staff-candidate-import"
@@ -92,11 +94,23 @@ internal fun NavGraphBuilder.staffVacancyRoutes(
             { navigation.navigate("$EDIT/$id") { launchSingleTop = true } },
             { navigation.navigate("$PUBLICATIONS/$id") { launchSingleTop = true } },
             { navigation.navigate("$TRANSFER/$id") { launchSingleTop = true } },
+            onPipeline = { navigation.navigate("$PIPELINE/$id") { launchSingleTop = true } },
             onApplications = if (applications != null) ({ navigation.openStaffApplications(id) }) else null,
             onCandidates = if (showCandidates && canCreate) ({ navigation.openRecruitingDirectory(id) }) else null,
             onIntake = if (canCreate && applications != null) ({ navigation.navigate("$INTAKE/$id") { launchSingleTop = true } }) else null,
             onImport = if (canCreate && applications != null) ({ navigation.navigate("$IMPORT/$id") { launchSingleTop = true } }) else null,
             onBack = goBack, onLocalPermission = onLocalPermission,
+        )
+    }
+    composable("$PIPELINE/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let(::vacancyFormId)
+        if (id != null) VacancyPipelineScreen(
+            load = { model.vacancyPipeline(scope, id) },
+            listTemplates = if (canCreate) ({ page -> model.pipelineTemplates(scope, page) }) else null,
+            loadTemplate = { template, version -> model.pipelineTemplate(scope, template, version) },
+            assign = { binding, template -> model.assignVacancyPipeline(scope, binding, template) },
+            onBack = goBack,
+            onLocalPermission = onLocalPermission,
         )
     }
     composable("$PUBLICATIONS/{id}") { entry ->

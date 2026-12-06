@@ -220,7 +220,7 @@ internal fun PipelineTemplateDetails(
 }
 
 @Composable
-private fun PipelineStages(template: PipelineTemplate) {
+internal fun PipelineStages(template: PipelineTemplate) {
     val stages = template.stages.associateBy { it.id }
     val outgoing = template.transitions.groupBy({ it.fromStageId }, { stages.getValue(it.toStageId).name })
     for (stage in template.stages) {

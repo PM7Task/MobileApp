@@ -7,6 +7,7 @@ import com.example.mobileapp.domain.PipelineTemplate
 import com.example.mobileapp.domain.PipelineTemplateSummary
 import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.domain.VacancyPipeline
 import com.example.mobileapp.domain.parseUuid
 import java.time.Instant
 import java.util.UUID
@@ -36,6 +37,18 @@ internal class PipelineTransitionBody(val fromStageId: String, val toStageId: St
 internal fun PipelineTemplateSummaryBody.toPipelineSummary(): PipelineTemplateSummary {
     require(version > 0 && name.isNotBlank())
     return PipelineTemplateSummary(parseUuid(id), name, version, Instant.parse(updatedAt))
+}
+
+@Serializable
+internal class AssignVacancyPipelineBody(val version: Int, val templateId: String, val templateVersion: Int)
+
+@Serializable
+internal class VacancyPipelineBody(val vacancyId: String, val version: Int, val updatedAt: String?, val template: PipelineTemplateBody?)
+
+internal fun VacancyPipelineBody.toVacancyPipeline(expectedId: UUID): VacancyPipeline {
+    require(parseUuid(vacancyId) == expectedId && version >= 0)
+    require(if (version == 0) template == null && updatedAt == null else template != null && updatedAt != null)
+    return VacancyPipeline(expectedId, version, updatedAt?.let(Instant::parse), template?.toPipelineTemplate(null, null))
 }
 
 @Serializable

@@ -20,6 +20,7 @@ import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.VacancyAction
 import com.example.mobileapp.domain.VacancyDetails
 import com.example.mobileapp.domain.VacancyStatus
+import com.example.mobileapp.domain.VacancyPipeline
 import com.example.mobileapp.domain.VacancySummary
 import com.example.mobileapp.domain.VacancyDraftFields
 import com.example.mobileapp.domain.VacancyTemplate
@@ -92,6 +93,29 @@ internal class ApiStaffVacancyRepository(
             bearer, vacancyId.toString(), publicationId.toString(),
             RevisePublicationBody(version, changes.url, changes.cost?.toBody(), changes.end),
         )
+    }
+
+    override suspend fun vacancyPipeline(scope: StaffVacancyScope, id: UUID) =
+        request(scope, scope.role, 200, { body: VacancyPipelineBody -> body.toVacancyPipeline(id) }) {
+            bearer -> vacancyPipeline(bearer, id.toString())
+        }
+
+    override suspend fun assignVacancyPipeline(
+        scope: StaffVacancyScope, binding: VacancyPipeline, template: PipelineTemplate,
+    ): AuthResult<VacancyPipeline> {
+        if (scope.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (binding.version !in 0 until Int.MAX_VALUE || template.version <= 0 || template.id == UUID(0, 0)) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        return request(scope, UserRole.Hr, 200, { body: VacancyPipelineBody ->
+            body.toVacancyPipeline(binding.vacancyId).also {
+                require(it.version == binding.version + 1 && it.template?.id == template.id &&
+                    it.template.version == template.version)
+            }
+        }) { bearer ->
+            assignVacancyPipeline(bearer, binding.vacancyId.toString(),
+                AssignVacancyPipelineBody(binding.version, template.id.toString(), template.version))
+        }
     }
 
     override suspend fun pipelineTemplates(scope: StaffVacancyScope, page: Int) =

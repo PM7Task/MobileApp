@@ -11,6 +11,7 @@ import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.VacancyAction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.example.mobileapp.domain.PipelineDraft
+import com.example.mobileapp.domain.VacancyPipeline
 import com.example.mobileapp.domain.PipelineTemplate
 import com.example.mobileapp.domain.VacancyTemplateDraft
 import com.example.mobileapp.domain.VacancyTemplateOrder
@@ -25,6 +26,11 @@ internal class StaffVacanciesViewModel @Inject constructor(private val repositor
     suspend fun create(scope: StaffVacancyScope, draft: StaffVacancyDraft) = repository.create(scope, draft)
     suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
         repository.revise(scope, id, version, draft)
+    suspend fun vacancyPipeline(scope: StaffVacancyScope, id: UUID) = repository.vacancyPipeline(scope, id)
+
+    suspend fun assignVacancyPipeline(scope: StaffVacancyScope, binding: VacancyPipeline, template: PipelineTemplate) =
+        repository.assignVacancyPipeline(scope, binding, template)
+
     suspend fun pipelineTemplates(scope: StaffVacancyScope, page: Int) = repository.pipelineTemplates(scope, page)
 
     suspend fun pipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int?) =

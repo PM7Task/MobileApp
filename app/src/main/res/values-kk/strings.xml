@@ -469,4 +469,10 @@
     <string name="pipeline_edit_invalid">Атаулар мен SLA мерзімін тексеріңіз. Әр кезеңге бірінші кезеңнен өту мүмкін болуы керек. Соңғы кезеңдерден ауысу болмайды.</string>
     <string name="pipeline_edit_reload_notice">Қайта әрекет ету алдында соңғы нұсқаны ашыңыз. Ағымдағы өзгерістер сақталмайды.</string>
     <string name="pipeline_edit_check_catalog">Үлгіні қайта жасау алдында каталогты тексеріңіз.</string>
+    <string name="vacancy_pipeline_title">Бос орынның іріктеу кезеңдері</string>
+    <string name="vacancy_pipeline_choose">Іріктеу үлгісінің нұсқасын таңдау</string>
+    <string name="vacancy_pipeline_assign">Нұсқаны тағайындау</string>
+    <string name="vacancy_pipeline_saved">Нұсқа тағайындалды.</string>
+    <string name="vacancy_pipeline_default">Кіріктірілген іріктеу кезеңдері қолданылады.</string>
+    <string name="vacancy_pipeline_confirm">«%1$s» үлгісінің %2$d-нұсқасын тағайындау керек пе? Өзгеріс жаңа өтінімдерге қолданылады. Ағымдағы өтінімдердің кезеңдері мен нұсқалары сақталады.</string>
 </resources>

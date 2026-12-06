@@ -469,4 +469,10 @@
     <string name="pipeline_edit_invalid">Check names and SLA hours. Every stage must be reachable from the first. Terminal stages cannot have outgoing transitions.</string>
     <string name="pipeline_edit_reload_notice">Open the latest revision before trying again. Current edits will be discarded.</string>
     <string name="pipeline_edit_check_catalog">Check the catalog before creating the template again.</string>
+    <string name="vacancy_pipeline_title">Vacancy pipeline</string>
+    <string name="vacancy_pipeline_choose">Choose pipeline revision</string>
+    <string name="vacancy_pipeline_assign">Assign revision</string>
+    <string name="vacancy_pipeline_saved">Revision assigned.</string>
+    <string name="vacancy_pipeline_default">This vacancy uses the built-in pipeline.</string>
+    <string name="vacancy_pipeline_confirm">Assign “%1$s”, revision %2$d? The change applies to new applications. Existing applications keep their stages and revisions.</string>
 </resources>

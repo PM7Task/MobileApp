@@ -3,6 +3,13 @@ package com.example.mobileapp.domain
 import java.time.Instant
 import java.util.UUID
 
+internal data class VacancyPipeline(
+    val vacancyId: UUID,
+    val version: Int,
+    val updatedAt: Instant?,
+    val template: PipelineTemplate?,
+)
+
 internal data class PipelineTemplateSummary(val id: UUID, val name: String, val version: Int, val updatedAt: Instant)
 
 internal data class PipelineTemplate(

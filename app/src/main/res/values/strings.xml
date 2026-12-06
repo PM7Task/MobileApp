@@ -471,4 +471,10 @@
     <string name="pipeline_edit_invalid">Проверьте названия и сроки SLA. Каждый этап должен быть достижим из первого. Завершающие этапы не могут иметь исходящих переходов.</string>
     <string name="pipeline_edit_reload_notice">Откройте последнюю редакцию перед повторной попыткой. Текущие правки будут сброшены.</string>
     <string name="pipeline_edit_check_catalog">Проверьте каталог перед повторным созданием шаблона.</string>
+    <string name="vacancy_pipeline_title">Воронка вакансии</string>
+    <string name="vacancy_pipeline_choose">Выбрать редакцию воронки</string>
+    <string name="vacancy_pipeline_assign">Назначить редакцию</string>
+    <string name="vacancy_pipeline_saved">Редакция назначена.</string>
+    <string name="vacancy_pipeline_default">Используется встроенная воронка.</string>
+    <string name="vacancy_pipeline_confirm">Назначить «%1$s», редакция %2$d? Изменение применяется к новым откликам. Текущие отклики сохранят свои этапы и редакции.</string>
 </resources>

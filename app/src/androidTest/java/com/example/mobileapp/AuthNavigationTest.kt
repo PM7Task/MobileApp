@@ -54,6 +54,8 @@ import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.VacancyPipeline
+import com.example.mobileapp.feature.pipeline.VacancyPipelineScreen
 import com.example.mobileapp.domain.PipelineDraft
 import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.PipelineTemplate
@@ -357,6 +359,12 @@ class AuthNavigationTest {
             override suspend fun revise(scope: StaffVacancyScope, id: UUID, version: Int, draft: StaffVacancyDraft) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
+            override suspend fun vacancyPipeline(scope: StaffVacancyScope, id: UUID) =
+                AuthResult.Success(VacancyPipeline(id, 0, null, null))
+            override suspend fun assignVacancyPipeline(
+                scope: StaffVacancyScope, binding: VacancyPipeline, template: PipelineTemplate,
+            ) = AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun pipelineTemplates(scope: StaffVacancyScope, page: Int) =
                 AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun pipelineTemplate(scope: StaffVacancyScope, id: UUID, version: Int?) =
@@ -444,6 +452,10 @@ class AuthNavigationTest {
         text(R.string.staff_approved).assertIsDisplayed()
         text(R.string.staff_publish).assertDoesNotExist()
         text(R.string.staff_transfer).assertDoesNotExist()
+        click(R.string.vacancy_pipeline_title)
+        text(R.string.vacancy_pipeline_default).assertIsDisplayed()
+        text(R.string.vacancy_pipeline_choose).assertDoesNotExist()
+        click(R.string.appearance_back)
         click(R.string.publication_title)
         compose.onNodeWithText("job-board").assertIsDisplayed()
         compose.onNodeWithText("https://example.test/job").assertIsDisplayed()
@@ -984,6 +996,48 @@ class AuthNavigationTest {
             assertEquals(true, reloaded)
             assertEquals(listOf(first), draft?.stages)
         }
+    }
+
+    @Test
+    fun vacancyPipelineConfirmsExactRevisionAndReloadsBindingAfterConflict() {
+        val vacancy = UUID(0, 298)
+        val templateId = UUID(0, 299)
+        val stage = PipelineStage(UUID(0, 300), "Inbox", ApplicationStage.New, null, null)
+        val template = PipelineTemplate(templateId, "Engineering pipeline", 3, Instant.EPOCH, listOf(stage), emptyList())
+        val summary = com.example.mobileapp.domain.PipelineTemplateSummary(templateId, template.name, 3, Instant.EPOCH)
+        val writes = mutableListOf<Pair<Int, Int>>()
+        compose.setContent {
+            VacancyPipelineScreen(
+                load = {
+                    AuthResult.Success(if (writes.isEmpty()) VacancyPipeline(vacancy, 0, null, null)
+                        else VacancyPipeline(vacancy, 1, Instant.EPOCH, template))
+                },
+                listTemplates = { page -> AuthResult.Success(AccountPage(listOf(summary), page, 20, 1)) },
+                loadTemplate = { _, version -> AuthResult.Success(template.copy(version = version)) },
+                assign = { binding, target ->
+                    writes += binding.version to target.version
+                    if (writes.size == 1) AuthResult.Failure(AuthIssue.Conflict)
+                    else AuthResult.Success(binding.copy(version = 2, template = target))
+                },
+                onBack = {},
+                onLocalPermission = {},
+            )
+        }
+        text(R.string.vacancy_pipeline_default).assertIsDisplayed()
+        repeat(2) { attempt ->
+            click(R.string.vacancy_pipeline_choose)
+            compose.onNodeWithText(template.name).performScrollTo().performClick()
+            click(R.string.templates_previous)
+            click(R.string.vacancy_pipeline_assign)
+            assertEquals(attempt, writes.size)
+            text(R.string.staff_confirm).performClick()
+            if (attempt == 0) {
+                text(R.string.vacancy_pipeline_choose).assertIsNotEnabled()
+                click(R.string.staff_reload)
+            }
+        }
+        text(R.string.vacancy_pipeline_saved).assertIsDisplayed()
+        assertEquals(listOf(0 to 2, 1 to 2), writes)
     }
 
     private fun mount(

@@ -852,6 +852,54 @@ class AuthSessionTest {
     }
 
     @Test
+    fun vacancyPipelinePatchesSeparateBindingVersionAndChecksReturnedRevision() = runTest {
+        val session = login()
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(StaffVacancyApi::class.java)
+        val repo = ApiStaffVacancyRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 301)
+        val templateId = UUID(0, 302)
+        val stage = PipelineStage(UUID(0, 303), "Inbox", ApplicationStage.New, null, null)
+        val template = com.example.mobileapp.domain.PipelineTemplate(templateId, "Engineering", 2, java.time.Instant.EPOCH,
+            listOf(stage), emptyList())
+        val path = "/api/v1/vacancies/$id/pipeline"
+        server.enqueue(MockResponse().setBody("""{"vacancyId":"$id","version":0,"updatedAt":null,"template":null}"""))
+        val binding = (repo.vacancyPipeline(scope, id) as AuthResult.Success).value
+        assertEquals(0, binding.version)
+        assertEquals(null, binding.template)
+        val get = server.takeRequest()
+        assertEquals("GET", get.method)
+        assertEquals(path, get.path)
+        assertEquals("Bearer access-hr", get.getHeader("Authorization"))
+
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.assignVacancyPipeline(scope.copy(role = UserRole.HiringManager), binding, template))
+        assertEquals(before, server.requestCount)
+        val receipt = """
+            {"vacancyId":"$id","version":1,"updatedAt":"1970-01-01T00:00:00Z",
+             "template":{"id":"$templateId","version":2,"createdAt":"1970-01-01T00:00:00Z","draft":{"name":"Engineering",
+             "stages":[{"id":"${stage.id}","name":"Inbox","canonicalStage":"new","slaHours":null,"assigneeRole":null}],"transitions":[]}}}
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(receipt))
+        val assigned = (repo.assignVacancyPipeline(scope, binding, template) as AuthResult.Success).value
+        assertEquals(template, assigned.template)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals(path, patch.path)
+        assertEquals("""{"version":0,"templateId":"$templateId","templateVersion":2}""", patch.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), repo.assignVacancyPipeline(scope, assigned, template))
+        assertEquals("""{"version":1,"templateId":"$templateId","templateVersion":2}""", server.takeRequest().body.readUtf8())
+        server.enqueue(MockResponse().setBody(receipt.replace(""""version":2""", """"version":3""")))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.assignVacancyPipeline(scope, binding, template))
+        server.takeRequest()
+    }
+
+    @Test
     fun hrCreatesDraftFromOnePinnedTemplateVersionWithoutSendingContent() = runTest {
         val session = login()
         server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
