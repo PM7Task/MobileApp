@@ -66,6 +66,8 @@ internal fun <T> ApplicationListScreen(
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
     shortlistFilter: Boolean = false,
+    onBulkTransition: (() -> Unit)? = null,
+    header: @Composable () -> Unit = {},
     row: @Composable (T) -> Unit,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
@@ -84,6 +86,8 @@ internal fun <T> ApplicationListScreen(
         value = load(page, ApplicationQuery(appliedSearch, appliedStage, appliedOldest, shortlistFilter && appliedShortlist))
     }
     AuthPage(title, records == null) {
+        onBulkTransition?.let { AuthTextAction(R.string.bulk_transition_title, onClick = it) }
+        header()
         AuthTextField(search, { search = it.take(128) }, searchLabel, false, null)
         StaffPicker(R.string.applications_stage, stage, listOf<ApplicationStage?>(null) + ApplicationStage.entries,
             { if (it == null) R.string.applications_any_stage else stageLabel(it) }) { stage = it }

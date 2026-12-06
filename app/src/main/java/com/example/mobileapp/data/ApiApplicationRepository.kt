@@ -33,6 +33,10 @@ import com.example.mobileapp.domain.StaffApplicationRepository
 import com.example.mobileapp.domain.ApplicationDecisionRequest
 import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.domain.StageAssignmentEvent
+import com.example.mobileapp.domain.BulkTransitionItem
+import com.example.mobileapp.domain.BulkTransitionOutcome
+import com.example.mobileapp.domain.MAX_BULK_TRANSITIONS
+import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.parseUuid
 import java.io.IOException
@@ -225,6 +229,46 @@ internal class ApiApplicationRepository(
         }
     }
 
+    override suspend fun bulkTransition(
+        scope: StaffVacancyScope, items: List<BulkTransitionItem>, key: UUID,
+    ): AuthResult<List<BulkTransitionOutcome>> {
+        if (scope.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (items.size !in 1..MAX_BULK_TRANSITIONS || items.distinctBy { it.source.id }.size != items.size ||
+            key == UUID(0, 0) || items.any {
+                it.source.version !in 1 until Int.MAX_VALUE || it.target !in it.source.transitionTargets ||
+                    (it.reason?.length ?: 0) > 1000 || it.reason?.contains('\u0000') == true ||
+                    (it.target.canonicalStage == ApplicationStage.Rejected && it.normalizedReason == null)
+            }
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+
+        return recruiterRequest(scope, 200, { body: BulkTransitionReceiptBody ->
+            require(body.items.size == items.size)
+            items.zip(body.items) { submitted, result ->
+                val id = parseUuid(result.applicationId)
+                require(id == submitted.source.id)
+                val issue = if (result.code == null) {
+                    requireNotNull(result.transition).verifyTransition(submitted.source, submitted.target)
+                    null
+                } else {
+                    require(result.transition == null && result.code.isNotBlank())
+                    when (result.code) {
+                        "invalid_input" -> AuthIssue.InvalidInput
+                        "not_found" -> AuthIssue.NotFound
+                        "version_conflict" -> AuthIssue.Conflict
+                        "invalid_transition" -> AuthIssue.InvalidVacancyTransition
+                        "rejection_reason_required" -> AuthIssue.RejectionReasonRequired
+                        else -> AuthIssue.Unexpected
+                    }
+                }
+                BulkTransitionOutcome(id, issue)
+            }
+        }) { bearer ->
+            bulkTransition(bearer, key.toString(), BulkTransitionBody(items.map {
+                BulkTransitionItemBody(it.source.id.toString(), it.target.id.toString(), it.source.version, it.normalizedReason)
+            }))
+        }
+    }
+
     override suspend fun transition(
         scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?,
     ): AuthResult<Unit> {
@@ -238,12 +282,7 @@ internal class ApiApplicationRepository(
             return AuthResult.Failure(AuthIssue.RejectionReasonRequired)
         }
         return recruiterRequest(scope, 200, { body: ApplicationTransitionReceiptBody ->
-            require(parseUuid(body.id) == source.id && parseUuid(body.stageId) == target.id)
-            require(body.version == source.version + 1 && stage(body.canonicalStage) == target.canonicalStage)
-            Instant.parse(body.updatedAt)
-            body.stageDueAt?.let(Instant::parse)
-            readStageAssignee(body.stageAssigneeRole)
-            Unit
+            body.verifyTransition(source, target)
         }) { bearer ->
             transition(bearer, source.id.toString(), TransitionApplicationBody(stageId.toString(), source.version, cleanReason))
         }
@@ -424,6 +463,14 @@ private fun StaffApplicationBody.toStaffApplication(expected: UUID? = null): Sta
         stageDueAt?.let(Instant::parse), readStageAssignee(stageAssigneeRole), rejectionReason, targets,
         stageId?.let(::parseUuid), shortlisted, shortlistReason, "shortlist" in allowedActions && !shortlisted, rejectionTargets,
         stageAssigneeMembershipId?.let(::parseUuid), "assignStage" in allowedActions && stageId != null && stageAssigneeRole != null)
+}
+
+private fun ApplicationTransitionReceiptBody.verifyTransition(source: StaffApplication, target: PipelineStage) {
+    require(parseUuid(id) == source.id && parseUuid(stageId) == target.id)
+    require(version == source.version + 1 && stage(canonicalStage) == target.canonicalStage)
+    Instant.parse(updatedAt)
+    stageDueAt?.let(Instant::parse)
+    readStageAssignee(stageAssigneeRole)
 }
 
 private fun stage(value: String) = ApplicationStage.entries.firstOrNull { it.wireName == value }

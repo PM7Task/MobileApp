@@ -54,6 +54,9 @@ import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.BulkTransitionItem
+import com.example.mobileapp.domain.BulkTransitionOutcome
+import com.example.mobileapp.feature.applications.BulkTransitionScreen
 import com.example.mobileapp.domain.ApplicationDecisionRequest
 import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.domain.VacancyPipeline
@@ -429,6 +432,10 @@ class AuthNavigationTest {
             override suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
+            override suspend fun bulkTransition(
+                scope: StaffVacancyScope, items: List<BulkTransitionItem>, key: UUID,
+            ) = AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -454,6 +461,7 @@ class AuthNavigationTest {
             staffVacancies = staff, staffApplications = staffApplications)
         text(R.string.pipeline_templates_title).assertDoesNotExist()
         click(R.string.staff_applications_title)
+        text(R.string.bulk_transition_title).assertDoesNotExist()
         text(R.string.staff_applications_title).assertIsDisplayed()
         assertEquals(null, filteredVacancy)
         click(R.string.appearance_back)
@@ -616,6 +624,10 @@ class AuthNavigationTest {
 
             override suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+
+            override suspend fun bulkTransition(
+                scope: StaffVacancyScope, items: List<BulkTransitionItem>, key: UUID,
+            ) = AuthResult.Failure(AuthIssue.Forbidden)
 
             override suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?) =
                 AuthResult.Failure(AuthIssue.Forbidden)
@@ -1187,6 +1199,40 @@ class AuthNavigationTest {
             assertEquals(true, saved)
             assertEquals(listOf(Triple(4, member, "Interview owner"), Triple(5, member, "Interview owner")), requests)
         }
+    }
+
+    @Test
+    fun bulkTransitionRetriesUnchangedBatchAndShowsMixedResults() {
+        val target = PipelineStage(UUID(0, 372), "Technical interview", ApplicationStage.Interview, 24, UserRole.Interviewer)
+        val first = StaffApplication(UUID(0, 373), UUID(0, 374), "Engineering", UUID(0, 375), "Alex candidate",
+            null, ApplicationStage.Screening, null, Instant.EPOCH, 5, transitionTargets = listOf(target))
+        val second = first.copy(id = UUID(0, 376), candidateName = "River candidate", version = 8)
+        val requests = mutableListOf<List<BulkTransitionItem>>()
+        compose.setContent {
+            BulkTransitionScreen(
+                list = { page, _ -> AuthResult.Success(AccountPage(listOf(first, second), page, 20, 2)) },
+                detail = { id -> AuthResult.Success(if (id == first.id) first else second) },
+                submit = { items ->
+                    requests += items
+                    if (requests.size == 1) AuthResult.Failure(AuthIssue.Network)
+                    else AuthResult.Success(listOf(BulkTransitionOutcome(first.id, null), BulkTransitionOutcome(second.id, AuthIssue.Conflict)))
+                },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        for (item in listOf(first, second)) {
+            compose.onNodeWithText(item.candidateName).performScrollTo().performClick()
+            compose.onNodeWithText(target.name).performScrollTo().performClick()
+            click(R.string.bulk_transition_save_item)
+        }
+        click(R.string.bulk_transition_review)
+        assertEquals(0, requests.size)
+        text(R.string.staff_confirm).performClick()
+        click(R.string.bulk_transition_retry)
+        text(R.string.bulk_transition_applied).performScrollTo().assertIsDisplayed()
+        text(R.string.bulk_transition_stale).performScrollTo().assertIsDisplayed()
+        assertEquals(requests.first(), requests.last())
+        assertEquals(listOf(5, 8), requests.first().map { it.source.version })
     }
 
     private fun mount(

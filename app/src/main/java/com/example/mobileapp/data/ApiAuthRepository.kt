@@ -229,6 +229,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
             "idempotency_conflict" -> AuthIssue.IdempotencyConflict
             else -> AuthIssue.Conflict
         }
+        413 -> AuthIssue.InvalidInput
         429 -> AuthIssue.RateLimited
         in 500..599 -> AuthIssue.Unavailable
         else -> AuthIssue.Unexpected

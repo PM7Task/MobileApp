@@ -12,6 +12,10 @@ import com.example.mobileapp.domain.PipelineDraft
 import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.BulkTransitionItem
+import com.example.mobileapp.domain.BulkTransitionOutcome
+import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
+import androidx.lifecycle.SavedStateHandle
 import com.example.mobileapp.domain.ApplicationDecisionRequest
 import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.domain.StaffApplication
@@ -1250,6 +1254,56 @@ class AuthSessionTest {
         assertEquals(null, event.membershipId)
         assertEquals(USER_ID, event.changedByMembershipId)
         assertEquals("$path?page=2", server.takeRequest().path)
+    }
+
+    @Test
+    fun bulkTransitionsReusePendingKeyAndValidateOrderedOutcomes() = runTest {
+        val session = login()
+        server.enqueue(tokens("hr", membership = USER_ID, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val target = PipelineStage(UUID(0, 377), "Interview", ApplicationStage.Interview, null, null)
+        val first = StaffApplication(UUID(0, 378), UUID(0, 379), "Engineering", UUID(0, 380), "First",
+            null, ApplicationStage.Screening, null, java.time.Instant.EPOCH, 2, transitionTargets = listOf(target))
+        val second = first.copy(id = UUID(0, 381), version = 4)
+        val items = listOf(BulkTransitionItem(first, target, " Review complete "), BulkTransitionItem(second, target, null))
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.bulkTransition(scope, listOf(items.first(), items.first()), UUID(0, 382)))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.bulkTransition(scope.copy(role = UserRole.HiringManager), items, UUID(0, 382)))
+        assertEquals(before, server.requestCount)
+
+        val state = SavedStateHandle()
+        val model = StaffApplicationsViewModel(repo, state)
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertEquals(AuthResult.Failure(AuthIssue.Unavailable), model.bulkTransition(scope, items))
+        val sent = server.takeRequest()
+        val key = sent.getHeader("Idempotency-Key")
+        UUID.fromString(checkNotNull(key))
+        assertEquals("POST", sent.method)
+        assertEquals("/api/v1/applications/bulk-transition", sent.path)
+        assertEquals("Bearer access-hr", sent.getHeader("Authorization"))
+        val body = """{"items":[{"applicationId":"${first.id}","stageId":"${target.id}","version":2,"reason":"Review complete"},{"applicationId":"${second.id}","stageId":"${target.id}","version":4}]}"""
+        assertEquals(body, sent.body.readUtf8())
+
+        val success = """{"applicationId":"${first.id}","code":null,"transition":{"id":"${first.id}","stageId":"${target.id}","canonicalStage":"interview","statusReason":null,"version":3,"updatedAt":"2026-12-06T12:00:00Z","stageDueAt":null,"stageAssigneeRole":null}}"""
+        val conflict = """{"applicationId":"${second.id}","code":"version_conflict","transition":null}"""
+        val restored = StaffApplicationsViewModel(repo, state)
+        server.enqueue(MockResponse().setBody("""{"items":[$success,$conflict]}"""))
+        assertEquals(AuthResult.Success(listOf(BulkTransitionOutcome(first.id, null), BulkTransitionOutcome(second.id, AuthIssue.Conflict))),
+            restored.bulkTransition(scope, items))
+        val replay = server.takeRequest()
+        assertEquals(key, replay.getHeader("Idempotency-Key"))
+        assertEquals(body, replay.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody("""{"items":[$conflict,$success]}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.bulkTransition(scope, items, UUID(0, 383)))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(413))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.bulkTransition(scope, items, UUID(0, 383)))
+        server.takeRequest()
     }
 
     @Test

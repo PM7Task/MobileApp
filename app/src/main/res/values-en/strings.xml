@@ -508,4 +508,17 @@
     <string name="stage_assignment_event_stage">Stage ID — %1$s</string>
     <string name="stage_assignment_event_actor">Changed by membership — %1$s</string>
     <string name="stage_assignment_event_previous">Previous membership — %1$s</string>
+    <string name="bulk_transition_title">Bulk stage change</string>
+    <string name="bulk_transition_results">Stage change results</string>
+    <string name="bulk_transition_applied">Stage changed</string>
+    <string name="bulk_transition_stale">The application has changed. Open its details before trying again.</string>
+    <string name="bulk_transition_denied">The selected transition is no longer available.</string>
+    <string name="bulk_transition_selected">Applications ready — %1$d of %2$d</string>
+    <string name="bulk_transition_retry">Retry the same batch</string>
+    <string name="bulk_transition_summary">%1$s → %2$s</string>
+    <string name="bulk_transition_remove">Remove from batch</string>
+    <string name="bulk_transition_review">Confirm stage changes</string>
+    <string name="bulk_transition_loading">Loading available stages…</string>
+    <string name="bulk_transition_confirm">Submit changes for %1$d applications? The server returns a result for each application.</string>
+    <string name="bulk_transition_save_item">Add to batch</string>
 </resources>

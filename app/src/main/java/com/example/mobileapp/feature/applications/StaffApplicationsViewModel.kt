@@ -3,6 +3,8 @@ package com.example.mobileapp.feature.applications
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.BulkTransitionItem
+import java.security.MessageDigest
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.CandidateImportEntry
 import com.example.mobileapp.domain.ApplicationQuery
@@ -44,6 +46,11 @@ internal class StaffApplicationsViewModel @Inject constructor(
     suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
         repository.decide(scope, source, request)
 
+    suspend fun bulkTransition(scope: StaffVacancyScope, items: List<BulkTransitionItem>) =
+        submissions.submit("bulk.${scope.userId}.${scope.organizationId}.${scope.membershipId}.${bulkFingerprint(items)}") {
+            repository.bulkTransition(scope, items, it)
+        }
+
     suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, target: UUID, reason: String?) =
         repository.transition(scope, source, target, reason)
 
@@ -51,4 +58,16 @@ internal class StaffApplicationsViewModel @Inject constructor(
 
     suspend fun detail(scope: StaffVacancyScope, id: UUID) = repository.detail(scope, id)
     suspend fun timeline(scope: StaffVacancyScope, id: UUID, page: Int) = repository.timeline(scope, id, page)
+}
+
+private fun bulkFingerprint(items: List<BulkTransitionItem>): String {
+    val payload = buildString {
+        for (item in items) {
+            val reason = item.normalizedReason.orEmpty()
+            append(item.source.id).append('|').append(item.target.id).append('|').append(item.source.version)
+            append('|').append(reason.length).append(':').append(reason)
+        }
+    }
+    return MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(Charsets.UTF_8))
+        .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
 }

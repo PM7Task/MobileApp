@@ -42,6 +42,18 @@ internal data class ApplicationDecisionRequest(
     val stageId: UUID? = null,
 )
 
+internal const val MAX_BULK_TRANSITIONS = 50
+
+internal data class BulkTransitionItem(
+    val source: StaffApplication,
+    val target: PipelineStage,
+    val reason: String?,
+) {
+    val normalizedReason: String? get() = reason?.trim()?.ifEmpty { null }
+}
+
+internal data class BulkTransitionOutcome(val applicationId: UUID, val issue: AuthIssue?)
+
 internal data class StageAssignmentEvent(
     val version: Int,
     val stageId: UUID,
@@ -78,6 +90,10 @@ internal interface StaffApplicationRepository {
     suspend fun decide(
         scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest,
     ): AuthResult<Unit>
+
+    suspend fun bulkTransition(
+        scope: StaffVacancyScope, items: List<BulkTransitionItem>, key: UUID,
+    ): AuthResult<List<BulkTransitionOutcome>>
 
     suspend fun transition(
         scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?,

@@ -508,4 +508,17 @@
     <string name="stage_assignment_event_stage">Кезең ID — %1$s</string>
     <string name="stage_assignment_event_actor">Өзгерткен мүшелік — %1$s</string>
     <string name="stage_assignment_event_previous">Алдыңғы мүшелік — %1$s</string>
+    <string name="bulk_transition_title">Кезеңдерді жаппай өзгерту</string>
+    <string name="bulk_transition_results">Кезеңдерді өзгерту нәтижелері</string>
+    <string name="bulk_transition_applied">Кезең өзгертілді</string>
+    <string name="bulk_transition_stale">Өтінімнің нұсқасы өзгерді. Қайталау алдында карточканы ашыңыз.</string>
+    <string name="bulk_transition_denied">Таңдалған ауысу енді қолжетімсіз.</string>
+    <string name="bulk_transition_selected">Дайын өтінімдер — %2$d ішінен %1$d</string>
+    <string name="bulk_transition_retry">Сол топтаманы қайта жіберу</string>
+    <string name="bulk_transition_summary">%1$s → %2$s</string>
+    <string name="bulk_transition_remove">Топтамадан алып тастау</string>
+    <string name="bulk_transition_review">Кезең өзгерістерін растау</string>
+    <string name="bulk_transition_loading">Қолжетімді кезеңдер жүктелуде…</string>
+    <string name="bulk_transition_confirm">%1$d өтінімге өзгерістерді жіберу керек пе? Сервер әр өтінім бойынша нәтиже қайтарады.</string>
+    <string name="bulk_transition_save_item">Топтамаға қосу</string>
 </resources>

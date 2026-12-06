@@ -42,6 +42,7 @@ import com.example.mobileapp.feature.vacancies.StaffVacanciesViewModel
 import java.util.UUID
 
 private const val LIST = "staff-applications"
+private const val BULK = "staff-applications-bulk"
 private const val DETAIL = "staff-application"
 private const val TIMELINE = "staff-application-timeline"
 private const val ASSIGN_STAGE = "staff-application-assign-stage"
@@ -66,12 +67,14 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
 ) {
     if (!scope.canBrowse) return
     val back = { navigation.popBackStack(); Unit }
-    val canTransfer = scope.role == UserRole.Hr && vacancies != null
-    composable("$LIST?vacancyId={vacancyId}", arguments = listOf(navArgument("vacancyId") {
+    val isHr = scope.role == UserRole.Hr
+    val canTransfer = isHr && vacancies != null
+    val vacancyArguments = listOf(navArgument("vacancyId") {
         type = NavType.StringType
         nullable = true
         defaultValue = null
-    })) { entry ->
+    })
+    composable("$LIST?vacancyId={vacancyId}", arguments = vacancyArguments) { entry ->
         val filter = entry.arguments?.getString("vacancyId")
         val vacancyId = filter?.let(::applicationId)
         if (filter == null || vacancyId != null) ApplicationListScreen(
@@ -79,6 +82,9 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             R.string.staff_applications_search,
             { page, query -> model.list(scope, vacancyId, page, query) },
             back, onLocalPermission, shortlistFilter = true,
+            onBulkTransition = if (isHr) ({
+                navigation.navigate(if (vacancyId == null) BULK else "$BULK?vacancyId=$vacancyId") { launchSingleTop = true }
+            }) else null,
         ) { application ->
             ListingCard(application.candidateName, application.vacancyTitle, {
                 navigation.openStaffApplication(application.id)
@@ -88,6 +94,17 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
                 Text(applicationDate(application.updatedAt))
             }
         }
+    }
+    if (isHr) composable("$BULK?vacancyId={vacancyId}", arguments = vacancyArguments) { entry ->
+        val argument = entry.arguments?.getString("vacancyId")
+        val vacancyId = argument?.let(::applicationId)
+        if (argument == null || vacancyId != null) BulkTransitionScreen(
+            list = { page, query -> model.list(scope, vacancyId, page, query) },
+            detail = { id -> model.detail(scope, id) },
+            submit = { items -> model.bulkTransition(scope, items) },
+            onBack = back,
+            onLocalPermission = onLocalPermission,
+        )
     }
     composable("$DETAIL/{id}") { entry ->
         val id = entry.arguments?.getString("id")?.let(::applicationId)

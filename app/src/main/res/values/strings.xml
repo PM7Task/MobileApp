@@ -510,4 +510,17 @@
     <string name="stage_assignment_event_stage">ID этапа — %1$s</string>
     <string name="stage_assignment_event_actor">Автор изменения — %1$s</string>
     <string name="stage_assignment_event_previous">Предыдущее членство — %1$s</string>
+    <string name="bulk_transition_title">Массовая смена этапов</string>
+    <string name="bulk_transition_results">Результаты смены этапов</string>
+    <string name="bulk_transition_applied">Этап изменён</string>
+    <string name="bulk_transition_stale">Версия отклика изменилась. Откройте карточку перед повтором.</string>
+    <string name="bulk_transition_denied">Выбранный переход больше недоступен.</string>
+    <string name="bulk_transition_selected">Подготовлено откликов — %1$d из %2$d</string>
+    <string name="bulk_transition_retry">Повторить тот же пакет</string>
+    <string name="bulk_transition_summary">%1$s → %2$s</string>
+    <string name="bulk_transition_remove">Убрать из пакета</string>
+    <string name="bulk_transition_review">Подтвердить смену этапов</string>
+    <string name="bulk_transition_loading">Загружаются допустимые этапы…</string>
+    <string name="bulk_transition_confirm">Отправить изменения для %1$d откл.? Сервер вернёт результат для каждого отклика.</string>
+    <string name="bulk_transition_save_item">Добавить в пакет</string>
 </resources>

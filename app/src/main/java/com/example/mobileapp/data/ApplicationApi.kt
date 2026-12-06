@@ -103,6 +103,18 @@ internal class ApplicationDecisionReceiptBody(
 )
 
 @Serializable
+internal class BulkTransitionBody(val items: List<BulkTransitionItemBody>)
+
+@Serializable
+internal class BulkTransitionItemBody(val applicationId: String, val stageId: String, val version: Int, val reason: String? = null)
+
+@Serializable
+internal class BulkTransitionReceiptBody(val items: List<BulkTransitionOutcomeBody>)
+
+@Serializable
+internal class BulkTransitionOutcomeBody(val applicationId: String, val code: String?, val transition: ApplicationTransitionReceiptBody?)
+
+@Serializable
 internal class TransitionApplicationBody(val stageId: String, val version: Int, val reason: String? = null)
 
 @Serializable
@@ -207,6 +219,13 @@ internal class ApplicationTransferReceiptBody(
 )
 
 internal interface ApplicationApi {
+    @POST("api/v1/applications/bulk-transition")
+    suspend fun bulkTransition(
+        @Header("Authorization") authorization: String,
+        @Header("Idempotency-Key") key: String,
+        @Body body: BulkTransitionBody,
+    ): Response<BulkTransitionReceiptBody>
+
     @PATCH("api/v1/applications/{id}/stage-assignee")
     suspend fun assignStage(
         @Header("Authorization") authorization: String,
