@@ -217,6 +217,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
         409 -> when (problem?.code) {
+            "already_shortlisted" -> AuthIssue.AlreadyShortlisted
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition
             "publication_exists" -> AuthIssue.PublicationExists
             "application_exists" -> AuthIssue.ApplicationExists

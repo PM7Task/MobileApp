@@ -21,6 +21,8 @@ import com.example.mobileapp.R
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.PipelineStage
+import com.example.mobileapp.domain.ApplicationDecisionRequest
+import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffVacancyQuery
 import com.example.mobileapp.domain.StaffVacancyScope
@@ -74,12 +76,13 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             if (vacancyId == null) R.string.staff_applications_title else R.string.staff_applications_vacancy,
             R.string.staff_applications_search,
             { page, query -> model.list(scope, vacancyId, page, query) },
-            back, onLocalPermission,
+            back, onLocalPermission, shortlistFilter = true,
         ) { application ->
             ListingCard(application.candidateName, application.vacancyTitle, {
                 navigation.openStaffApplication(application.id)
             }) {
                 Text(stringResource(stageLabel(application.stage)))
+                if (application.shortlisted) Text(stringResource(R.string.application_shortlisted))
                 Text(applicationDate(application.updatedAt))
             }
         }
@@ -93,6 +96,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             if (canTransfer) ({ navigation.navigate("$TRANSFER/$id") { launchSingleTop = true } }) else null,
             back, onLocalPermission,
             transition = if (scope.role == UserRole.Hr) ({ source, stage, reason -> model.transition(scope, source, stage, reason) }) else null,
+            decide = if (scope.role == UserRole.HiringManager) ({ source, request -> model.decide(scope, source, request) }) else null,
         )
     }
     if (vacancies != null && canTransfer) composable("$TRANSFER/{id}") { entry ->
@@ -119,6 +123,8 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
 
 private fun applicationId(value: String) = runCatching { parseUuid(value) }.getOrNull()
 
+private data class ApplicationSelection(val stage: PipelineStage?, val decision: StaffApplicationDecision? = null)
+
 @Composable
 internal fun StaffApplicationDetailScreen(
     load: suspend () -> AuthResult<StaffApplication>,
@@ -128,15 +134,16 @@ internal fun StaffApplicationDetailScreen(
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
     transition: (suspend (StaffApplication, UUID, String?) -> AuthResult<Unit>)? = null,
+    decide: (suspend (StaffApplication, ApplicationDecisionRequest) -> AuthResult<Unit>)? = null,
 ) {
     var revision by remember { mutableIntStateOf(0) }
     var choosing by remember(revision) { mutableStateOf(false) }
-    var target by remember(revision) { mutableStateOf<PipelineStage?>(null) }
+    var pending by remember(revision) { mutableStateOf<ApplicationSelection?>(null) }
     var working by remember { mutableStateOf(false) }
     var failure by remember(revision) { mutableStateOf<AuthResult.Failure?>(null) }
     val coroutine = rememberCoroutineScope()
     val requiresReload = failure?.issue in setOf(AuthIssue.Conflict, AuthIssue.InvalidVacancyTransition, AuthIssue.NotFound,
-        AuthIssue.Forbidden, AuthIssue.Network, AuthIssue.Unavailable, AuthIssue.Unexpected)
+        AuthIssue.Forbidden, AuthIssue.Network, AuthIssue.Unavailable, AuthIssue.Unexpected, AuthIssue.AlreadyShortlisted)
     RefreshApplicationsOnResume { if (!working) revision++ }
     BackHandler(working) {}
     val result by produceState<AuthResult<StaffApplication>?>(null, revision) {
@@ -145,8 +152,9 @@ internal fun StaffApplicationDetailScreen(
     }
     val itemToChange = (result as? AuthResult.Success)?.value
     AuthPage(R.string.applications_detail, result == null || working) {
-        if (requiresReload) Text(stringResource(R.string.application_transition_reload), color = MaterialTheme.colorScheme.error)
-        else AuthFailure(failure, onLocalPermission)
+        if (requiresReload && failure?.issue != AuthIssue.AlreadyShortlisted) {
+            Text(stringResource(R.string.application_update_reload), color = MaterialTheme.colorScheme.error)
+        } else AuthFailure(failure, onLocalPermission)
         when (val response = result) {
             is AuthResult.Success -> {
                 val item = response.value
@@ -166,10 +174,29 @@ internal fun StaffApplicationDetailScreen(
                     Text(stringResource(R.string.application_transition_reason_required), style = MaterialTheme.typography.titleMedium)
                     Text(it)
                 }
-                if (transition != null && item.transitionTargets.isNotEmpty()) {
-                    AuthButton(R.string.application_transition_title, !working && !requiresReload) { choosing = !choosing }
-                    if (choosing && !requiresReload) item.transitionTargets.forEach { option ->
-                        ListingCard(option.name, stringResource(stageLabel(option.canonicalStage)), { target = option }) {
+                if (item.shortlisted) {
+                    Text(stringResource(R.string.application_shortlisted), style = MaterialTheme.typography.titleMedium)
+                    item.shortlistReason?.takeIf { it.isNotBlank() }?.let { Text(it) }
+                }
+                val enabled = !working && !requiresReload
+                if (decide != null && item.canShortlist) {
+                    AuthButton(R.string.application_shortlist_add, enabled) {
+                        pending = ApplicationSelection(null, StaffApplicationDecision.Shortlist)
+                    }
+                }
+                val stageChoices = when {
+                    transition != null -> item.transitionTargets
+                    decide != null -> item.rejectionTargets
+                    else -> emptyList()
+                }
+                val decision = StaffApplicationDecision.Reject.takeIf { transition == null }
+                if (stageChoices.isNotEmpty()) {
+                    val label = if (decision == null) R.string.application_transition_title else R.string.application_manager_reject
+                    AuthButton(label, enabled) { choosing = !choosing }
+                    if (choosing && enabled) stageChoices.forEach { option ->
+                        ListingCard(option.name, stringResource(stageLabel(option.canonicalStage)), {
+                            pending = ApplicationSelection(option, decision)
+                        }) {
                             option.slaHours?.let { Text(stringResource(R.string.pipeline_sla_hours, it)) }
                         }
                     }
@@ -186,21 +213,27 @@ internal fun StaffApplicationDetailScreen(
         AuthTextAction(R.string.appearance_back, !working, onBack)
     }
 
-    val selection = target
-    if (selection != null && itemToChange != null && transition != null) {
-        ApplicationTransitionDialog(selection, working, { target = null }) { reason ->
+    val selection = pending
+    if (selection != null && itemToChange != null) {
+        ApplicationActionDialog(selection.stage, selection.decision, working, { pending = null }) { reason ->
             if (!working) {
                 working = true
                 failure = null
                 coroutine.launch {
                     try {
-                        when (val outcome = transition(itemToChange, selection.id, reason)) {
+                        val outcome = if (selection.decision == null) {
+                            checkNotNull(transition)(itemToChange, checkNotNull(selection.stage).id, reason)
+                        } else {
+                            checkNotNull(decide)(itemToChange,
+                                ApplicationDecisionRequest(selection.decision, checkNotNull(reason), selection.stage?.id))
+                        }
+                        when (outcome) {
                             is AuthResult.Success -> revision++
                             is AuthResult.Failure -> failure = outcome
                         }
                     } finally {
                         working = false
-                        target = null
+                        pending = null
                         choosing = false
                     }
                 }

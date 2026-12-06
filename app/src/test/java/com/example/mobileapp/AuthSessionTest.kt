@@ -12,6 +12,8 @@ import com.example.mobileapp.domain.PipelineDraft
 import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.ApplicationDecisionRequest
+import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.RecruitingCandidate
 import com.example.mobileapp.domain.RecruitingDirectoryQuery
@@ -1132,6 +1134,62 @@ class AuthSessionTest {
         assertEquals(emptyList<PipelineStage>(), updated.transitionTargets)
         assertEquals("Private rationale", updated.rejectionReason)
         server.takeRequest()
+    }
+
+    @Test
+    fun managerDecisionsUseServerActionsAndShortlistFilter() = runTest {
+        val session = login()
+        server.enqueue(tokens("manager", membership = USER_ID, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(USER_ID))
+        server.takeRequest()
+        val scope = checkNotNull(StaffVacancyScope.from((session.state.value as SessionState.Active).account))
+        val api = checkNotNull(apiTransport(server.url("/").toString(), json)).create(ApplicationApi::class.java)
+        val repo = ApiApplicationRepository(api, session, json, Dispatchers.IO) { true }
+        val id = UUID(0, 340)
+        val vacancy = UUID(0, 341)
+        val stage = UUID(0, 342)
+        val reject = UUID(0, 343)
+        val date = "2026-12-06T11:00:00Z"
+        val base = """{"id":"$id","vacancyId":"$vacancy","vacancyTitle":"Engineering","candidateId":"${UUID(0, 344)}",
+            "candidateDisplayName":"Synthetic","publicationId":null,"stageId":"$stage","canonicalStage":"screening",
+            "statusReason":null,"version":4,"updatedAt":"$date""""
+        val detail = base + ""","allowedActions":["shortlist","reject"],"decisionTargets":[
+            {"id":"$reject","name":"Declined","canonicalStage":"rejected","slaHours":null,"assigneeRole":null}]}"""
+        server.enqueue(MockResponse().setBody(detail))
+        val source = (repo.detail(scope, id) as AuthResult.Success).value
+        assertEquals(true, source.canShortlist)
+        assertEquals(reject, source.rejectionTargets.single().id)
+        server.takeRequest()
+        val shortlist = ApplicationDecisionRequest(StaffApplicationDecision.Shortlist, "  Strong portfolio  ")
+        val rejection = ApplicationDecisionRequest(StaffApplicationDecision.Reject, "Role closed", reject)
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), repo.decide(scope.copy(role = UserRole.Hr), source, shortlist))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.decide(scope, source, rejection.copy(stageId = stage)))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), repo.decide(scope, source, shortlist.copy(reason = " ")))
+        assertEquals(before, server.requestCount)
+
+        val path = "/api/v1/applications/$id/decision"
+        val receipt = """{"applicationId":"$id","decision":"shortlist","version":5,"stageId":"$stage","canonicalStage":"screening","occurredAt":"$date"}"""
+        server.enqueue(MockResponse().setBody(receipt))
+        assertEquals(AuthResult.Success(Unit), repo.decide(scope, source, shortlist))
+        val sent = server.takeRequest()
+        assertEquals("POST", sent.method)
+        assertEquals(path, sent.path)
+        assertEquals("""{"decision":"shortlist","version":4,"reason":"Strong portfolio"}""", sent.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody("""{"applicationId":"$id","decision":"reject","version":6,"stageId":"$reject","canonicalStage":"rejected","occurredAt":"$date"}"""))
+        assertEquals(AuthResult.Success(Unit), repo.decide(scope, source.copy(version = 5), rejection))
+        assertEquals("""{"decision":"reject","version":5,"reason":"Role closed","stageId":"$reject"}""", server.takeRequest().body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"already_shortlisted"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.AlreadyShortlisted), repo.decide(scope, source, shortlist))
+        server.takeRequest()
+        val shortlisted = base + ""","shortlisted":true,"shortlistReason":"Strong portfolio"}"""
+        server.enqueue(MockResponse().setBody("""{"items":[$shortlisted],"page":1,"pageSize":20,"total":1}"""))
+        val list = (repo.list(scope, vacancy, 1, ApplicationQuery(shortlistedOnly = true)) as AuthResult.Success).value
+        assertEquals(true, list.items.single().shortlisted)
+        assertEquals("Strong portfolio", list.items.single().shortlistReason)
+        assertEquals("/api/v1/applications?page=1&vacancyId=$vacancy&sort=-updatedAt&shortlisted=true", server.takeRequest().path)
     }
 
     @Test

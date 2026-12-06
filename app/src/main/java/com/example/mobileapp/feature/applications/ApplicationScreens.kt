@@ -3,6 +3,7 @@ package com.example.mobileapp.feature.applications
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,6 +65,7 @@ internal fun <T> ApplicationListScreen(
     load: suspend (Int, ApplicationQuery) -> AuthResult<AccountPage<T>>,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    shortlistFilter: Boolean = false,
     row: @Composable (T) -> Unit,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
@@ -72,12 +74,14 @@ internal fun <T> ApplicationListScreen(
     var appliedSearch by rememberSaveable { mutableStateOf("") }
     var appliedStage by rememberSaveable { mutableStateOf<ApplicationStage?>(null) }
     var appliedOldest by rememberSaveable { mutableStateOf(false) }
+    var shortlistedOnly by rememberSaveable { mutableStateOf(false) }
+    var appliedShortlist by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableIntStateOf(1) }
     var revision by remember { mutableIntStateOf(0) }
     RefreshApplicationsOnResume { revision++ }
     val records by produceState<AuthResult<AccountPage<T>>?>(null, page, revision) {
         value = null
-        value = load(page, ApplicationQuery(appliedSearch, appliedStage, appliedOldest))
+        value = load(page, ApplicationQuery(appliedSearch, appliedStage, appliedOldest, shortlistFilter && appliedShortlist))
     }
     AuthPage(title, records == null) {
         AuthTextField(search, { search = it.take(128) }, searchLabel, false, null)
@@ -85,10 +89,13 @@ internal fun <T> ApplicationListScreen(
             { if (it == null) R.string.applications_any_stage else stageLabel(it) }) { stage = it }
         StaffPicker(R.string.vacancies_order, oldest, listOf(false, true),
             { if (it) R.string.vacancies_oldest else R.string.vacancies_recent }) { oldest = it }
+        if (shortlistFilter) FilterChip(shortlistedOnly, { shortlistedOnly = !shortlistedOnly },
+            { Text(stringResource(R.string.application_shortlist_filter)) })
         AuthButton(R.string.vacancies_find, '\u0000' !in search) {
             appliedSearch = search.trim()
             appliedStage = stage
             appliedOldest = oldest
+            appliedShortlist = shortlistedOnly
             page = 1
             revision++
         }

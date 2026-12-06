@@ -30,6 +30,8 @@ import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.StaffApplicationRepository
+import com.example.mobileapp.domain.ApplicationDecisionRequest
+import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.parseUuid
 import java.io.IOException
@@ -164,6 +166,33 @@ internal class ApiApplicationRepository(
             StaffApplyBody(candidate.vacancyId.toString(), candidate.id.toString(), publicationId?.toString()))
     }
 
+    override suspend fun decide(
+        scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest,
+    ): AuthResult<Unit> {
+        if (scope.role != UserRole.HiringManager) return AuthResult.Failure(AuthIssue.Forbidden)
+        val allowed = when (request.decision) {
+            StaffApplicationDecision.Shortlist -> source.canShortlist && !source.shortlisted && request.stageId == null
+            StaffApplicationDecision.Reject -> source.rejectionTargets.any { it.id == request.stageId }
+        }
+        val reason = request.reason.trim()
+        if (!allowed || source.version !in 1 until Int.MAX_VALUE || request.reason.length > 1000 ||
+            reason.isEmpty() || '\u0000' in reason
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val expectedStage = if (request.decision == StaffApplicationDecision.Reject) ApplicationStage.Rejected else source.stage
+        val expectedId = request.stageId ?: source.stageId
+        return staffRequest(scope, { body: ApplicationDecisionReceiptBody ->
+            val stageId = parseUuid(body.stageId)
+            require(parseUuid(body.applicationId) == source.id && body.decision == request.decision.wireName &&
+                body.version == source.version + 1 && stageId != UUID(0, 0) &&
+                (expectedId == null || stageId == expectedId) && stage(body.canonicalStage) == expectedStage)
+            Instant.parse(body.occurredAt)
+            Unit
+        }) { bearer ->
+            decide(bearer, source.id.toString(),
+                ApplicationDecisionBody(request.decision.wireName, source.version, reason, request.stageId?.toString()))
+        }
+    }
+
     override suspend fun transition(
         scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?,
     ): AuthResult<Unit> {
@@ -210,10 +239,13 @@ internal class ApiApplicationRepository(
     override suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
         staffRequest(scope, { body: AccountPageResponse<StaffApplicationBody> ->
             body.applicationPage(page) { row ->
-                row.toStaffApplication().also { require(vacancyId == null || it.vacancyId == vacancyId) }
+                row.toStaffApplication().also {
+                    require((vacancyId == null || it.vacancyId == vacancyId) && (!query.shortlistedOnly || it.shortlisted))
+                }
             }
         }) { bearer ->
-            staffList(bearer, page, vacancyId?.toString(), query.search.ifBlank { null }, query.stage?.wireName, query.sort)
+            staffList(bearer, page, vacancyId?.toString(), query.search.ifBlank { null }, query.stage?.wireName, query.sort,
+                true.takeIf { query.shortlistedOnly })
         }
 
     override suspend fun detail(scope: StaffVacancyScope, id: UUID) =
@@ -352,10 +384,13 @@ private fun StaffApplicationBody.toStaffApplication(expected: UUID? = null): Sta
     val applicationId = parseUuid(id)
     require(version > 0 && (expected == null || expected == applicationId))
     val targets = if ("transition" in allowedActions) transitionTargets.orEmpty().map(PipelineStageBody::toPipelineStage) else emptyList()
-    require(targets.distinctBy { it.id }.size == targets.size)
+    val rejectionTargets = if ("reject" in allowedActions) decisionTargets.orEmpty().map(PipelineStageBody::toPipelineStage) else emptyList()
+    require(targets.distinctBy { it.id }.size == targets.size && rejectionTargets.distinctBy { it.id }.size == rejectionTargets.size)
+    require(rejectionTargets.all { it.canonicalStage == ApplicationStage.Rejected })
     return StaffApplication(applicationId, parseUuid(vacancyId), vacancyTitle, parseUuid(candidateId), candidateDisplayName,
         publicationId?.let(::parseUuid), stage(canonicalStage), statusReason, Instant.parse(updatedAt), version,
-        stageDueAt?.let(Instant::parse), readStageAssignee(stageAssigneeRole), rejectionReason, targets)
+        stageDueAt?.let(Instant::parse), readStageAssignee(stageAssigneeRole), rejectionReason, targets,
+        stageId?.let(::parseUuid), shortlisted, shortlistReason, "shortlist" in allowedActions && !shortlisted, rejectionTargets)
 }
 
 private fun stage(value: String) = ApplicationStage.entries.firstOrNull { it.wireName == value }

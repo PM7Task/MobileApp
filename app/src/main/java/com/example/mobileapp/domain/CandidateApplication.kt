@@ -23,7 +23,12 @@ internal data class CandidateApplication(
 
 internal data class ApplicationEvent(val version: Int, val stage: ApplicationStage?, val statusReason: String?, val occurredAt: Instant)
 
-internal data class ApplicationQuery(val search: String = "", val stage: ApplicationStage? = null, val oldestFirst: Boolean = false)
+internal data class ApplicationQuery(
+    val search: String = "",
+    val stage: ApplicationStage? = null,
+    val oldestFirst: Boolean = false,
+    val shortlistedOnly: Boolean = false,
+)
 
 internal interface CandidateApplicationRepository {
     suspend fun apply(userId: UUID, vacancyId: UUID, key: UUID): AuthResult<CandidateApplication>

@@ -15,32 +15,41 @@ import androidx.compose.ui.res.stringResource
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.ApplicationStage
 import com.example.mobileapp.domain.PipelineStage
+import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.feature.auth.AuthTextAction
 
 @Composable
-internal fun ApplicationTransitionDialog(
-    target: PipelineStage,
+internal fun ApplicationActionDialog(
+    target: PipelineStage?,
+    decision: StaffApplicationDecision?,
     working: Boolean,
     onCancel: () -> Unit,
     onConfirm: (String?) -> Unit,
 ) {
-    var reason by remember(target.id) { mutableStateOf("") }
-    val required = target.canonicalStage == ApplicationStage.Rejected
+    var reason by remember(target?.id, decision) { mutableStateOf("") }
+    val title = when (decision) {
+        StaffApplicationDecision.Shortlist -> R.string.application_shortlist_add
+        StaffApplicationDecision.Reject -> R.string.application_manager_reject
+        null -> R.string.application_transition_title
+    }
+    val reasonLabel = when {
+        decision == StaffApplicationDecision.Shortlist -> R.string.application_shortlist_reason
+        target?.canonicalStage == ApplicationStage.Rejected -> R.string.application_transition_reason_required
+        else -> R.string.application_transition_reason_optional
+    }
+    val required = reasonLabel != R.string.application_transition_reason_optional
     AlertDialog(
         onDismissRequest = { if (!working) onCancel() },
-        title = { Text(stringResource(R.string.application_transition_title)) },
+        title = { Text(stringResource(title)) },
         text = {
             Column {
-                Text(stringResource(R.string.application_transition_target, target.name))
+                if (target != null) Text(stringResource(R.string.application_transition_target, target.name))
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it.take(1000) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !working,
-                    label = {
-                        Text(stringResource(if (required) R.string.application_transition_reason_required
-                            else R.string.application_transition_reason_optional))
-                    },
+                    label = { Text(stringResource(reasonLabel)) },
                 )
             }
         },

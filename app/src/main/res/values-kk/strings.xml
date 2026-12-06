@@ -479,8 +479,14 @@
     <string name="application_transition_target">Жаңа кезең — %1$s</string>
     <string name="application_transition_reason_required">Бас тарту себебі</string>
     <string name="application_transition_reason_optional">Пікір (міндетті емес)</string>
-    <string name="application_transition_reload">Кезеңді қайта өзгертпес бұрын өтінімді жаңартыңыз.</string>
+    <string name="application_update_reload">Қайталап көрмес бұрын өтінімді жаңартыңыз.</string>
     <string name="application_transition_rejected">Өтінім қабылданбады</string>
     <string name="application_stage_due">Кезең мерзімі — %1$s</string>
     <string name="application_stage_overdue">Кезең мерзімі %1$s күні аяқталды</string>
+    <string name="application_shortlist_filter">Тек қысқа тізім</string>
+    <string name="application_shortlisted">Қысқа тізімде</string>
+    <string name="application_shortlist_add">Қысқа тізімге қосу</string>
+    <string name="application_shortlist_reason">Қысқа тізімге қосу себебі</string>
+    <string name="application_manager_reject">Өтінімді қабылдамау</string>
+    <string name="application_already_shortlisted">Өтінім қысқа тізімде бар. Карточканы жаңартыңыз.</string>
 </resources>

@@ -54,6 +54,8 @@ import com.example.mobileapp.feature.applications.CandidateApplicationsViewModel
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.ApplicationTransferRequest
+import com.example.mobileapp.domain.ApplicationDecisionRequest
+import com.example.mobileapp.domain.StaffApplicationDecision
 import com.example.mobileapp.domain.VacancyPipeline
 import com.example.mobileapp.feature.pipeline.VacancyPipelineScreen
 import com.example.mobileapp.domain.PipelineDraft
@@ -413,11 +415,15 @@ class AuthNavigationTest {
             }
         })
         var filteredVacancy: UUID? = null
+        var shortlistFilter = false
         val record = StaffApplication(UUID(0, 150), vacancy.id, vacancy.title, UUID(0, 151), "Synthetic Candidate",
             UUID(0, 152), ApplicationStage.New, null, Instant.EPOCH, version = 1)
         val staffApplications = StaffApplicationsViewModel(object : StaffApplicationRepository {
             override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -430,6 +436,7 @@ class AuthNavigationTest {
                 AuthResult.Failure(AuthIssue.Forbidden)
             override suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery): AuthResult<AccountPage<StaffApplication>> {
                 filteredVacancy = vacancyId
+                shortlistFilter = query.shortlistedOnly
                 return AuthResult.Success(AccountPage(listOf(record), page, 20, 1))
             }
 
@@ -467,6 +474,9 @@ class AuthNavigationTest {
         click(R.string.appearance_back)
         click(R.string.staff_applications_title)
         text(R.string.staff_applications_vacancy).assertIsDisplayed()
+        click(R.string.application_shortlist_filter)
+        click(R.string.vacancies_find)
+        compose.runOnIdle { assertEquals(true, shortlistFilter) }
         compose.onNodeWithText(record.candidateName).performScrollTo().performClick()
         assertEquals(vacancy.id, filteredVacancy)
         text(R.string.applications_withdraw).assertDoesNotExist()
@@ -590,6 +600,9 @@ class AuthNavigationTest {
         val model = StaffApplicationsViewModel(object : StaffApplicationRepository {
             override suspend fun importCandidates(scope: StaffVacancyScope, vacancyId: UUID, rows: List<CandidateImportRow>) =
                 AuthResult.Failure(AuthIssue.Forbidden)
+            override suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
+                AuthResult.Failure(AuthIssue.Forbidden)
+
             override suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, stageId: UUID, reason: String?) =
                 AuthResult.Failure(AuthIssue.Forbidden)
 
@@ -1077,12 +1090,52 @@ class AuthNavigationTest {
             compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.application_transition_reason_required)))
                 .performTextInput("Requirements changed")
             text(R.string.staff_confirm).performClick()
-            if (attempt == 0) text(R.string.application_transition_reload).performScrollTo().assertIsDisplayed()
+            if (attempt == 0) text(R.string.application_update_reload).performScrollTo().assertIsDisplayed()
             if (attempt == 0) click(R.string.staff_reload)
         }
         compose.onNodeWithText("Requirements changed").performScrollTo().assertIsDisplayed()
         text(R.string.application_transition_title).assertDoesNotExist()
         assertEquals(listOf(5 to "Requirements changed", 6 to "Requirements changed"), attempts)
+    }
+
+    @Test
+    fun managerShortlistsAndRejectsUsingTheRefreshedVersion() {
+        val target = PipelineStage(UUID(0, 335), "Manager declined", ApplicationStage.Rejected, null, null)
+        val item = StaffApplication(UUID(0, 336), UUID(0, 337), "Engineering", UUID(0, 338), "Synthetic candidate",
+            null, ApplicationStage.Screening, null, Instant.EPOCH, 4, canShortlist = true, rejectionTargets = listOf(target))
+        val requests = mutableListOf<Pair<Int, ApplicationDecisionRequest>>()
+        compose.setContent {
+            com.example.mobileapp.feature.applications.StaffApplicationDetailScreen(
+                load = {
+                    AuthResult.Success(when (requests.size) {
+                        0 -> item
+                        1 -> item.copy(version = 5, shortlisted = true, canShortlist = false, shortlistReason = "Strong portfolio")
+                        else -> item.copy(version = 6, stage = ApplicationStage.Rejected, canShortlist = false,
+                            rejectionTargets = emptyList(), rejectionReason = "Role closed")
+                    })
+                },
+                onHistory = {}, onCandidate = null, onTransfer = null, onBack = {}, onLocalPermission = {},
+                decide = { source, request -> requests += source.version to request; AuthResult.Success(Unit) },
+            )
+        }
+        click(R.string.application_shortlist_add)
+        text(R.string.staff_confirm).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.application_shortlist_reason)))
+            .performTextInput("Strong portfolio")
+        text(R.string.staff_confirm).performClick()
+        compose.onNodeWithText("Strong portfolio").performScrollTo().assertIsDisplayed()
+        text(R.string.application_shortlist_add).assertDoesNotExist()
+        click(R.string.application_manager_reject)
+        compose.onNodeWithText(target.name).performScrollTo().performClick()
+        text(R.string.staff_confirm).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.application_transition_reason_required)))
+            .performTextInput("Role closed")
+        text(R.string.staff_confirm).performClick()
+        compose.onNodeWithText("Role closed").performScrollTo().assertIsDisplayed()
+        assertEquals(listOf(
+            4 to ApplicationDecisionRequest(StaffApplicationDecision.Shortlist, "Strong portfolio"),
+            5 to ApplicationDecisionRequest(StaffApplicationDecision.Reject, "Role closed", target.id),
+        ), requests)
     }
 
     private fun mount(

@@ -479,8 +479,14 @@
     <string name="application_transition_target">New stage — %1$s</string>
     <string name="application_transition_reason_required">Rejection reason</string>
     <string name="application_transition_reason_optional">Comment (optional)</string>
-    <string name="application_transition_reload">Reload the application before trying another transition.</string>
+    <string name="application_update_reload">Reload the application before trying again.</string>
     <string name="application_transition_rejected">Application rejected</string>
     <string name="application_stage_due">Stage due — %1$s</string>
     <string name="application_stage_overdue">Stage overdue since %1$s</string>
+    <string name="application_shortlist_filter">Shortlist only</string>
+    <string name="application_shortlisted">Shortlisted</string>
+    <string name="application_shortlist_add">Add to shortlist</string>
+    <string name="application_shortlist_reason">Shortlist reason</string>
+    <string name="application_manager_reject">Reject application</string>
+    <string name="application_already_shortlisted">This application is already shortlisted. Reload the details.</string>
 </resources>

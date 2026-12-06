@@ -8,6 +8,7 @@ import com.example.mobileapp.domain.CandidateImportEntry
 import com.example.mobileapp.domain.ApplicationQuery
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.StaffApplicationRepository
+import com.example.mobileapp.domain.ApplicationDecisionRequest
 import com.example.mobileapp.domain.StaffVacancyScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
@@ -34,6 +35,9 @@ internal class StaffApplicationsViewModel @Inject constructor(
 
     suspend fun list(scope: StaffVacancyScope, vacancyId: UUID?, page: Int, query: ApplicationQuery) =
         repository.list(scope, vacancyId, page, query)
+
+    suspend fun decide(scope: StaffVacancyScope, source: StaffApplication, request: ApplicationDecisionRequest) =
+        repository.decide(scope, source, request)
 
     suspend fun transition(scope: StaffVacancyScope, source: StaffApplication, target: UUID, reason: String?) =
         repository.transition(scope, source, target, reason)

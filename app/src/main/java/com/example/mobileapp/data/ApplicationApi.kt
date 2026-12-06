@@ -58,6 +58,23 @@ internal class StaffApplicationBody(
     val stageAssigneeRole: String? = null,
     val rejectionReason: String? = null,
     val transitionTargets: List<PipelineStageBody>? = null,
+    val stageId: String? = null,
+    val shortlisted: Boolean = false,
+    val shortlistReason: String? = null,
+    val decisionTargets: List<PipelineStageBody>? = null,
+)
+
+@Serializable
+internal class ApplicationDecisionBody(val decision: String, val version: Int, val reason: String, val stageId: String? = null)
+
+@Serializable
+internal class ApplicationDecisionReceiptBody(
+    val applicationId: String,
+    val decision: String,
+    val version: Int,
+    val stageId: String,
+    val canonicalStage: String,
+    val occurredAt: String,
 )
 
 @Serializable
@@ -165,6 +182,13 @@ internal class ApplicationTransferReceiptBody(
 )
 
 internal interface ApplicationApi {
+    @POST("api/v1/applications/{id}/decision")
+    suspend fun decide(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: ApplicationDecisionBody,
+    ): Response<ApplicationDecisionReceiptBody>
+
     @POST("api/v1/applications/{id}/transition")
     suspend fun transition(
         @Header("Authorization") authorization: String,
@@ -278,6 +302,7 @@ internal interface ApplicationApi {
         @Query("search") search: String?,
         @Query("stage") stage: String?,
         @Query("sort") sort: String,
+        @Query("shortlisted") shortlisted: Boolean?,
     ): Response<AccountPageResponse<StaffApplicationBody>>
 
     @GET("api/v1/applications/{id}")
