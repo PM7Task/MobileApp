@@ -519,6 +519,6 @@
     <string name="bulk_transition_remove">Remove from batch</string>
     <string name="bulk_transition_review">Confirm stage changes</string>
     <string name="bulk_transition_loading">Loading available stages…</string>
-    <string name="bulk_transition_confirm">Submit changes for %1$d applications? The server returns a result for each application.</string>
+    <string name="bulk_transition_confirm">Applications in this batch — %1$d. Submit changes and review the results?</string>
     <string name="bulk_transition_save_item">Add to batch</string>
 </resources>
