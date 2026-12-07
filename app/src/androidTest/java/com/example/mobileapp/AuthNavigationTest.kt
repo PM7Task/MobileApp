@@ -98,6 +98,9 @@ import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlan
 import com.example.mobileapp.domain.EvaluationRound
+import com.example.mobileapp.domain.EvaluationClosure
+import com.example.mobileapp.domain.EvaluationDecision
+import com.example.mobileapp.domain.EvaluationOutcome
 import com.example.mobileapp.domain.EvaluationDraft
 import com.example.mobileapp.domain.EvaluationStatus
 import com.example.mobileapp.domain.InterviewEvaluation
@@ -1433,6 +1436,90 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun interviewerNeedsReasonToCorrectLockedEvaluation() {
+        val id = UUID(0, 501)
+        val member = UUID(0, 502)
+        val criterion = UUID(0, 503)
+        val interview = Interview(id, UUID(0, 504), Instant.EPOCH, Instant.EPOCH.plusSeconds(1800),
+            InterviewStatus.Completed, InterviewMode.InPerson, "Room", 4, emptySet())
+        val plan = InterviewPlan(id, 4, 2, InterviewPlanDraft(emptyList(), listOf(InterviewCriterion(criterion, "Reasoning", emptySet()))))
+        val outcome = EvaluationOutcome(EvaluationDecision.Hold, "Review later", null, emptyList(), Instant.EPOCH)
+        var evaluation = InterviewEvaluation(UUID(0, 505), id, member, EvaluationDraft(mapOf(criterion to 4), "Notes"), EvaluationStatus.Locked, 3)
+        var sentReason: String? = null
+        compose.setContent {
+            com.example.mobileapp.feature.account.InterviewEvaluationScreen(
+                membership = member, loadInterview = { AuthResult.Success(interview) }, loadPlan = { AuthResult.Success(plan) },
+                loadRound = { AuthResult.Success(EvaluationRound(id, 2, 2, outcome, listOf(evaluation))) },
+                save = { previous, draft, reason ->
+                    assertEquals(3, previous?.version)
+                    sentReason = reason
+                    evaluation = evaluation.copy(draft = draft, version = 4)
+                    AuthResult.Success(evaluation)
+                },
+                submit = null, onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.evaluation_revision_title)
+        compose.onNodeWithText("5").performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.evaluation_revision_save).assertIsNotEnabled()
+        enter(R.string.evaluation_revision_reason, "Reviewed recording")
+        text(R.string.evaluation_revision_save).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.evaluation_locked).performScrollTo().assertIsDisplayed()
+        text(R.string.evaluation_revision_reason).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals("Reviewed recording", sentReason)
+            assertEquals(mapOf(criterion to 5), evaluation.draft.scores)
+        }
+    }
+
+    @Test
+    fun managerClosesRoundWithOverrideOnlyAfterMissingEvaluationsResponse() {
+        val id = UUID(0, 491)
+        val criterion = InterviewCriterion(UUID(0, 492), "Reasoning", setOf(UUID(0, 493)))
+        val interview = Interview(id, UUID(0, 494), Instant.EPOCH, Instant.EPOCH.plusSeconds(1800),
+            InterviewStatus.Completed, InterviewMode.InPerson, "Room", 4, emptySet())
+        val plan = InterviewPlan(id, 4, 2, InterviewPlanDraft(emptyList(), listOf(criterion)))
+        var round = EvaluationRound(id, 2, 1, null, emptyList())
+        val requests = mutableListOf<EvaluationClosure>()
+        compose.setContent {
+            com.example.mobileapp.feature.account.InterviewEvaluationScreen(
+                membership = null, loadInterview = { AuthResult.Success(interview) }, loadPlan = { AuthResult.Success(plan) },
+                loadRound = { AuthResult.Success(round) }, save = null, submit = null,
+                close = { source, closure ->
+                    assertEquals(1, source.version)
+                    requests += closure
+                    if (closure.overrideReason == null) AuthResult.Failure(AuthIssue.EvaluationsMissing)
+                    else {
+                        round = round.copy(version = 2, outcome = EvaluationOutcome(closure.decision, closure.reason,
+                            closure.overrideReason, criterion.membershipIds.toList(), Instant.EPOCH))
+                        AuthResult.Success(round)
+                    }
+                },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.evaluation_close)
+        click(R.string.evaluation_choose_decision)
+        text(R.string.evaluation_advance).performSemanticsAction(SemanticsActions.OnClick)
+        enter(R.string.evaluation_decision_reason, "Criteria met")
+        text(R.string.evaluation_override_reason).assertDoesNotExist()
+        text(R.string.evaluation_close_review).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.staff_confirm).performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.evaluation_missing).performScrollTo().assertIsDisplayed()
+        enter(R.string.evaluation_override_reason, "Panel member is unavailable")
+        text(R.string.evaluation_close_review).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.staff_confirm).performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.evaluation_round_closed).performScrollTo().assertIsDisplayed()
+        text(R.string.evaluation_close_review).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf(
+                EvaluationClosure(EvaluationDecision.Advance, "Criteria met"),
+                EvaluationClosure(EvaluationDecision.Advance, "Criteria met", "Panel member is unavailable"),
+            ), requests)
+        }
+    }
+
+    @Test
     fun evaluationNeedsSavedScoresAndCommentBeforeSubmit() {
         val id = UUID(0, 480)
         val member = UUID(0, 481)
@@ -1447,7 +1534,7 @@ class AuthNavigationTest {
                 loadInterview = { AuthResult.Success(interview) },
                 loadPlan = { AuthResult.Success(plan) },
                 loadRound = { AuthResult.Success(EvaluationRound(id, 2, 1, null, listOfNotNull(own))) },
-                save = { _, draft ->
+                save = { _, draft, _ ->
                     val saved = InterviewEvaluation(UUID(0, 484), id, member, draft, EvaluationStatus.Draft, 1)
                     own = saved
                     AuthResult.Success(saved)
@@ -1740,10 +1827,13 @@ class AuthNavigationTest {
         override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
             AuthResult.Failure(AuthIssue.Forbidden)
 
+        override suspend fun closeEvaluationRound(accessToken: String, context: AuthContext, round: EvaluationRound, closure: EvaluationClosure): AuthResult<EvaluationRound> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
         override suspend fun evaluationRound(accessToken: String, context: AuthContext, id: UUID): AuthResult<EvaluationRound> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
-        override suspend fun saveEvaluation(accessToken: String, context: AuthContext, id: UUID, previous: InterviewEvaluation?, draft: EvaluationDraft): AuthResult<InterviewEvaluation> =
+        override suspend fun saveEvaluation(accessToken: String, context: AuthContext, id: UUID, previous: InterviewEvaluation?, draft: EvaluationDraft, revisionReason: String?): AuthResult<InterviewEvaluation> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun submitEvaluation(accessToken: String, context: AuthContext, evaluation: InterviewEvaluation): AuthResult<InterviewEvaluation> =

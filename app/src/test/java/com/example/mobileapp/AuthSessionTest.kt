@@ -20,6 +20,8 @@ import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.EvaluationDraft
+import com.example.mobileapp.domain.EvaluationClosure
+import com.example.mobileapp.domain.EvaluationDecision
 import com.example.mobileapp.domain.EvaluationStatus
 import com.example.mobileapp.domain.InterviewCriterion
 import com.example.mobileapp.domain.InterviewSchedule
@@ -1502,6 +1504,58 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun roundClosureAndLockedCorrectionUseTheirOwnVersionsAndReasons() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 495)
+        val managerId = UUID(0, 496)
+        val member = UUID(0, 497)
+        val missing = UUID(0, 498)
+        val evaluation = UUID(0, 499)
+        val criterion = UUID(0, 500)
+        val round = com.example.mobileapp.domain.EvaluationRound(id, 2, 3, null, emptyList())
+        val closure = EvaluationClosure(EvaluationDecision.Hold, " More evidence ")
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.closeEvaluationRound(candidate, round, closure))
+        server.enqueue(tokens("manager-round", membership = managerId, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(managerId))
+        server.takeRequest()
+        val manager = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"evaluations_missing"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.EvaluationsMissing), session.closeEvaluationRound(manager, round, closure))
+        val first = server.takeRequest()
+        assertEquals("POST", first.method)
+        assertEquals("/api/v1/interviews/$id/close-evaluation-round", first.path)
+        assertEquals("""{"version":3,"decision":"hold","reason":"More evidence"}""", first.body.readUtf8())
+
+        fun locked(version: Int, score: Int, comment: String) =
+            """{"id":"$evaluation","interviewId":"$id","evaluatorMembershipId":"$member","criteriaScores":[{"criterionId":"$criterion","score":$score}],"comment":"$comment","status":"locked","version":$version}"""
+        val resultBody = """{"interviewId":"$id","planVersion":2,"version":4,"outcome":{"decision":"hold","reason":"More evidence","overrideReason":"Unavailable","missingEvaluatorMembershipIds":["$missing"],"closedAt":"2026-12-07T05:00:00Z"},"items":[${locked(5, 3, "Original")}]}"""
+        server.enqueue(MockResponse().setBody(resultBody))
+        val closed = (session.closeEvaluationRound(manager, round, closure.copy(overrideReason = " Unavailable ")) as AuthResult.Success).value
+        assertEquals(listOf(missing), closed.outcome?.missingMemberships)
+        assertEquals("""{"version":3,"decision":"hold","reason":"More evidence","overrideReason":"Unavailable"}""", server.takeRequest().body.readUtf8())
+
+        server.enqueue(tokens("panel-correction", membership = member, role = "interviewer"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(member))
+        server.takeRequest()
+        val panelist = (session.state.value as SessionState.Active).account
+        val previous = closed.items.single()
+        val draft = EvaluationDraft(mapOf(criterion to 4), "Added evidence")
+        val count = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidEvaluation), session.saveEvaluation(panelist, id, previous, draft))
+        assertEquals(count, server.requestCount)
+        server.enqueue(MockResponse().setBody(locked(6, 4, "Added evidence")))
+        val corrected = (session.saveEvaluation(panelist, id, previous, draft, " Checked notes ") as AuthResult.Success).value
+        assertEquals(EvaluationStatus.Locked, corrected.status)
+        assertEquals(6, corrected.version)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("/api/v1/interviews/$id/evaluations/$evaluation", patch.path)
+        assertEquals("""{"version":5,"draft":{"criteriaScores":[{"criterionId":"$criterion","score":4}],"comment":"Added evidence"},"revisionReason":"Checked notes"}""",
+            patch.body.readUtf8())
     }
 
     @Test

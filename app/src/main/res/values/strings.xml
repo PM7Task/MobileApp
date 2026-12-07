@@ -640,4 +640,16 @@
     <string name="evaluation_invalid">Проверьте оценки и комментарий.</string>
     <string name="evaluation_exists">Черновик уже существует. Проверьте загруженную оценку.</string>
     <string name="evaluation_incomplete">Для отправки нужны все оценки и комментарий.</string>
+    <string name="evaluation_close">Закрыть раунд</string>
+    <string name="evaluation_close_confirm">Подтвердите завершение раунда и решение по кандидату.</string>
+    <string name="evaluation_close_review">Проверить и закрыть раунд</string>
+    <string name="evaluation_decision">Решение по кандидату</string>
+    <string name="evaluation_choose_decision">Выбрать решение</string>
+    <string name="evaluation_decision_reason">Обоснование решения</string>
+    <string name="evaluation_override_reason">Причина закрытия без всех оценок</string>
+    <string name="evaluation_missing">Часть оценок ещё не отправлена. Можно повторить проверку или указать причину закрытия.</string>
+    <string name="evaluation_missing_count">Не получено оценок: %1$d</string>
+    <string name="evaluation_revision_title">Исправить оценку</string>
+    <string name="evaluation_revision_reason">Причина исправления</string>
+    <string name="evaluation_revision_save">Сохранить исправление</string>
 </resources>

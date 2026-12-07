@@ -638,4 +638,16 @@
     <string name="evaluation_invalid">Check the scores and comment.</string>
     <string name="evaluation_exists">A draft already exists. Review the latest evaluation.</string>
     <string name="evaluation_incomplete">Score every criterion and add a comment before submitting.</string>
+    <string name="evaluation_close">Close round</string>
+    <string name="evaluation_close_confirm">Confirm closing the round and the decision on the candidate.</string>
+    <string name="evaluation_close_review">Review and close round</string>
+    <string name="evaluation_decision">Candidate decision</string>
+    <string name="evaluation_choose_decision">Choose a decision</string>
+    <string name="evaluation_decision_reason">Decision reason</string>
+    <string name="evaluation_override_reason">Reason for closing with missing evaluations</string>
+    <string name="evaluation_missing">Some evaluations are pending. Check again or give a reason to close the round.</string>
+    <string name="evaluation_missing_count">Missing evaluations: %1$d</string>
+    <string name="evaluation_revision_title">Correct evaluation</string>
+    <string name="evaluation_revision_reason">Correction reason</string>
+    <string name="evaluation_revision_save">Save correction</string>
 </resources>

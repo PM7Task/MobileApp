@@ -4,7 +4,9 @@ import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
+import com.example.mobileapp.domain.EvaluationClosure
 import com.example.mobileapp.domain.EvaluationDraft
+import com.example.mobileapp.domain.EvaluationRound
 import com.example.mobileapp.domain.InterviewEvaluation
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
@@ -174,11 +176,14 @@ internal class SessionManager(
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot, key: UUID) =
         accountContextRequest(expected) { token -> repository.bookInterview(token, expected.context.role, id, slot, key) }
 
+    suspend fun closeEvaluationRound(expected: Account, round: EvaluationRound, closure: EvaluationClosure) =
+        accountContextRequest(expected) { repository.closeEvaluationRound(it, expected.context, round, closure) }
+
     suspend fun evaluationRound(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.evaluationRound(it, expected.context, id) }
 
-    suspend fun saveEvaluation(expected: Account, id: UUID, previous: InterviewEvaluation?, draft: EvaluationDraft) =
-        accountContextRequest(expected) { repository.saveEvaluation(it, expected.context, id, previous, draft) }
+    suspend fun saveEvaluation(expected: Account, id: UUID, previous: InterviewEvaluation?, draft: EvaluationDraft, revisionReason: String? = null) =
+        accountContextRequest(expected) { repository.saveEvaluation(it, expected.context, id, previous, draft, revisionReason) }
 
     suspend fun submitEvaluation(expected: Account, evaluation: InterviewEvaluation) =
         accountContextRequest(expected) { repository.submitEvaluation(it, expected.context, evaluation) }

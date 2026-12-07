@@ -20,7 +20,10 @@ internal class EvaluationScoreBody(val criterionId: String, val score: Int)
 internal class EvaluationDraftBody(val criteriaScores: List<EvaluationScoreBody>, val comment: String?)
 
 @Serializable
-internal class UpdateEvaluationBody(val version: Int, val draft: EvaluationDraftBody)
+internal class UpdateEvaluationBody(val version: Int, val draft: EvaluationDraftBody, val revisionReason: String? = null)
+
+@Serializable
+internal class CloseEvaluationRoundBody(val version: Int, val decision: String, val reason: String, val overrideReason: String? = null)
 
 @Serializable
 internal class EvaluationBody(

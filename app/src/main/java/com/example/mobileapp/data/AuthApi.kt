@@ -95,6 +95,10 @@ internal interface AuthApi {
     suspend fun publishInterviewSlot(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: PublishInterviewSlotBody): Response<InterviewSlotBody>
 
+    @POST("api/v1/interviews/{id}/close-evaluation-round")
+    suspend fun closeEvaluationRound(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: CloseEvaluationRoundBody): Response<EvaluationRoundBody>
+
     @GET("api/v1/interviews/{id}/evaluations")
     suspend fun evaluationRound(@Header("Authorization") bearer: String, @Path("id") id: String): Response<EvaluationRoundBody>
 

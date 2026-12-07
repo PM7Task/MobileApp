@@ -35,6 +35,13 @@ internal data class EvaluationOutcome(
     val closedAt: Instant,
 )
 
+internal data class EvaluationClosure(val decision: EvaluationDecision, val reason: String, val overrideReason: String? = null) {
+    val valid: Boolean get() = reason.isNotBlank() && reason.isEvaluationReason() &&
+        (overrideReason == null || overrideReason.isNotBlank() && overrideReason.isEvaluationReason())
+}
+
+internal fun String.isEvaluationReason(): Boolean = length <= 2000 && '\u0000' !in this
+
 internal data class EvaluationRound(
     val interviewId: UUID,
     val planVersion: Int?,

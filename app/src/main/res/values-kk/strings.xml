@@ -638,4 +638,16 @@
     <string name="evaluation_invalid">Бағалар мен пікірді тексеріңіз.</string>
     <string name="evaluation_exists">Нобай бұрыннан бар. Соңғы бағаны қарап шығыңыз.</string>
     <string name="evaluation_incomplete">Жіберу үшін барлық критерийді бағалап, пікір жазыңыз.</string>
+    <string name="evaluation_close">Раундты жабу</string>
+    <string name="evaluation_close_confirm">Раундтың жабылуын және үміткер бойынша шешімді растаңыз.</string>
+    <string name="evaluation_close_review">Тексеру және раундты жабу</string>
+    <string name="evaluation_decision">Үміткер бойынша шешім</string>
+    <string name="evaluation_choose_decision">Шешімді таңдау</string>
+    <string name="evaluation_decision_reason">Шешімнің негіздемесі</string>
+    <string name="evaluation_override_reason">Барлық баға жиналмай жабу себебі</string>
+    <string name="evaluation_missing">Кейбір бағалар әлі жіберілмеген. Қайта тексеріңіз немесе жабу себебін көрсетіңіз.</string>
+    <string name="evaluation_missing_count">Алынбаған бағалар: %1$d</string>
+    <string name="evaluation_revision_title">Бағаны түзету</string>
+    <string name="evaluation_revision_reason">Түзету себебі</string>
+    <string name="evaluation_revision_save">Түзетуді сақтау</string>
 </resources>

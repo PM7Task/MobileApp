@@ -413,7 +413,10 @@ private fun WorkspaceNavigation(
                         loadInterview = { auth.interview(account, id) },
                         loadPlan = { auth.interviewPlan(account, id) },
                         loadRound = { auth.evaluationRound(account, id) },
-                        save = if (canWrite) ({ previous, draft -> auth.saveEvaluation(account, id, previous, draft) }) else null,
+                        save = if (canWrite) ({ previous, draft, reason -> auth.saveEvaluation(account, id, previous, draft, reason) }) else null,
+                        close = if (account.context.role == UserRole.HiringManager) ({ round, closure ->
+                            auth.closeEvaluationRound(account, round, closure)
+                        }) else null,
                         submit = if (canWrite) ({ evaluation -> auth.submitEvaluation(account, evaluation) }) else null,
                         onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
                     )
