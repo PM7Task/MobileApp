@@ -19,6 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AuthIssue
+import com.example.mobileapp.domain.canScheduleInterview
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.ApplicationDecisionRequest
@@ -65,6 +66,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
     onLocalPermission: () -> Unit,
     showCandidate: Boolean = false,
     vacancies: StaffVacanciesViewModel? = null,
+    onScheduleInterview: ((UUID) -> Unit)? = null,
 ) {
     if (!scope.canBrowse) return
     val back = { navigation.popBackStack(); Unit }
@@ -132,6 +134,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             decide = if (scope.role == UserRole.HiringManager) ({ source, request -> model.decide(scope, source, request) }) else null,
             onAssignStage = if (scope.role == UserRole.Hr) ({ navigation.navigate("$ASSIGN_STAGE/$id") { launchSingleTop = true } }) else null,
             onAssignmentHistory = { navigation.navigate("$ASSIGNMENT_HISTORY/$id") { launchSingleTop = true } },
+            onScheduleInterview = onScheduleInterview.takeIf { isHr },
         )
     }
     if (vacancies != null && canTransfer) composable("$TRANSFER/{id}") { entry ->
@@ -187,6 +190,7 @@ internal fun StaffApplicationDetailScreen(
     decide: (suspend (StaffApplication, ApplicationDecisionRequest) -> AuthResult<Unit>)? = null,
     onAssignStage: (() -> Unit)? = null,
     onAssignmentHistory: (() -> Unit)? = null,
+    onScheduleInterview: ((UUID) -> Unit)? = null,
 ) {
     var revision by remember { mutableIntStateOf(0) }
     var choosing by remember(revision) { mutableStateOf(false) }
@@ -257,6 +261,9 @@ internal fun StaffApplicationDetailScreen(
                             option.slaHours?.let { Text(stringResource(R.string.pipeline_sla_hours, it)) }
                         }
                     }
+                }
+                if (onScheduleInterview != null && item.canScheduleInterview) {
+                    AuthTextAction(R.string.interviews_schedule, !working && !requiresReload) { onScheduleInterview(item.id) }
                 }
                 item.publicationId?.let { Text(stringResource(R.string.staff_applications_source, it.toString())) }
                 AuthButton(R.string.applications_history, onClick = onHistory)

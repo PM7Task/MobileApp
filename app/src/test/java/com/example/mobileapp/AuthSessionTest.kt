@@ -14,6 +14,8 @@ import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.InterviewWindow
+import com.example.mobileapp.domain.InterviewSchedule
+import com.example.mobileapp.domain.InterviewMode
 import com.example.mobileapp.domain.InterviewStatus
 import com.example.mobileapp.domain.BulkTransitionItem
 import com.example.mobileapp.domain.BulkTransitionOutcome
@@ -1400,6 +1402,49 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Asia/Qyzylorda")
         val day = java.time.LocalDate.of(2026, 12, 7)
         assertEquals(java.time.Instant.parse("2026-12-06T19:00:00Z"), InterviewWindow.days(day, day.plusDays(1), zone).from)
+    }
+
+    @Test
+    fun fixedInterviewSchedulingValidatesPanelAndPreservesScheduleConflict() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val start = java.time.Instant.parse("2099-12-07T04:00:00Z")
+        val end = start.plusSeconds(1800)
+        val application = UUID(0, 432)
+        val member = UUID(0, 433)
+        val id = UUID(0, 434)
+        val draft = InterviewSchedule(application, start, end, InterviewMode.Online, "https://example.test/meet", listOf(member))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.scheduleInterview(candidate, draft))
+        server.enqueue(tokens("scheduler", membership = UUID(0, 435), role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(UUID(0, 435)))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.scheduleInterview(hr, draft.copy(interviewerMembershipIds = listOf(member, member))))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.scheduleInterview(hr, draft.copy(location = "https://someone@example.test/meet")))
+        assertEquals(before, server.requestCount)
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"schedule_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InterviewScheduleConflict), session.scheduleInterview(hr, draft))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/interviews", request.path)
+        assertEquals("Bearer access-scheduler", request.getHeader("Authorization"))
+        assertEquals("""{"applicationId":"$application","startAt":"$start","endAt":"$end","mode":"online","locationOrJoinUrl":"https://example.test/meet","interviewerMembershipIds":["$member"]}""", request.body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""
+            {"id":"$id","applicationId":"$application","startAt":"$start","endAt":"$end","status":"scheduled","mode":"online",
+             "locationOrJoinUrl":"https://example.test/meet","version":1,"allowedActions":[],"interviewerMembershipIds":["$member"]}
+        """.trimIndent()))
+        assertEquals(id, (session.scheduleInterview(hr, draft) as AuthResult.Success).value.id)
+        server.takeRequest()
+        server.enqueue(MockResponse().setBody("""
+            {"id":"$id","applicationId":"$application","startAt":null,"endAt":null,"status":"scheduled","mode":"online",
+             "locationOrJoinUrl":"https://example.test/meet","version":1,"allowedActions":[],"interviewerMembershipIds":["$member"]}
+        """.trimIndent()))
+        assertEquals(null, (session.interview(hr, id) as AuthResult.Success).value.startAt)
+        server.takeRequest()
+        val zone = java.time.ZoneId.of("Europe/Berlin")
+        assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
+        assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
     }
 
     @Test

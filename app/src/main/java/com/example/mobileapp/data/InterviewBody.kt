@@ -13,8 +13,8 @@ import kotlinx.serialization.Serializable
 internal class InterviewBody(
     val id: String,
     val applicationId: String,
-    val startAt: String,
-    val endAt: String,
+    val startAt: String?,
+    val endAt: String?,
     val status: String,
     val mode: String,
     val locationOrJoinUrl: String,
@@ -23,13 +23,23 @@ internal class InterviewBody(
     val interviewerMembershipIds: List<String> = emptyList(),
 )
 
+@Serializable
+internal class ScheduleInterviewBody(
+    val applicationId: String,
+    val startAt: String,
+    val endAt: String,
+    val mode: String,
+    val locationOrJoinUrl: String,
+    val interviewerMembershipIds: List<String>,
+)
+
 internal fun InterviewBody.toInterview(role: UserRole): Interview {
     val interviewId = parseUuid(id)
     val application = parseUuid(applicationId)
-    val start = Instant.parse(startAt)
-    val end = Instant.parse(endAt)
-    require(interviewId != UUID(0, 0) && application != UUID(0, 0) && start < end && version > 0 &&
-        locationOrJoinUrl.isNotBlank())
+    val start = startAt?.let(Instant::parse)
+    val end = endAt?.let(Instant::parse)
+    require(interviewId != UUID(0, 0) && application != UUID(0, 0) && version > 0 && locationOrJoinUrl.isNotBlank())
+    require(if (start == null) end == null else end != null && start < end)
     val interviewers = if (role == UserRole.Hr || role == UserRole.HiringManager) {
         interviewerMembershipIds.map(::parseUuid)
     } else emptyList()

@@ -30,6 +30,7 @@ import com.example.mobileapp.domain.canReadInterviews
 import com.example.mobileapp.domain.parseUuid
 import com.example.mobileapp.feature.account.InterviewCalendar
 import com.example.mobileapp.feature.account.InterviewDetails
+import com.example.mobileapp.feature.account.ScheduleInterviewScreen
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.UserRole
@@ -96,6 +97,7 @@ private const val SESSIONS = "sessions"
 private const val TASKS = "account-tasks"
 private const val INTERVIEWS = "account-interviews"
 private const val INTERVIEW = "account-interview"
+private const val SCHEDULE_INTERVIEW = "schedule-interview"
 
 @Composable
 internal fun SmartHireApp(
@@ -306,7 +308,21 @@ private fun WorkspaceNavigation(
             pipelineTemplateRoutes(navigation, staffScope, staffVacancies, onLocalPermission)
         }
         if (staffScope?.canBrowse == true && staffApplications != null) {
-            staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory, staffVacancies)
+            staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory, staffVacancies,
+                onScheduleInterview = { id -> navigation.open("$SCHEDULE_INTERVIEW/$id") })
+            if (staffScope.role == UserRole.Hr) composable("$SCHEDULE_INTERVIEW/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+                if (id != null) ScheduleInterviewScreen(
+                    load = { staffApplications.detail(staffScope, id) },
+                    submit = { auth.scheduleInterview(account, it) },
+                    onScheduled = { interviewId ->
+                        navigation.popBackStack()
+                        navigation.open("$INTERVIEW/$interviewId")
+                    },
+                    onBack = { navigation.popBackStack() },
+                    onLocalPermission = onLocalPermission,
+                )
+            }
         }
         if (staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null) {
             recruitingDirectoryRoutes(

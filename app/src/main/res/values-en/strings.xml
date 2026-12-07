@@ -560,4 +560,20 @@
     <string name="interviews_completed">Completed</string>
     <string name="interviews_cancelled">Cancelled</string>
     <string name="interviews_no_show">No-show</string>
+    <string name="interviews_all">All interviews</string>
+    <string name="interviews_time_pending">Time not selected yet</string>
+    <string name="interviews_schedule">Schedule interview</string>
+    <string name="interviews_schedule_format">Use YYYY-MM-DD HH:MM</string>
+    <string name="interviews_schedule_start">Start date and time</string>
+    <string name="interviews_schedule_end">End date and time</string>
+    <string name="interviews_schedule_invalid_time">Choose an unambiguous future time. The end must be after the start.</string>
+    <string name="interviews_schedule_mode">Meeting format</string>
+    <string name="interviews_schedule_invalid_location">An online interview requires an HTTPS link without a username or password.</string>
+    <string name="interviews_schedule_panel_hint">Enter membership UUIDs separated by commas. Ask your organization administrator for the IDs.</string>
+    <string name="interviews_schedule_invalid_panel">Enter distinct membership UUIDs. The limit is 10.</string>
+    <string name="interviews_schedule_save">Save interview</string>
+    <string name="interviews_schedule_unavailable">This application cannot be scheduled for an interview.</string>
+    <string name="interviews_schedule_conflict">The candidate or an interviewer is busy during this time. Choose another time.</string>
+    <string name="interviews_invalid_participant">A participant is unavailable for this application.</string>
+    <string name="interviews_schedule_check_calendar">The server did not confirm creation. Check the calendar before trying again.</string>
 </resources>

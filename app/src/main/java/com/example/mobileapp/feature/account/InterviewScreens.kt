@@ -57,35 +57,40 @@ internal fun InterviewCalendar(
     val fullDate = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     var weekAnchor by rememberSaveable { mutableLongStateOf(today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toEpochDay()) }
     var selectedDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var all by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val week = LocalDate.ofEpochDay(weekAnchor)
     val day = selectedDay?.let(LocalDate::ofEpochDay)
-    val window = InterviewWindow.days(day ?: week, day?.plusDays(1) ?: week.plusWeeks(1), zone)
+    val window = if (all) InterviewWindow() else InterviewWindow.days(day ?: week, day?.plusDays(1) ?: week.plusWeeks(1), zone)
 
-    key(weekAnchor, selectedDay) {
+    key(weekAnchor, selectedDay, all) {
         DirectoryPage(
             R.string.interviews_title, R.string.interviews_empty,
             { page -> load(page, window) }, onBack, onLocalPermission,
             refreshKey = refresh, backLabel = R.string.appearance_back,
             header = {
-                Text(stringResource(R.string.interviews_week_range, fullDate.format(week), fullDate.format(week.plusDays(6))))
-                Text(stringResource(R.string.interviews_timezone, zone.id))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AuthTextAction(R.string.interviews_previous_week) { weekAnchor -= 7; selectedDay = null }
-                    AuthTextAction(R.string.interviews_next_week) { weekAnchor += 7; selectedDay = null }
-                }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(day == null, { selectedDay = null }, { Text(stringResource(R.string.interviews_all_week)) })
-                    for (offset in 0L..6L) {
-                        val option = week.plusDays(offset)
-                        FilterChip(day == option, { selectedDay = option.toEpochDay() }, { Text(dayLabel.format(option)) })
+                FilterChip(all, { all = !all }, { Text(stringResource(R.string.interviews_all)) })
+                if (!all) {
+                    Text(stringResource(R.string.interviews_week_range, fullDate.format(week), fullDate.format(week.plusDays(6))))
+                    Text(stringResource(R.string.interviews_timezone, zone.id))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AuthTextAction(R.string.interviews_previous_week) { weekAnchor -= 7; selectedDay = null }
+                        AuthTextAction(R.string.interviews_next_week) { weekAnchor += 7; selectedDay = null }
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(day == null, { selectedDay = null }, { Text(stringResource(R.string.interviews_all_week)) })
+                        for (offset in 0L..6L) {
+                            val option = week.plusDays(offset)
+                            FilterChip(day == option, { selectedDay = option.toEpochDay() }, { Text(dayLabel.format(option)) })
+                        }
                     }
                 }
                 AuthTextAction(R.string.staff_reload) { refresh++ }
             },
         ) { item ->
-            ListingCard(applicationDate(item.startAt), stringResource(interviewMode(item.mode)), { onOpen(item.id) }) {
+            val time = item.startAt?.let { applicationDate(it) } ?: stringResource(R.string.interviews_time_pending)
+            ListingCard(time, stringResource(interviewMode(item.mode)), { onOpen(item.id) }) {
                 Text(stringResource(interviewStatus(item.status)))
             }
         }
@@ -111,8 +116,9 @@ internal fun InterviewDetails(
                 val item = result.value
                 Text(stringResource(interviewStatus(item.status)), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(interviewMode(item.mode)))
-                Text(stringResource(R.string.interviews_start, applicationDate(item.startAt)))
-                Text(stringResource(R.string.interviews_end, applicationDate(item.endAt)))
+                if (item.startAt == null) Text(stringResource(R.string.interviews_time_pending))
+                else Text(stringResource(R.string.interviews_start, applicationDate(item.startAt)))
+                item.endAt?.let { Text(stringResource(R.string.interviews_end, applicationDate(it))) }
                 Text(stringResource(if (item.mode == InterviewMode.Online) R.string.interviews_join else R.string.interviews_location))
                 Text(item.location)
                 if (item.interviewerMembershipIds.isNotEmpty()) {
@@ -129,7 +135,7 @@ internal fun InterviewDetails(
     }
 }
 
-private fun interviewMode(mode: InterviewMode) = when (mode) {
+internal fun interviewMode(mode: InterviewMode) = when (mode) {
     InterviewMode.Online -> R.string.interviews_online
     InterviewMode.InPerson -> R.string.interviews_in_person
 }

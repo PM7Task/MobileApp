@@ -7,6 +7,8 @@ import com.example.mobileapp.domain.AccountTask
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewWindow
+import com.example.mobileapp.domain.InterviewSchedule
+import com.example.mobileapp.domain.InterviewStatus
 import com.example.mobileapp.domain.canReadInterviews
 import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
@@ -103,7 +105,9 @@ internal class ApiAuthRepository(
             response.toAccountPage { it.toInterview(role) }.also { result ->
                 require(result.page == page && result.items.size <= result.pageSize && result.total >= result.items.size)
                 require(result.items.distinctBy(Interview::id).size == result.items.size && result.items.all {
-                    (window.from == null || it.startAt >= window.from) && (window.to == null || it.startAt < window.to)
+                    val start = it.startAt
+                    (window.from == null || (start != null && start >= window.from)) &&
+                        (window.to == null || (start != null && start < window.to))
                 })
             }
         }) {
@@ -111,6 +115,23 @@ internal class ApiAuthRepository(
             val to = window.to?.toString()
             if (role == UserRole.Candidate) candidateInterviews(accessToken.bearer(), page, from, to)
             else staffInterviews(accessToken.bearer(), page, from, to)
+        }
+    }
+
+    override suspend fun scheduleInterview(accessToken: String, role: UserRole, draft: InterviewSchedule): AuthResult<Interview> {
+        if (role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!draft.isValid(Instant.now())) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(201, { body: InterviewBody? ->
+            requireNotNull(body).toInterview(role).also {
+                require(it.applicationId == draft.applicationId && it.startAt == draft.startAt && it.endAt == draft.endAt &&
+                    it.status == InterviewStatus.Scheduled && it.mode == draft.mode &&
+                    it.interviewerMembershipIds.toSet() == draft.interviewerMembershipIds.toSet())
+            }
+        }) {
+            scheduleInterview(accessToken.bearer(), ScheduleInterviewBody(
+                draft.applicationId.toString(), draft.startAt.toString(), draft.endAt.toString(), draft.mode.wireName,
+                draft.location.trim(), draft.interviewerMembershipIds.map(UUID::toString),
+            ))
         }
     }
 
@@ -247,6 +268,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
     val issue = when (code()) {
         400 -> when (problem?.code) {
             "registration_failed" -> AuthIssue.RegistrationFailed
+            "invalid_participant" -> AuthIssue.InvalidInterviewParticipant
             "invalid_assignee" -> AuthIssue.InvalidStageAssignee
             "rejection_reason_required" -> AuthIssue.RejectionReasonRequired
             "invalid_pipeline" -> AuthIssue.InvalidPipeline
@@ -261,6 +283,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
         409 -> when (problem?.code) {
+            "schedule_conflict" -> AuthIssue.InterviewScheduleConflict
             "already_shortlisted" -> AuthIssue.AlreadyShortlisted
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition
             "publication_exists" -> AuthIssue.PublicationExists

@@ -186,6 +186,8 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
         AuthIssue.Conflict -> R.string.organization_version_conflict
         AuthIssue.DepartmentHierarchy -> R.string.department_invalid_parent
         AuthIssue.MergeIdentityConflict -> R.string.candidate_merge_identity_conflict
+        AuthIssue.InterviewScheduleConflict -> R.string.interviews_schedule_conflict
+        AuthIssue.InvalidInterviewParticipant -> R.string.interviews_invalid_participant
         AuthIssue.InvalidStageAssignee -> R.string.stage_assignment_invalid
         AuthIssue.AlreadyShortlisted -> R.string.application_already_shortlisted
         AuthIssue.RejectionReasonRequired -> R.string.application_transition_reason_required

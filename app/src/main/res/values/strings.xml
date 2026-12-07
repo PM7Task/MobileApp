@@ -562,4 +562,20 @@
     <string name="interviews_completed">Завершено</string>
     <string name="interviews_cancelled">Отменено</string>
     <string name="interviews_no_show">Неявка</string>
+    <string name="interviews_all">Все интервью</string>
+    <string name="interviews_time_pending">Время ещё не выбрано</string>
+    <string name="interviews_schedule">Назначить интервью</string>
+    <string name="interviews_schedule_format">Формат: ГГГГ-ММ-ДД ЧЧ:ММ</string>
+    <string name="interviews_schedule_start">Дата и время начала</string>
+    <string name="interviews_schedule_end">Дата и время окончания</string>
+    <string name="interviews_schedule_invalid_time">Выберите однозначное будущее время. Окончание должно быть позже начала.</string>
+    <string name="interviews_schedule_mode">Формат встречи</string>
+    <string name="interviews_schedule_invalid_location">Для онлайн-встречи нужна HTTPS-ссылка без имени пользователя и пароля.</string>
+    <string name="interviews_schedule_panel_hint">Введите UUID членств через запятую. Их можно получить у администратора организации.</string>
+    <string name="interviews_schedule_invalid_panel">Укажите от 1 до 10 разных UUID членств.</string>
+    <string name="interviews_schedule_save">Сохранить интервью</string>
+    <string name="interviews_schedule_unavailable">Для этого отклика назначение интервью недоступно.</string>
+    <string name="interviews_schedule_conflict">В этом интервале кандидат или интервьюер уже занят. Выберите другое время.</string>
+    <string name="interviews_invalid_participant">Один из участников недоступен для этого отклика.</string>
+    <string name="interviews_schedule_check_calendar">Ответ о создании не получен. Проверьте календарь перед новой попыткой.</string>
 </resources>

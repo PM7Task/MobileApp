@@ -560,4 +560,20 @@
     <string name="interviews_completed">Аяқталған</string>
     <string name="interviews_cancelled">Бас тартылған</string>
     <string name="interviews_no_show">Келмеді</string>
+    <string name="interviews_all">Барлық сұхбаттар</string>
+    <string name="interviews_time_pending">Уақыт әлі таңдалмаған</string>
+    <string name="interviews_schedule">Сұхбатты тағайындау</string>
+    <string name="interviews_schedule_format">Пішімі — ЖЖЖЖ-АА-КК СС:ММ</string>
+    <string name="interviews_schedule_start">Басталу күні мен уақыты</string>
+    <string name="interviews_schedule_end">Аяқталу күні мен уақыты</string>
+    <string name="interviews_schedule_invalid_time">Болашақтағы бірмәнді уақытты таңдаңыз. Аяқталу уақыты басталуынан кейін болуы керек.</string>
+    <string name="interviews_schedule_mode">Кездесу пішімі</string>
+    <string name="interviews_schedule_invalid_location">Онлайн сұхбатқа пайдаланушы аты мен құпиясөзсіз HTTPS сілтемесі қажет.</string>
+    <string name="interviews_schedule_panel_hint">Мүшелік UUID мәндерін үтірмен енгізіңіз. Оларды ұйым әкімшісінен алуға болады.</string>
+    <string name="interviews_schedule_invalid_panel">1–10 бірегей мүшелік UUID мәнін енгізіңіз.</string>
+    <string name="interviews_schedule_save">Сұхбатты сақтау</string>
+    <string name="interviews_schedule_unavailable">Бұл өтінімге сұхбат тағайындау қолжетімсіз.</string>
+    <string name="interviews_schedule_conflict">Бұл уақытта үміткер немесе сұхбат алушы бос емес. Басқа уақытты таңдаңыз.</string>
+    <string name="interviews_invalid_participant">Осы өтінім үшін қатысушылардың бірі қолжетімсіз.</string>
+    <string name="interviews_schedule_check_calendar">Сервер сұхбаттың жасалғанын растаған жоқ. Қайталау алдында күнтізбені тексеріңіз.</string>
 </resources>

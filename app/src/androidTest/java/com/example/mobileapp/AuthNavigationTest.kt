@@ -90,6 +90,7 @@ import com.example.mobileapp.domain.AccountTask
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewMode
+import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewStatus
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.PreferencesUpdate
@@ -1354,6 +1355,39 @@ class AuthNavigationTest {
         compose.runOnIdle { assertEquals(week.to, fixture.lastInterviewWindow?.from) }
     }
 
+    @Test
+    fun scheduleInterviewValidatesParticipantsAndKeepsDraftAfterConflict() {
+        val source = StaffApplication(UUID(0, 427), UUID(0, 428), "Engineering", UUID(0, 429), "Candidate",
+            null, ApplicationStage.Interview, null, Instant.EPOCH, version = 1)
+        val member = UUID(0, 430)
+        val scheduled = UUID(0, 431)
+        val writes = mutableListOf<InterviewSchedule>()
+        var opened: UUID? = null
+        compose.setContent {
+            com.example.mobileapp.feature.account.ScheduleInterviewScreen(
+                load = { AuthResult.Success(source) },
+                submit = { draft ->
+                    writes += draft
+                    if (writes.size == 1) AuthResult.Failure(AuthIssue.InterviewScheduleConflict)
+                    else AuthResult.Success(Interview(scheduled, source.id, draft.startAt, draft.endAt,
+                        InterviewStatus.Scheduled, draft.mode, draft.location, 1, emptySet()))
+                },
+                onScheduled = { opened = it }, onBack = {}, onLocalPermission = {},
+            )
+        }
+        enter(R.string.interviews_join, "https://example.test/meet")
+        text(R.string.interviews_schedule_save).assertIsNotEnabled()
+        enter(R.string.interviews_participants, member.toString())
+        click(R.string.interviews_schedule_save)
+        text(R.string.interviews_schedule_conflict).performScrollTo().assertIsDisplayed()
+        click(R.string.interviews_schedule_save)
+        compose.runOnIdle {
+            assertEquals(scheduled, opened)
+            assertEquals(writes.first(), writes.last())
+            assertEquals(listOf(member), writes.last().interviewerMembershipIds)
+        }
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -1457,10 +1491,15 @@ class AuthNavigationTest {
         override suspend fun interviews(accessToken: String, role: UserRole, page: Int, window: InterviewWindow): AuthResult<AccountPage<Interview>> {
             lastInterviewWindow = window
             val items = interviewItems.filter {
-                (window.from == null || it.startAt >= window.from) && (window.to == null || it.startAt < window.to)
+                val start = it.startAt
+                (window.from == null || (start != null && start >= window.from)) &&
+                    (window.to == null || (start != null && start < window.to))
             }
             return AuthResult.Success(AccountPage(items, page, 20, items.size.toLong()))
         }
+
+        override suspend fun scheduleInterview(accessToken: String, role: UserRole, draft: InterviewSchedule): AuthResult<Interview> =
+            AuthResult.Failure(AuthIssue.Forbidden)
 
         override suspend fun interview(accessToken: String, role: UserRole, id: UUID): AuthResult<Interview> =
             interviewItems.firstOrNull { it.id == id }?.let { AuthResult.Success(it) } ?: AuthResult.Failure(AuthIssue.NotFound)

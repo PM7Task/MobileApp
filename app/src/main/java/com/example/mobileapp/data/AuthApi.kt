@@ -86,6 +86,9 @@ internal class AccountTaskBody(
 )
 
 internal interface AuthApi {
+    @POST("api/v1/interviews")
+    suspend fun scheduleInterview(@Header("Authorization") bearer: String, @Body body: ScheduleInterviewBody): Response<InterviewBody>
+
     @GET("api/v1/interviews")
     suspend fun staffInterviews(
         @Header("Authorization") bearer: String, @Query("page") page: Int,

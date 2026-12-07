@@ -1,9 +1,12 @@
 package com.example.mobileapp.domain
 
 import java.time.Instant
+import java.net.URI
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+
+internal val StaffApplication.canScheduleInterview get() = stage == ApplicationStage.Interview && canTransfer
 
 internal val UserRole.canReadInterviews: Boolean get() = this != UserRole.Admin
 
@@ -25,8 +28,8 @@ internal data class InterviewWindow(val from: Instant? = null, val to: Instant? 
 internal data class Interview(
     val id: UUID,
     val applicationId: UUID,
-    val startAt: Instant,
-    val endAt: Instant,
+    val startAt: Instant?,
+    val endAt: Instant?,
     val status: InterviewStatus,
     val mode: InterviewMode,
     val location: String,
@@ -34,3 +37,25 @@ internal data class Interview(
     val allowedActions: Set<String>,
     val interviewerMembershipIds: List<UUID> = emptyList(),
 )
+
+internal data class InterviewSchedule(
+    val applicationId: UUID,
+    val startAt: Instant,
+    val endAt: Instant,
+    val mode: InterviewMode,
+    val location: String,
+    val interviewerMembershipIds: List<UUID>,
+) {
+    fun isValid(now: Instant): Boolean =
+        applicationId != UUID(0, 0) && startAt >= now && endAt > startAt && interviewLocationValid(mode, location) &&
+            interviewerMembershipIds.size in 1..10 && interviewerMembershipIds.none { it == UUID(0, 0) } &&
+            interviewerMembershipIds.toSet().size == interviewerMembershipIds.size
+}
+
+internal fun interviewLocationValid(mode: InterviewMode, location: String): Boolean {
+    val value = location.trim()
+    if (value.isEmpty() || location.length > 1000 || '\u0000' in location) return false
+    if (mode == InterviewMode.InPerson) return true
+    val uri = runCatching { URI(value) }.getOrNull() ?: return false
+    return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() && uri.rawUserInfo == null
+}
