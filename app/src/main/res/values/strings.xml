@@ -617,4 +617,7 @@
     <string name="interview_plan_edit">Редактировать план</string>
     <string name="interview_plan_save">Сохранить план</string>
     <string name="interview_plan_invalid">Проверьте вопросы, уникальность названий и назначения интервьюеров.</string>
+    <string name="notifications_title">Уведомления</string>
+    <string name="notifications_empty">Уведомлений пока нет</string>
+    <string name="notification_unread">Непрочитанное</string>
 </resources>

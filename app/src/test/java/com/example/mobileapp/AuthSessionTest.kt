@@ -13,6 +13,7 @@ import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.AccountTaskKind
+import com.example.mobileapp.domain.NotificationDestination
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
@@ -1363,6 +1364,52 @@ class AuthSessionTest {
         server.enqueue(tokens("other-admin", membership = UUID(0, 416), role = "admin"))
         assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.tasks(admin, 1, false))
         assertEquals("/api/v1/me/tasks?page=1&overdueOnly=false", server.takeRequest().path)
+        assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
+        assertEquals(before + 2, server.requestCount)
+    }
+
+    @Test
+    fun notificationReadsUsePublishedPageAndKeepActiveMembershipOnRefresh() = runTest {
+        val session = login()
+        val account = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 471)
+        val interview = UUID(0, 472)
+        val created = "2026-12-07T04:00:00Z"
+        server.enqueue(MockResponse().setBody("""
+            {"items":[{"id":"$id","type":"interviewReminder","title":"Synthetic reminder","body":"Check the interview",
+             "entityType":"interview","entityId":"$interview","createdAt":"$created","readAt":null}],
+             "page":2,"pageSize":20,"total":21}
+        """.trimIndent()))
+        val page = (session.notifications(account, 2) as AuthResult.Success).value
+        val item = page.items.single()
+        assertEquals(21L, page.total)
+        assertEquals(null, item.readAt)
+        assertEquals(NotificationDestination.Interview, item.destination(UserRole.Candidate))
+        assertEquals(NotificationDestination.Interview, item.destination(UserRole.Interviewer))
+        assertEquals(null, item.destination(UserRole.Hr))
+        assertEquals(null, item.copy(entityType = "application").destination(UserRole.Candidate))
+        assertEquals(null, item.copy(entityId = null).destination(UserRole.Candidate))
+        assertEquals(NotificationDestination.StaffApplication,
+            item.copy(type = "newApplication", entityType = "application").destination(UserRole.Hr))
+        assertEquals(NotificationDestination.CandidateApplication,
+            item.copy(type = "applicationStatusChanged", entityType = "application").destination(UserRole.Candidate))
+        val read = server.takeRequest()
+        assertEquals("GET", read.method)
+        assertEquals("/api/v1/notifications?page=2", read.path)
+        assertEquals("Bearer access-initial", read.getHeader("Authorization"))
+
+        val membership = UUID(0, 473)
+        server.enqueue(tokens("notify", membership = membership, role = "interviewer"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+        server.takeRequest()
+        val interviewer = (session.state.value as SessionState.Active).account
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.notifications(account, 1))
+        assertEquals(before, server.requestCount)
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(tokens("other-panel", membership = UUID(0, 474), role = "interviewer"))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.notifications(interviewer, 1))
+        assertEquals("/api/v1/notifications?page=1", server.takeRequest().path)
         assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
         assertEquals(before + 2, server.requestCount)
     }

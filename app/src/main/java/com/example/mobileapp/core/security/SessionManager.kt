@@ -190,6 +190,9 @@ internal class SessionManager(
     suspend fun interview(expected: Account, id: UUID) =
         accountContextRequest(expected) { token -> repository.interview(token, expected.context.role, id) }
 
+    suspend fun notifications(expected: Account, page: Int) =
+        accountContextRequest(expected) { token -> repository.notifications(token, page) }
+
     suspend fun tasks(expected: Account, page: Int, overdueOnly: Boolean) =
         accountContextRequest(expected) { token -> repository.tasks(token, expected.context.role, page, overdueOnly) }
 

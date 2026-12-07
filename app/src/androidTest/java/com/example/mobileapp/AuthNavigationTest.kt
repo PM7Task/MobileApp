@@ -87,6 +87,7 @@ import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountPreferences
+import com.example.mobileapp.domain.AccountNotification
 import com.example.mobileapp.domain.AccountTask
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
@@ -1311,6 +1312,34 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun interviewerOpensReminderAndRefreshesNotificationInbox() {
+        val id = UUID(0, 467)
+        val item = AccountNotification(UUID(0, 468), "interviewReminder", "Synthetic reminder", "Check the interview",
+            "interview", id, Instant.EPOCH, null)
+        val fixture = FixtureAuth().apply {
+            contextRole = UserRole.Interviewer
+            interviewItems = listOf(Interview(id, UUID(0, 469), null, null, InterviewStatus.Scheduled,
+                InterviewMode.InPerson, "Synthetic interview room", 1, emptySet()))
+            notificationPages = mapOf(1 to listOf(item), 2 to listOf(item.copy(
+                id = UUID(0, 470), type = "futureEvent", title = "Other event", readAt = Instant.EPOCH,
+            )))
+            notificationTotal = 21
+        }
+        mount(fixture, savedToken = "refresh-synthetic")
+        click(R.string.notifications_title)
+        text(R.string.notification_unread).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(item.title).performScrollTo().performClick()
+        compose.onNodeWithText("Synthetic interview room").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { fixture.notificationPages = fixture.notificationPages + (1 to listOf(item.copy(readAt = Instant.EPOCH))) }
+        click(R.string.appearance_back)
+        compose.onNodeWithText(item.title).performScrollTo().assertIsDisplayed()
+        text(R.string.notification_unread).assertDoesNotExist()
+        click(R.string.auth_next_page)
+        compose.onNodeWithText("Other event").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Other event") and hasClickAction()).assertDoesNotExist()
+    }
+
+    @Test
     fun candidateTaskOpensProfileAndFeedRefreshesWhenReturning() {
         val fixture = FixtureAuth().apply {
             taskItems = listOf(AccountTask("resume", AccountTaskKind.CompleteResume, null, null, Instant.EPOCH, false))
@@ -1589,6 +1618,8 @@ class AuthNavigationTest {
         var nextRole = UserRole.Hr
         var interviewItems: List<Interview> = emptyList()
         var lastInterviewWindow: InterviewWindow? = null
+        var notificationPages = emptyMap<Int, List<AccountNotification>>()
+        var notificationTotal = 0L
         var taskItems: List<AccountTask> = emptyList()
         val taskQueries = mutableListOf<Pair<Int, Boolean>>()
         var registrations = 0
@@ -1673,6 +1704,9 @@ class AuthNavigationTest {
 
         override suspend fun interview(accessToken: String, role: UserRole, id: UUID): AuthResult<Interview> =
             interviewItems.firstOrNull { it.id == id }?.let { AuthResult.Success(it) } ?: AuthResult.Failure(AuthIssue.NotFound)
+
+        override suspend fun notifications(accessToken: String, page: Int) =
+            AuthResult.Success(AccountPage(notificationPages[page].orEmpty(), page, 20, notificationTotal))
 
         override suspend fun tasks(accessToken: String, role: UserRole, page: Int, overdueOnly: Boolean): AuthResult<AccountPage<AccountTask>> {
             taskQueries += page to overdueOnly

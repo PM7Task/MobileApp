@@ -67,6 +67,8 @@ import com.example.mobileapp.feature.account.PROFILE
 import com.example.mobileapp.feature.account.accountRoutes
 import com.example.mobileapp.feature.account.activeOrganization
 import com.example.mobileapp.feature.account.TaskFeedScreen
+import com.example.mobileapp.feature.account.NotificationInboxScreen
+import com.example.mobileapp.domain.NotificationDestination
 import com.example.mobileapp.feature.account.openOrganizationDepartments
 import com.example.mobileapp.feature.applications.openStaffApplication
 import com.example.mobileapp.feature.vacancies.openStaffVacancy
@@ -98,6 +100,7 @@ private const val RESET = "password-reset"
 private const val CONTEXT = "context"
 private const val SESSIONS = "sessions"
 private const val TASKS = "account-tasks"
+private const val NOTIFICATIONS = "account-notifications"
 private const val INTERVIEWS = "account-interviews"
 private const val INTERVIEW = "account-interview"
 private const val INTERVIEW_SLOTS = "interview-slots"
@@ -352,6 +355,7 @@ private fun WorkspaceNavigation(
                 onLocalPermission = onLocalPermission,
                 onProfile = { navigation.open(PROFILE) },
                 onTasks = { navigation.open(TASKS) },
+                onNotifications = { navigation.open(NOTIFICATIONS) },
                 onInterviews = if (account.context.role.canReadInterviews) ({ navigation.open(INTERVIEWS) }) else null,
                 onStaffVacancies = if (staffScope?.canBrowse == true && staffVacancies != null) {
                     { navigation.open(STAFF_VACANCIES) }
@@ -420,6 +424,25 @@ private fun WorkspaceNavigation(
                     onLocalPermission = onLocalPermission,
                 )
             }
+        }
+        composable(NOTIFICATIONS) {
+            NotificationInboxScreen(
+                load = { page -> auth.notifications(account, page) },
+                onBack = { navigation.popBackStack() },
+                onLocalPermission = onLocalPermission,
+                action = { item ->
+                    item.entityId?.let { id ->
+                        when (item.destination(account.context.role)) {
+                            NotificationDestination.CandidateApplication ->
+                                if (candidateApplications != null) ({ navigation.openApplication(id) }) else null
+                            NotificationDestination.StaffApplication ->
+                                if (canReadStaffApplications) ({ navigation.openStaffApplication(id) }) else null
+                            NotificationDestination.Interview -> ({ navigation.open("$INTERVIEW/$id") })
+                            null -> null
+                        }
+                    }
+                },
+            )
         }
         composable(TASKS) {
             TaskFeedScreen(

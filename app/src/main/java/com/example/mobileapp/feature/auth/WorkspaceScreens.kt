@@ -48,6 +48,7 @@ internal fun WorkspaceScreen(
     onLocalPermission: () -> Unit,
     onProfile: (() -> Unit)? = null,
     onTasks: (() -> Unit)? = null,
+    onNotifications: (() -> Unit)? = null,
     onInterviews: (() -> Unit)? = null,
     onVacancies: (() -> Unit)? = null,
     onStaffVacancies: (() -> Unit)? = null,
@@ -68,6 +69,7 @@ internal fun WorkspaceScreen(
         )
         AuthFailure(state.failure, onLocalPermission)
         onTasks?.let { AuthButton(R.string.tasks_title, !state.busy, it) }
+        onNotifications?.let { AuthButton(R.string.notifications_title, !state.busy, it) }
         onInterviews?.let { AuthButton(R.string.interviews_title, !state.busy, it) }
         onStaffVacancies?.let { AuthButton(R.string.staff_vacancies, !state.busy, it) }
         onVacancyTemplates?.let { AuthButton(R.string.templates_title, !state.busy, it) }

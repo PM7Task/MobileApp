@@ -615,4 +615,7 @@
     <string name="interview_plan_edit">Жоспарды өңдеу</string>
     <string name="interview_plan_save">Жоспарды сақтау</string>
     <string name="interview_plan_invalid">Сұрақтарды, критерий атауларының бірегейлігін және тағайындауларды тексеріңіз.</string>
+    <string name="notifications_title">Хабарландырулар</string>
+    <string name="notifications_empty">Әзірге хабарландыру жоқ</string>
+    <string name="notification_unread">Оқылмаған</string>
 </resources>

@@ -3,6 +3,7 @@ package com.example.mobileapp.data
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
+import com.example.mobileapp.domain.AccountNotification
 import com.example.mobileapp.domain.AccountTask
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
@@ -236,6 +237,16 @@ internal class ApiAuthRepository(
         return request(200, { body: InterviewBody? -> requireNotNull(body).toInterview(role).also { require(it.id == id) } }) {
             interview(accessToken.bearer(), id.toString())
         }
+    }
+
+    override suspend fun notifications(accessToken: String, page: Int): AuthResult<AccountPage<AccountNotification>> {
+        if (page < 1) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { response: AccountPageResponse<AccountNotificationBody>? ->
+            response.toAccountPage(AccountNotificationBody::toNotification).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy(AccountNotification::id).size == it.items.size)
+            }
+        }) { notifications(accessToken.bearer(), page) }
     }
 
     override suspend fun tasks(accessToken: String, role: UserRole, page: Int, overdueOnly: Boolean) =

@@ -146,6 +146,9 @@ internal interface AuthApi {
     @GET("api/v1/interviews/{id}")
     suspend fun interview(@Header("Authorization") bearer: String, @Path("id") id: String): Response<InterviewBody>
 
+    @GET("api/v1/notifications")
+    suspend fun notifications(@Header("Authorization") bearer: String, @Query("page") page: Int): Response<AccountPageResponse<AccountNotificationBody>>
+
     @GET("api/v1/me/tasks")
     suspend fun tasks(
         @Header("Authorization") bearer: String,

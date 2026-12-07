@@ -615,4 +615,7 @@
     <string name="interview_plan_edit">Edit plan</string>
     <string name="interview_plan_save">Save plan</string>
     <string name="interview_plan_invalid">Check the questions, use unique criterion names, and assign interviewers.</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_empty">No notifications yet</string>
+    <string name="notification_unread">Unread</string>
 </resources>

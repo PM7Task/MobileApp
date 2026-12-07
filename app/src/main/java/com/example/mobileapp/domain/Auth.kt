@@ -80,6 +80,7 @@ internal interface AuthRepository {
     suspend fun publishInterviewSlot(accessToken: String, role: UserRole, id: UUID, start: Instant, end: Instant): AuthResult<InterviewSlot>
     suspend fun scheduleInterview(accessToken: String, role: UserRole, draft: InterviewSchedule): AuthResult<Interview>
     suspend fun interview(accessToken: String, role: UserRole, id: UUID): AuthResult<Interview>
+    suspend fun notifications(accessToken: String, page: Int): AuthResult<AccountPage<AccountNotification>>
     suspend fun tasks(accessToken: String, role: UserRole, page: Int, overdueOnly: Boolean): AuthResult<AccountPage<AccountTask>>
     suspend fun memberships(accessToken: String, page: Int): AuthResult<AccountPage<Membership>>
     suspend fun organization(accessToken: String, id: UUID): AuthResult<Organization>

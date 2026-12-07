@@ -185,6 +185,8 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun interview(expected: Account, id: UUID) = manager.interview(expected, id)
 
+    suspend fun notifications(expected: Account, page: Int) = manager.notifications(expected, page)
+
     suspend fun tasks(expected: Account, page: Int, overdueOnly: Boolean) = manager.tasks(expected, page, overdueOnly)
 
     suspend fun memberships(page: Int) = manager.memberships(page)
