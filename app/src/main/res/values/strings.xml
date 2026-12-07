@@ -591,4 +591,13 @@
     <string name="interview_slot_published">Слот опубликован</string>
     <string name="interview_slot_published_unavailable">Слот опубликован, но сейчас недоступен для бронирования</string>
     <string name="interview_slot_exists">Такой интервал уже опубликован</string>
+    <string name="interview_action_confirm">Подтвердить интервью</string>
+    <string name="interview_action_cancel">Отменить интервью</string>
+    <string name="interview_action_reschedule">Перенести интервью</string>
+    <string name="interview_action_complete">Отметить интервью завершённым</string>
+    <string name="interview_action_no_show">Отметить неявку</string>
+    <string name="interview_action_reason">Причина</string>
+    <string name="interview_no_show_reason">Причина неявки: %1$s</string>
+    <string name="interview_version_conflict">Интервью изменилось. Проверьте обновлённую карточку перед повтором.</string>
+    <string name="interview_action_unavailable">Действие больше недоступно. Проверьте обновлённую карточку.</string>
 </resources>

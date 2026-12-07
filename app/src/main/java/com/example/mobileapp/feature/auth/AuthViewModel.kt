@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.Interview
+import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewSlot
@@ -165,6 +167,9 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot) =
         bookingAttempts.bookInterview(manager, expected, id, slot)
+
+    suspend fun changeInterview(expected: Account, interview: Interview, change: InterviewChange) =
+        manager.changeInterview(expected, interview, change)
 
     suspend fun publishInterviewSlot(expected: Account, id: UUID, start: Instant, end: Instant) =
         manager.publishInterviewSlot(expected, id, start, end)

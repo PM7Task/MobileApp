@@ -22,6 +22,7 @@ internal class InterviewBody(
     val version: Int,
     val allowedActions: List<String>,
     val interviewerMembershipIds: List<String> = emptyList(),
+    val noShowReason: String? = null,
 )
 
 @Serializable
@@ -39,6 +40,18 @@ internal class InterviewSlotBody(val id: String, val startAt: String, val endAt:
 
 @Serializable
 internal class PublishInterviewSlotBody(val startAt: String, val endAt: String)
+
+@Serializable
+internal class InterviewVersionBody(val version: Int)
+
+@Serializable
+internal class InterviewReasonBody(val version: Int, val reason: String)
+
+@Serializable
+internal class RescheduleInterviewBody(val version: Int, val startAt: String, val endAt: String, val reason: String)
+
+@Serializable
+internal class InterviewLifecycleBody(val id: String, val status: String, val version: Int, val startAt: String?, val endAt: String?)
 
 @Serializable
 internal class BookInterviewBody(val slotId: String)
@@ -69,5 +82,6 @@ internal fun InterviewBody.toInterview(role: UserRole): Interview {
             ?: throw IllegalArgumentException("Unknown interview status"),
         InterviewMode.entries.firstOrNull { it.wireName == mode } ?: throw IllegalArgumentException("Unknown interview mode"),
         locationOrJoinUrl, version, allowedActions.toSet(), interviewers,
+        noShowReason.takeIf { role == UserRole.Hr || role == UserRole.HiringManager },
     )
 }

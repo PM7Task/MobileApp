@@ -95,6 +95,26 @@ internal interface AuthApi {
     suspend fun publishInterviewSlot(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: PublishInterviewSlotBody): Response<InterviewSlotBody>
 
+    @POST("api/v1/interviews/{id}/confirm")
+    suspend fun confirmInterview(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: InterviewVersionBody): Response<InterviewLifecycleBody>
+
+    @POST("api/v1/interviews/{id}/cancel")
+    suspend fun cancelInterview(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: InterviewReasonBody): Response<InterviewLifecycleBody>
+
+    @POST("api/v1/interviews/{id}/reschedule")
+    suspend fun rescheduleInterview(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: RescheduleInterviewBody): Response<InterviewLifecycleBody>
+
+    @POST("api/v1/interviews/{id}/complete")
+    suspend fun completeInterview(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: InterviewVersionBody): Response<InterviewLifecycleBody>
+
+    @POST("api/v1/interviews/{id}/no-show")
+    suspend fun markInterviewNoShow(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: InterviewReasonBody): Response<InterviewLifecycleBody>
+
     @POST("api/v1/interviews/{id}/book")
     suspend fun bookInterview(
         @Header("Authorization") bearer: String, @Path("id") id: String,

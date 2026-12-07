@@ -1,5 +1,6 @@
 package com.example.mobileapp.feature.account
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,23 +27,32 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.Interview
+import com.example.mobileapp.domain.InterviewAction
+import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewMode
 import com.example.mobileapp.domain.InterviewStatus
 import com.example.mobileapp.domain.InterviewWindow
+import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.feature.applications.applicationDate
+import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthPage
 import com.example.mobileapp.feature.auth.AuthTextAction
+import com.example.mobileapp.feature.auth.AuthTextField
 import com.example.mobileapp.feature.vacancies.ListingCard
 import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDateTime
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun InterviewCalendar(
@@ -100,19 +111,28 @@ internal fun InterviewCalendar(
 @Composable
 internal fun InterviewDetails(
     load: suspend () -> AuthResult<Interview>,
+    role: UserRole,
+    applyChange: suspend (Interview, InterviewChange) -> AuthResult<Unit>,
     onApplication: ((UUID) -> Unit)?,
     onSlots: (() -> Unit)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
     var refresh by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
-    val details by produceState<AuthResult<Interview>?>(null, refresh) {
-        value = null
-        value = load()
+    var working by remember { mutableStateOf(false) }
+    var selection by remember { mutableStateOf<Pair<InterviewAction, Int>?>(null) }
+    var failure by remember { mutableStateOf<AuthResult.Failure?>(null) }
+    val coroutine = rememberCoroutineScope()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (!working) refresh++ }
+    val loaded by produceState<Pair<Int, AuthResult<Interview>>?>(null, refresh) {
+        value = refresh to load()
     }
-    AuthPage(R.string.interviews_detail, details == null) {
-        when (val result = details) {
+    val loading = loaded?.first != refresh
+    val editable = !loading && !working
+    BackHandler(working) {}
+    AuthPage(R.string.interviews_detail, loading || working) {
+        AuthFailure(failure, onLocalPermission)
+        when (val result = loaded?.second) {
             is AuthResult.Success -> {
                 val item = result.value
                 Text(stringResource(interviewStatus(item.status)), style = MaterialTheme.typography.titleLarge)
@@ -126,17 +146,96 @@ internal fun InterviewDetails(
                     Text(stringResource(R.string.interviews_participants), style = MaterialTheme.typography.titleMedium)
                     item.interviewerMembershipIds.forEach { Text(it.toString()) }
                 }
-                if (item.startAt == null) onSlots?.let {
-                    AuthTextAction(R.string.interview_slots_title, onClick = it)
+                item.noShowReason?.let { Text(stringResource(R.string.interview_no_show_reason, it)) }
+                if (item.startAt == null && item.status == InterviewStatus.Scheduled) onSlots?.let {
+                    AuthTextAction(R.string.interview_slots_title, editable, it)
                 }
-                onApplication?.let { AuthTextAction(R.string.interviews_application) { it(item.applicationId) } }
+                onApplication?.let { AuthTextAction(R.string.interviews_application, editable) { it(item.applicationId) } }
+                val action = selection?.takeIf { (action, version) -> version == item.version && action.isAllowed(role, item) }?.first
+                if (action == null) {
+                    for (option in InterviewAction.entries.filter { it.isAllowed(role, item) }) {
+                        AuthTextAction(interviewActionLabel(option), editable) {
+                            failure = null
+                            selection = option to item.version
+                        }
+                    }
+                } else key(item.id, item.version, action) {
+                    InterviewChangeEditor(item, action, editable, onDismiss = { selection = null; failure = null }) { change ->
+                        if (working || loading) return@InterviewChangeEditor
+                        working = true
+                        failure = null
+                        coroutine.launch {
+                            try {
+                                when (val outcome = applyChange(item, change)) {
+                                    is AuthResult.Success -> {
+                                        selection = null
+                                        refresh++
+                                    }
+                                    is AuthResult.Failure -> {
+                                        failure = outcome
+                                        when (outcome.issue) {
+                                            AuthIssue.InterviewScheduleConflict -> refresh++
+                                            AuthIssue.InterviewVersionConflict, AuthIssue.InterviewActionUnavailable,
+                                            AuthIssue.NotFound, AuthIssue.Forbidden, AuthIssue.Network,
+                                            AuthIssue.Unavailable, AuthIssue.Unexpected -> {
+                                                selection = null
+                                                refresh++
+                                            }
+                                            else -> Unit
+                                        }
+                                    }
+                                }
+                            } finally {
+                                working = false
+                            }
+                        }
+                    }
+                }
             }
             is AuthResult.Failure -> AuthFailure(result, onLocalPermission)
             null -> Unit
         }
-        AuthTextAction(R.string.staff_reload, details != null) { refresh++ }
-        AuthTextAction(R.string.appearance_back, onClick = onBack)
+        AuthTextAction(R.string.staff_reload, editable) { selection = null; failure = null; refresh++ }
+        AuthTextAction(R.string.appearance_back, !working, onBack)
     }
+}
+
+@Composable
+private fun InterviewChangeEditor(
+    interview: Interview,
+    action: InterviewAction,
+    editable: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (InterviewChange) -> Unit,
+) {
+    val zone = ZoneId.systemDefault()
+    val initial = remember { LocalDateTime.now(zone).withSecond(0).withNano(0).plusMinutes(30) }
+    var startText by remember { mutableStateOf(scheduleFormat.format(initial)) }
+    var endText by remember { mutableStateOf(scheduleFormat.format(initial.plusMinutes(30))) }
+    var reason by remember { mutableStateOf("") }
+    val scheduling = action == InterviewAction.Reschedule
+    val change = InterviewChange(
+        action, reason,
+        if (scheduling) interviewLocalTime(startText, zone) else null,
+        if (scheduling) interviewLocalTime(endText, zone) else null,
+    )
+    val now = Instant.now()
+    Text(stringResource(interviewActionLabel(action)), style = MaterialTheme.typography.titleMedium)
+    if (scheduling) InterviewTimeFields(zone, startText, endText, editable, change.hasValidNewTime(interview, now),
+        { startText = it }, { endText = it })
+    if (action.requiresReason) AuthTextField(reason, { reason = it.take(1000) }, R.string.interview_action_reason, !editable, null)
+    AuthButton(R.string.staff_confirm, editable && change.isValid(interview, now)) {
+        if (editable && change.isValid(interview, Instant.now())) onSubmit(change)
+    }
+    AuthTextAction(R.string.auth_cancel, editable, onDismiss)
+}
+
+private fun interviewActionLabel(action: InterviewAction) = when (action) {
+    InterviewAction.Confirm -> R.string.interview_action_confirm
+    InterviewAction.Cancel -> R.string.interview_action_cancel
+    InterviewAction.Reschedule -> R.string.interview_action_reschedule
+    InterviewAction.Complete -> R.string.interview_action_complete
+    InterviewAction.NoShow -> R.string.interview_action_no_show
 }
 
 internal fun interviewMode(mode: InterviewMode) = when (mode) {

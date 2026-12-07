@@ -589,4 +589,13 @@
     <string name="interview_slot_published">Уақыт жарияланды</string>
     <string name="interview_slot_published_unavailable">Уақыт жарияланды, қазір брондау мүмкін емес</string>
     <string name="interview_slot_exists">Бұл уақыт аралығы бұрын жарияланған</string>
+    <string name="interview_action_confirm">Сұхбатты растау</string>
+    <string name="interview_action_cancel">Сұхбаттан бас тарту</string>
+    <string name="interview_action_reschedule">Сұхбат уақытын ауыстыру</string>
+    <string name="interview_action_complete">Сұхбатты аяқталды деп белгілеу</string>
+    <string name="interview_action_no_show">Сұхбатқа келмегенін белгілеу</string>
+    <string name="interview_action_reason">Себебі</string>
+    <string name="interview_no_show_reason">Келмеу себебі: %1$s</string>
+    <string name="interview_version_conflict">Сұхбат өзгерді. Қайталамас бұрын жаңартылған деректерді қарап шығыңыз.</string>
+    <string name="interview_action_unavailable">Бұл әрекет енді қолжетімді емес. Жаңартылған деректерді қарап шығыңыз.</string>
 </resources>

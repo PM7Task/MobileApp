@@ -14,6 +14,9 @@ import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.InterviewWindow
+import com.example.mobileapp.domain.Interview
+import com.example.mobileapp.domain.InterviewAction
+import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewSlot
 import com.example.mobileapp.feature.applications.ApplicationAttempts
@@ -1448,6 +1451,64 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun interviewLifecycleUsesPublishedRoutesAndCurrentVersion() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 452)
+        val start = java.time.Instant.parse("2099-12-07T04:00:00Z")
+        val end = start.plusSeconds(1800)
+        val interview = Interview(id, UUID(0, 453), start, end, InterviewStatus.Scheduled, InterviewMode.InPerson,
+            "Room 1", 4, setOf("confirm", "cancel", "reschedule", "complete", "noShow"))
+
+        fun receipt(status: String, newStart: java.time.Instant = start, newEnd: java.time.Instant = end) =
+            MockResponse().setBody("""{"id":"$id","status":"$status","version":5,"startAt":"$newStart","endAt":"$newEnd"}""")
+
+        fun verify(action: String, body: String) {
+            val sent = server.takeRequest()
+            assertEquals("POST", sent.method)
+            assertEquals("/api/v1/interviews/$id/$action", sent.path)
+            assertEquals(body, sent.body.readUtf8())
+        }
+
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.changeInterview(candidate, interview,
+            InterviewChange(InterviewAction.Complete)))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.changeInterview(candidate, interview.copy(allowedActions = emptySet()),
+            InterviewChange(InterviewAction.Confirm)))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.changeInterview(candidate, interview,
+            InterviewChange(InterviewAction.Cancel, " ")))
+        assertEquals(before, server.requestCount)
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InterviewVersionConflict), session.changeInterview(candidate, interview,
+            InterviewChange(InterviewAction.Confirm)))
+        verify("confirm", """{"version":4}""")
+        server.enqueue(receipt("confirmed"))
+        assertEquals(AuthResult.Success(Unit), session.changeInterview(candidate, interview, InterviewChange(InterviewAction.Confirm)))
+        verify("confirm", """{"version":4}""")
+        server.enqueue(receipt("cancelled"))
+        assertEquals(AuthResult.Success(Unit), session.changeInterview(candidate, interview, InterviewChange(InterviewAction.Cancel, " Away ")))
+        verify("cancel", """{"version":4,"reason":"Away"}""")
+
+        val membership = UUID(0, 454)
+        server.enqueue(tokens("scheduler", membership = membership, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        val newStart = end.plusSeconds(3600)
+        val newEnd = newStart.plusSeconds(1800)
+        server.enqueue(receipt("scheduled", newStart, newEnd))
+        assertEquals(AuthResult.Success(Unit), session.changeInterview(hr, interview,
+            InterviewChange(InterviewAction.Reschedule, "Room booked", newStart, newEnd)))
+        verify("reschedule", """{"version":4,"startAt":"$newStart","endAt":"$newEnd","reason":"Room booked"}""")
+        server.enqueue(receipt("completed"))
+        assertEquals(AuthResult.Success(Unit), session.changeInterview(hr, interview, InterviewChange(InterviewAction.Complete)))
+        verify("complete", """{"version":4}""")
+        server.enqueue(receipt("noShow"))
+        assertEquals(AuthResult.Success(Unit), session.changeInterview(hr, interview, InterviewChange(InterviewAction.NoShow, "Absent")))
+        verify("no-show", """{"version":4,"reason":"Absent"}""")
     }
 
     @Test

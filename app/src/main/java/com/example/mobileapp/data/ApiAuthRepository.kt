@@ -6,6 +6,8 @@ import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountTask
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
+import com.example.mobileapp.domain.InterviewAction
+import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewStatus
@@ -140,6 +142,37 @@ internal class ApiAuthRepository(
             require(parseUuid(receipt.interviewId) == id && parseUuid(receipt.slotId) == slot.id &&
                 Instant.parse(receipt.startAt) == slot.startAt && Instant.parse(receipt.endAt) == slot.endAt && receipt.version > 0)
         }) { bookInterview(accessToken.bearer(), id.toString(), key.toString(), BookInterviewBody(slot.id.toString())) }
+    }
+
+    override suspend fun changeInterview(accessToken: String, role: UserRole, interview: Interview, change: InterviewChange): AuthResult<Unit> {
+        if (!change.action.isAllowed(role, interview)) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!change.isValid(interview, Instant.now())) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val id = interview.id.toString()
+        val version = interview.version
+        val reason = change.reason.trim()
+        val bearer = accessToken.bearer()
+        val result = request(200, { body: InterviewLifecycleBody? ->
+            val receipt = requireNotNull(body)
+            require(parseUuid(receipt.id) == interview.id && receipt.status == change.action.outcome.wireName &&
+                receipt.version == version + 1 && receipt.startAt?.let(Instant::parse) == (change.startAt ?: interview.startAt) &&
+                receipt.endAt?.let(Instant::parse) == (change.endAt ?: interview.endAt))
+        }) {
+            when (change.action) {
+                InterviewAction.Confirm -> confirmInterview(bearer, id, InterviewVersionBody(version))
+                InterviewAction.Cancel -> cancelInterview(bearer, id, InterviewReasonBody(version, reason))
+                InterviewAction.Reschedule -> rescheduleInterview(bearer, id, RescheduleInterviewBody(
+                    version, checkNotNull(change.startAt).toString(), checkNotNull(change.endAt).toString(), reason,
+                ))
+                InterviewAction.Complete -> completeInterview(bearer, id, InterviewVersionBody(version))
+                InterviewAction.NoShow -> markInterviewNoShow(bearer, id, InterviewReasonBody(version, reason))
+            }
+        }
+        val failure = result as? AuthResult.Failure ?: return result
+        return when (failure.issue) {
+            AuthIssue.Conflict -> failure.copy(issue = AuthIssue.InterviewVersionConflict)
+            AuthIssue.InvalidVacancyTransition -> failure.copy(issue = AuthIssue.InterviewActionUnavailable)
+            else -> failure
+        }
     }
 
     override suspend fun publishInterviewSlot(accessToken: String, role: UserRole, id: UUID, start: Instant, end: Instant): AuthResult<InterviewSlot> {

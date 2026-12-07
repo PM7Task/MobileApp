@@ -36,7 +36,39 @@ internal data class Interview(
     val version: Int,
     val allowedActions: Set<String>,
     val interviewerMembershipIds: List<UUID> = emptyList(),
+    val noShowReason: String? = null,
 )
+
+internal enum class InterviewAction(val wireName: String, val outcome: InterviewStatus, val requiresReason: Boolean = false) {
+    Confirm("confirm", InterviewStatus.Confirmed),
+    Cancel("cancel", InterviewStatus.Cancelled, true),
+    Reschedule("reschedule", InterviewStatus.Scheduled, true),
+    Complete("complete", InterviewStatus.Completed),
+    NoShow("noShow", InterviewStatus.NoShow, true);
+
+    fun isAllowed(role: UserRole, interview: Interview): Boolean = wireName in interview.allowedActions && when (this) {
+        Confirm -> role == UserRole.Candidate
+        Cancel -> role == UserRole.Candidate || role == UserRole.Hr
+        Reschedule, Complete, NoShow -> role == UserRole.Hr
+    }
+}
+
+internal data class InterviewChange(
+    val action: InterviewAction,
+    val reason: String = "",
+    val startAt: Instant? = null,
+    val endAt: Instant? = null,
+) {
+    fun isValid(interview: Interview, now: Instant): Boolean {
+        if (interview.id == UUID(0, 0) || interview.version !in 1 until Int.MAX_VALUE) return false
+        if (action.requiresReason && (reason.isBlank() || reason.length > 1000 || '\u0000' in reason)) return false
+        return if (action == InterviewAction.Reschedule) hasValidNewTime(interview, now) else startAt == null && endAt == null
+    }
+
+    fun hasValidNewTime(interview: Interview, now: Instant): Boolean =
+        startAt != null && endAt != null && startAt > now && endAt > startAt &&
+            (startAt != interview.startAt || endAt != interview.endAt)
+}
 
 internal data class InterviewSlot(val id: UUID, val startAt: Instant, val endAt: Instant, val available: Boolean, val version: Int)
 

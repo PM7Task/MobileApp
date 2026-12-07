@@ -382,6 +382,8 @@ private fun WorkspaceNavigation(
                 val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
                 if (id != null) InterviewDetails(
                     load = { auth.interview(account, id) },
+                    role = account.context.role,
+                    applyChange = { interview, change -> auth.changeInterview(account, interview, change) },
                     onApplication = when {
                         canReadStaffApplications -> navigation::openStaffApplication
                         candidateApplications != null -> navigation::openApplication

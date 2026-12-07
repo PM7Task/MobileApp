@@ -589,4 +589,13 @@
     <string name="interview_slot_published">Slot published</string>
     <string name="interview_slot_published_unavailable">Slot published and currently unavailable for booking</string>
     <string name="interview_slot_exists">This time slot has already been published</string>
+    <string name="interview_action_confirm">Confirm interview</string>
+    <string name="interview_action_cancel">Cancel interview</string>
+    <string name="interview_action_reschedule">Reschedule interview</string>
+    <string name="interview_action_complete">Mark interview complete</string>
+    <string name="interview_action_no_show">Record a no-show</string>
+    <string name="interview_action_reason">Reason</string>
+    <string name="interview_no_show_reason">No-show reason: %1$s</string>
+    <string name="interview_version_conflict">The interview changed. Review the updated details before trying again.</string>
+    <string name="interview_action_unavailable">This action is no longer available. Review the updated details.</string>
 </resources>

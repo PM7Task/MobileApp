@@ -90,6 +90,8 @@ import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.AccountTask
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
+import com.example.mobileapp.domain.InterviewAction
+import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewMode
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewSlot
@@ -1392,6 +1394,44 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun interviewVersionConflictReloadsAndRequiresExplicitReview() {
+        val start = Instant.parse("2099-12-07T04:00:00Z")
+        val previous = Interview(UUID(0, 455), UUID(0, 456), start, start.plusSeconds(1800),
+            InterviewStatus.Scheduled, InterviewMode.InPerson, "Room 1", 3, setOf("confirm", "cancel", "complete"))
+        var current = previous
+        val confirmedVersions = mutableListOf<Int>()
+        compose.setContent {
+            com.example.mobileapp.feature.account.InterviewDetails(
+                load = { AuthResult.Success(current) },
+                role = UserRole.Candidate,
+                applyChange = { source, change ->
+                    assertEquals(InterviewAction.Confirm, change.action)
+                    confirmedVersions += source.version
+                    if (source.version == 3) {
+                        current = current.copy(version = 4, startAt = start.plusSeconds(3600), endAt = start.plusSeconds(5400))
+                        AuthResult.Failure(AuthIssue.InterviewVersionConflict)
+                    } else {
+                        current = current.copy(version = 5, status = InterviewStatus.Confirmed, allowedActions = setOf("cancel"))
+                        AuthResult.Success(Unit)
+                    }
+                },
+                onApplication = null, onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.interview_action_complete).assertDoesNotExist()
+        click(R.string.interview_action_confirm)
+        click(R.string.staff_confirm)
+        text(R.string.interview_version_conflict).performScrollTo().assertIsDisplayed()
+        text(R.string.staff_confirm).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(3), confirmedVersions) }
+        click(R.string.interview_action_confirm)
+        click(R.string.staff_confirm)
+        text(R.string.interviews_confirmed).performScrollTo().assertIsDisplayed()
+        text(R.string.interview_action_confirm).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(3, 4), confirmedVersions) }
+    }
+
+    @Test
     fun hrOffersSlotsAndPublishesFromUnscheduledInterview() {
         val source = StaffApplication(UUID(0, 446), UUID(0, 447), "Engineering", UUID(0, 448), "Candidate",
             null, ApplicationStage.Interview, null, Instant.EPOCH, version = 1)
@@ -1575,6 +1615,9 @@ class AuthNavigationTest {
             AuthResult.Success(AccountPage(emptyList<InterviewSlot>(), page, 20, 0))
         override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
             AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun changeInterview(accessToken: String, role: UserRole, interview: Interview, change: InterviewChange): AuthResult<Unit> =
+            AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun publishInterviewSlot(accessToken: String, role: UserRole, id: UUID, start: Instant, end: Instant): AuthResult<InterviewSlot> =
             AuthResult.Failure(AuthIssue.Unexpected)
