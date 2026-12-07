@@ -42,6 +42,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.ActivityOptionsCompat
 import com.example.mobileapp.domain.CandidateImportOutcome
 import java.io.File
@@ -149,6 +150,7 @@ import com.example.mobileapp.feature.status.ServiceStatusViewModel
 import java.time.Instant
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -675,7 +677,7 @@ class AuthNavigationTest {
         enter(R.string.auth_name, candidate.displayName)
         enter(R.string.auth_email, "synthetic@example.test")
         click(R.string.intake_save_candidate)
-        compose.onNodeWithText(context.getString(R.string.intake_saved, candidate.displayName)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.intake_saved, candidate.displayName)).performScrollTo().assertIsDisplayed()
         assertEquals(candidate.displayName to "synthetic@example.test", input)
         assertEquals(emptyList<UUID>(), keys)
         click(R.string.intake_create_application)
@@ -1390,6 +1392,56 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun hrOffersSlotsAndPublishesFromUnscheduledInterview() {
+        val source = StaffApplication(UUID(0, 446), UUID(0, 447), "Engineering", UUID(0, 448), "Candidate",
+            null, ApplicationStage.Interview, null, Instant.EPOCH, version = 1)
+        val id = UUID(0, 449)
+        val member = UUID(0, 450)
+        var draft: InterviewSchedule? = null
+        val interview = mutableStateOf<Interview?>(null)
+        var slot: InterviewSlot? = null
+        compose.setContent {
+            if (interview.value == null) com.example.mobileapp.feature.account.ScheduleInterviewScreen(
+                load = { AuthResult.Success(source) },
+                submit = {
+                    draft = it
+                    AuthResult.Success(Interview(id, source.id, it.startAt, it.endAt, InterviewStatus.Scheduled,
+                        it.mode, it.location, 1, emptySet()))
+                },
+                onScheduled = {
+                    val saved = checkNotNull(draft)
+                    interview.value = Interview(it, source.id, saved.startAt, saved.endAt, InterviewStatus.Scheduled,
+                        saved.mode, saved.location, 1, emptySet())
+                },
+                onBack = {}, onLocalPermission = {},
+            )
+            else com.example.mobileapp.feature.account.InterviewSlotsRoute(
+                loadInterview = { AuthResult.Success(checkNotNull(interview.value)) },
+                loadSlots = { page -> AuthResult.Success(AccountPage(listOfNotNull(slot), page, 20, if (slot == null) 0 else 1)) },
+                book = null, onBack = {}, onLocalPermission = {},
+                publish = { start, end ->
+                    val published = InterviewSlot(UUID(0, 451), start, end, false, 1)
+                    slot = published
+                    AuthResult.Success(published)
+                },
+            )
+        }
+        click(R.string.interviews_schedule_offer_slots)
+        text(R.string.interviews_schedule_start).assertDoesNotExist()
+        enter(R.string.interviews_join, "https://example.test/meet")
+        enter(R.string.interviews_participants, member.toString())
+        click(R.string.interviews_schedule_save)
+        click(R.string.interview_slot_publish)
+        text(R.string.interview_slot_published_unavailable).performScrollTo().assertIsDisplayed()
+        text(R.string.interview_slot_unavailable).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(null, checkNotNull(draft).startAt)
+            assertEquals(null, checkNotNull(draft).endAt)
+            assertTrue(checkNotNull(slot).endAt > checkNotNull(slot).startAt)
+        }
+    }
+
+    @Test
     fun bookingConflictReloadsSlotsAndRemovesUnavailableAction() {
         val slot = InterviewSlot(UUID(0, 438), Instant.EPOCH, Instant.EPOCH.plusSeconds(1800), true, 1)
         var attempts = 0
@@ -1523,6 +1575,9 @@ class AuthNavigationTest {
             AuthResult.Success(AccountPage(emptyList<InterviewSlot>(), page, 20, 0))
         override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
             AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun publishInterviewSlot(accessToken: String, role: UserRole, id: UUID, start: Instant, end: Instant): AuthResult<InterviewSlot> =
+            AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun scheduleInterview(accessToken: String, role: UserRole, draft: InterviewSchedule): AuthResult<Interview> =
             AuthResult.Failure(AuthIssue.Forbidden)

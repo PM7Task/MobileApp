@@ -582,4 +582,11 @@
     <string name="interview_slot_unavailable">Slot unavailable</string>
     <string name="interview_slot_book">Book slot</string>
     <string name="interview_slot_taken">This slot is no longer available. The list has been refreshed.</string>
+    <string name="interviews_schedule_offer_slots">Offer time slots to the candidate</string>
+    <string name="interviews_schedule_offer_slots_hint">After creating the interview, open Interview slots and add time options.</string>
+    <string name="interview_slot_publish_title">Add a time option</string>
+    <string name="interview_slot_publish">Publish slot</string>
+    <string name="interview_slot_published">Slot published</string>
+    <string name="interview_slot_published_unavailable">Slot published and currently unavailable for booking</string>
+    <string name="interview_slot_exists">This time slot has already been published</string>
 </resources>

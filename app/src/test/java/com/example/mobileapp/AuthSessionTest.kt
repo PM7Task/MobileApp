@@ -1451,6 +1451,52 @@ class AuthSessionTest {
     }
 
     @Test
+    fun hrCreatesUnscheduledInterviewAndPublishesSlot() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val organization = UUID(0, 441)
+        val id = UUID(0, 442)
+        val application = UUID(0, 443)
+        val interviewer = UUID(0, 444)
+        val slot = UUID(0, 445)
+        val start = java.time.Instant.parse("2099-12-07T04:00:00Z")
+        val end = start.plusSeconds(1800)
+        val draft = InterviewSchedule(application, null, null, InterviewMode.InPerson, "Room 1", listOf(interviewer))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.publishInterviewSlot(candidate, id, start, end))
+        server.enqueue(tokens("scheduler", membership = organization, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(organization))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.scheduleInterview(hr, draft.copy(startAt = start)))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.publishInterviewSlot(hr, id, end, start))
+        assertEquals(before, server.requestCount)
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""
+            {"id":"$id","applicationId":"$application","startAt":null,"endAt":null,"status":"scheduled","mode":"inPerson",
+             "locationOrJoinUrl":"Room 1","version":1,"allowedActions":["cancel"],"interviewerMembershipIds":["$interviewer"]}
+        """.trimIndent()))
+        val created = (session.scheduleInterview(hr, draft) as AuthResult.Success).value
+        assertEquals(id, created.id)
+        assertEquals(null, created.startAt)
+        val creation = server.takeRequest()
+        assertEquals("/api/v1/interviews", creation.path)
+        assertEquals("""{"applicationId":"$application","startAt":null,"endAt":null,"mode":"inPerson","locationOrJoinUrl":"Room 1","interviewerMembershipIds":["$interviewer"]}""", creation.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"$slot","startAt":"$start","endAt":"$end","available":false,"version":1}"""))
+        assertEquals(AuthResult.Success(InterviewSlot(slot, start, end, false, 1)), session.publishInterviewSlot(hr, id, start, end))
+        val publication = server.takeRequest()
+        assertEquals("POST", publication.method)
+        assertEquals("/api/v1/interviews/$id/slots", publication.path)
+        assertEquals("Bearer access-scheduler", publication.getHeader("Authorization"))
+        assertEquals("""{"startAt":"$start","endAt":"$end"}""", publication.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"slot_exists"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InterviewSlotExists), session.publishInterviewSlot(hr, id, start, end))
+        server.takeRequest()
+    }
+
+    @Test
     fun bookingUsesSameIdempotencyKeyAfterTemporaryFailure() = runTest {
         val session = login()
         val account = (session.state.value as SessionState.Active).account

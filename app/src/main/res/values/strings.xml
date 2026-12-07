@@ -584,4 +584,11 @@
     <string name="interview_slot_unavailable">Слот недоступен</string>
     <string name="interview_slot_book">Забронировать слот</string>
     <string name="interview_slot_taken">Слот больше недоступен. Список обновлён.</string>
+    <string name="interviews_schedule_offer_slots">Предложить слоты кандидату</string>
+    <string name="interviews_schedule_offer_slots_hint">После создания откройте «Слоты интервью» и добавьте варианты времени.</string>
+    <string name="interview_slot_publish_title">Добавить вариант времени</string>
+    <string name="interview_slot_publish">Опубликовать слот</string>
+    <string name="interview_slot_published">Слот опубликован</string>
+    <string name="interview_slot_published_unavailable">Слот опубликован, но сейчас недоступен для бронирования</string>
+    <string name="interview_slot_exists">Такой интервал уже опубликован</string>
 </resources>

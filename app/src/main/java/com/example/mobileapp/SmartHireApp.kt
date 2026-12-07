@@ -397,6 +397,7 @@ private fun WorkspaceNavigation(
                     loadInterview = { auth.interview(account, id) },
                     loadSlots = { page -> auth.interviewSlots(account, id, page) },
                     book = if (account.context.role == UserRole.Candidate) ({ slot -> auth.bookInterview(account, id, slot) }) else null,
+                    publish = if (staffScope?.role == UserRole.Hr) ({ start, end -> auth.publishInterviewSlot(account, id, start, end) }) else null,
                     onBack = { navigation.popBackStack() },
                     onLocalPermission = onLocalPermission,
                 )

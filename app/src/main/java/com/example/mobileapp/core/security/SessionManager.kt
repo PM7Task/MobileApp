@@ -14,6 +14,7 @@ import com.example.mobileapp.domain.IssuedSession
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.StaffVacancyScope
 import com.example.mobileapp.domain.delegatableRoles
+import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -167,6 +168,9 @@ internal class SessionManager(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot, key: UUID) =
         accountContextRequest(expected) { token -> repository.bookInterview(token, expected.context.role, id, slot, key) }
+
+    suspend fun publishInterviewSlot(expected: Account, id: UUID, start: Instant, end: Instant) =
+        accountContextRequest(expected) { token -> repository.publishInterviewSlot(token, expected.context.role, id, start, end) }
 
     suspend fun scheduleInterview(expected: Account, draft: InterviewSchedule) =
         accountContextRequest(expected) { token -> repository.scheduleInterview(token, expected.context.role, draft) }

@@ -27,8 +27,8 @@ internal class InterviewBody(
 @Serializable
 internal class ScheduleInterviewBody(
     val applicationId: String,
-    val startAt: String,
-    val endAt: String,
+    val startAt: String?,
+    val endAt: String?,
     val mode: String,
     val locationOrJoinUrl: String,
     val interviewerMembershipIds: List<String>,
@@ -36,6 +36,9 @@ internal class ScheduleInterviewBody(
 
 @Serializable
 internal class InterviewSlotBody(val id: String, val startAt: String, val endAt: String, val available: Boolean, val version: Int)
+
+@Serializable
+internal class PublishInterviewSlotBody(val startAt: String, val endAt: String)
 
 @Serializable
 internal class BookInterviewBody(val slotId: String)

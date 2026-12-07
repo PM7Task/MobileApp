@@ -91,6 +91,10 @@ internal interface AuthApi {
         @Header("Authorization") bearer: String, @Path("id") id: String, @Query("page") page: Int,
     ): Response<AccountPageResponse<InterviewSlotBody>>
 
+    @POST("api/v1/interviews/{id}/slots")
+    suspend fun publishInterviewSlot(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: PublishInterviewSlotBody): Response<InterviewSlotBody>
+
     @POST("api/v1/interviews/{id}/book")
     suspend fun bookInterview(
         @Header("Authorization") bearer: String, @Path("id") id: String,

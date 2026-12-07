@@ -42,16 +42,18 @@ internal data class InterviewSlot(val id: UUID, val startAt: Instant, val endAt:
 
 internal data class InterviewSchedule(
     val applicationId: UUID,
-    val startAt: Instant,
-    val endAt: Instant,
+    val startAt: Instant?,
+    val endAt: Instant?,
     val mode: InterviewMode,
     val location: String,
     val interviewerMembershipIds: List<UUID>,
 ) {
     fun isValid(now: Instant): Boolean =
-        applicationId != UUID(0, 0) && startAt >= now && endAt > startAt && interviewLocationValid(mode, location) &&
+        applicationId != UUID(0, 0) && validTimes(now) && interviewLocationValid(mode, location) &&
             interviewerMembershipIds.size in 1..10 && interviewerMembershipIds.none { it == UUID(0, 0) } &&
             interviewerMembershipIds.toSet().size == interviewerMembershipIds.size
+
+    private fun validTimes(now: Instant) = if (startAt == null) endAt == null else endAt != null && startAt >= now && endAt > startAt
 }
 
 internal fun interviewLocationValid(mode: InterviewMode, location: String): Boolean {

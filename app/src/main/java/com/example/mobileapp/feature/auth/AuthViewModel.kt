@@ -19,6 +19,7 @@ import com.example.mobileapp.domain.SessionPage
 import com.example.mobileapp.domain.SessionSummary
 import com.example.mobileapp.domain.UserRole
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -164,6 +165,9 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot) =
         bookingAttempts.bookInterview(manager, expected, id, slot)
+
+    suspend fun publishInterviewSlot(expected: Account, id: UUID, start: Instant, end: Instant) =
+        manager.publishInterviewSlot(expected, id, start, end)
 
     suspend fun scheduleInterview(expected: Account, draft: InterviewSchedule) = manager.scheduleInterview(expected, draft)
 

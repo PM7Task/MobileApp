@@ -142,6 +142,14 @@ internal class ApiAuthRepository(
         }) { bookInterview(accessToken.bearer(), id.toString(), key.toString(), BookInterviewBody(slot.id.toString())) }
     }
 
+    override suspend fun publishInterviewSlot(accessToken: String, role: UserRole, id: UUID, start: Instant, end: Instant): AuthResult<InterviewSlot> {
+        if (role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || start <= Instant.now() || end <= start) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(201, { body: InterviewSlotBody? ->
+            requireNotNull(body).toSlot().also { require(it.startAt == start && it.endAt == end) }
+        }) { publishInterviewSlot(accessToken.bearer(), id.toString(), PublishInterviewSlotBody(start.toString(), end.toString())) }
+    }
+
     override suspend fun scheduleInterview(accessToken: String, role: UserRole, draft: InterviewSchedule): AuthResult<Interview> {
         if (role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
         if (!draft.isValid(Instant.now())) return AuthResult.Failure(AuthIssue.InvalidInput)
@@ -153,7 +161,7 @@ internal class ApiAuthRepository(
             }
         }) {
             scheduleInterview(accessToken.bearer(), ScheduleInterviewBody(
-                draft.applicationId.toString(), draft.startAt.toString(), draft.endAt.toString(), draft.mode.wireName,
+                draft.applicationId.toString(), draft.startAt?.toString(), draft.endAt?.toString(), draft.mode.wireName,
                 draft.location.trim(), draft.interviewerMembershipIds.map(UUID::toString),
             ))
         }
@@ -308,6 +316,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         404 -> AuthIssue.NotFound
         409 -> when (problem?.code) {
             "slot_taken" -> AuthIssue.InterviewSlotTaken
+            "slot_exists" -> AuthIssue.InterviewSlotExists
             "schedule_conflict" -> AuthIssue.InterviewScheduleConflict
             "already_shortlisted" -> AuthIssue.AlreadyShortlisted
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition
