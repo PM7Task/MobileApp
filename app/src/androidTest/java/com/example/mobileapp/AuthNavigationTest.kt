@@ -1,6 +1,9 @@
 package com.example.mobileapp
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isDialog
@@ -1453,8 +1456,10 @@ class AuthNavigationTest {
         click(R.string.interview_plan_add_criterion)
         enter(R.string.interview_plan_criterion, "Reasoning")
         text(R.string.interview_plan_save).assertIsNotEnabled()
-        compose.onNodeWithText(panelist.toString()).performScrollTo().performClick()
-        click(R.string.interview_plan_save)
+        compose.onNodeWithText(panelist.toString()).performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.interview_plan_save).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { saved != null }
+        text(R.string.interview_plan_edit).assertExists()
         compose.onNodeWithText("Reasoning").performScrollTo().assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(setOf(panelist), checkNotNull(saved).criteria.single().membershipIds)

@@ -4,16 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.example.mobileapp.R
-import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewMode
@@ -35,7 +33,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 import java.util.Locale
 import java.util.UUID
-import kotlinx.coroutines.launch
 
 internal val scheduleFormat = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm", Locale.ROOT)
     .withResolverStyle(ResolverStyle.STRICT)
@@ -53,83 +50,64 @@ internal fun ScheduleInterviewScreen(
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
-    val zone = ZoneId.systemDefault()
-    val initial = remember { LocalDateTime.now(zone).withSecond(0).withNano(0).plusMinutes(30) }
-    var offerSlots by remember { mutableStateOf(false) }
-    var startText by remember { mutableStateOf(scheduleFormat.format(initial)) }
-    var endText by remember { mutableStateOf(scheduleFormat.format(initial.plusMinutes(30))) }
-    var mode by remember { mutableStateOf(InterviewMode.Online) }
-    var location by remember { mutableStateOf("") }
-    var membersText by remember { mutableStateOf("") }
-    var working by remember { mutableStateOf(false) }
-    var revision by remember { mutableIntStateOf(0) }
-    var failure by remember(revision) { mutableStateOf<AuthResult.Failure?>(null) }
-    val coroutine = rememberCoroutineScope()
-    val response by produceState<AuthResult<StaffApplication>?>(null, revision) {
-        value = null
-        value = load()
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val model = remember(owner) { ViewModelProvider(owner)[ScheduleInterviewViewModel::class.java] }
+    val form = model.form
+    val zone = model.zone
+    val revision = model.revision
+    val loaded by produceState<Pair<Int, AuthResult<StaffApplication>>?>(null, revision) {
+        value = revision to load()
+    }
+    val response = loaded?.takeIf { it.first == revision }?.second
+    LaunchedEffect(model.scheduledId) {
+        model.takeScheduled()?.let(onScheduled)
     }
     val application = (response as? AuthResult.Success)?.value
-    val start = interviewLocalTime(startText, zone)
-    val end = interviewLocalTime(endText, zone)
-    val members = membersText.split(Regex("[,;\\s]+")).filter(String::isNotBlank).map(::vacancyTransferId)
+    val start = interviewLocalTime(form.start, zone)
+    val end = interviewLocalTime(form.end, zone)
+    val members = form.members.split(Regex("[,;\\s]+")).filter(String::isNotBlank).map(::vacancyTransferId)
     val panelValid = members.size in 1..10 && members.none { it == null } && members.distinct().size == members.size
-    val scheduling = failure?.issue in setOf(AuthIssue.Network, AuthIssue.Unavailable, AuthIssue.Unexpected)
-    val stale = failure?.issue in setOf(AuthIssue.NotFound, AuthIssue.InvalidVacancyTransition, AuthIssue.Forbidden)
-    val editable = !working && !stale && !scheduling
+    val editable = model.editable
     val timeValid = start != null && end != null && start >= Instant.now() && end > start
-    val locationValid = interviewLocationValid(mode, location)
-    val canSubmit = editable && application?.canScheduleInterview == true && (offerSlots || timeValid) && locationValid && panelValid
+    val locationValid = interviewLocationValid(form.mode, form.location)
+    val canSubmit = editable && application?.canScheduleInterview == true && (form.offerSlots || timeValid) && locationValid && panelValid
 
-    BackHandler(working) {}
-    AuthPage(R.string.interviews_schedule, working || response == null) {
-        AuthFailure(failure ?: response as? AuthResult.Failure, onLocalPermission)
-        if (scheduling) Text(stringResource(R.string.interviews_schedule_check_calendar))
+    BackHandler(model.working) {}
+    AuthPage(R.string.interviews_schedule, model.working || response == null) {
+        AuthFailure(model.failure ?: response as? AuthResult.Failure, onLocalPermission)
+        if (model.outcomeUnknown) Text(stringResource(R.string.interviews_schedule_check_calendar))
         if (application != null) {
             Text(application.candidateName)
             Text(application.vacancyTitle)
             if (application.canScheduleInterview) {
                 FilterChip(
-                    selected = offerSlots, onClick = { offerSlots = !offerSlots }, enabled = editable,
+                    selected = form.offerSlots, onClick = { model.update { it.copy(offerSlots = !it.offerSlots) } }, enabled = editable,
                     label = { Text(stringResource(R.string.interviews_schedule_offer_slots)) },
                 )
-                if (offerSlots) Text(stringResource(R.string.interviews_schedule_offer_slots_hint))
-                else InterviewTimeFields(zone, startText, endText, editable, timeValid, { startText = it }, { endText = it })
-                StaffPicker(R.string.interviews_schedule_mode, mode, InterviewMode.entries, ::interviewMode, editable) {
-                    mode = it
+                if (form.offerSlots) Text(stringResource(R.string.interviews_schedule_offer_slots_hint))
+                else InterviewTimeFields(zone, form.start, form.end, editable, timeValid,
+                    { value -> model.update { it.copy(start = value) } }, { value -> model.update { it.copy(end = value) } })
+                StaffPicker(R.string.interviews_schedule_mode, form.mode, InterviewMode.entries, ::interviewMode, editable) { mode ->
+                    model.update { it.copy(mode = mode) }
                 }
-                AuthTextField(location, { location = it.take(1000) },
-                    if (mode == InterviewMode.Online) R.string.interviews_join else R.string.interviews_location, !editable, null)
-                if (location.isNotEmpty() && !locationValid) Text(stringResource(R.string.interviews_schedule_invalid_location))
+                AuthTextField(form.location, { value -> model.update { it.copy(location = value.take(1000)) } },
+                    if (form.mode == InterviewMode.Online) R.string.interviews_join else R.string.interviews_location, !editable, null)
+                if (form.location.isNotEmpty() && !locationValid) Text(stringResource(R.string.interviews_schedule_invalid_location))
                 Text(stringResource(R.string.interviews_schedule_panel_hint))
-                AuthTextField(membersText, { membersText = it.take(420) }, R.string.interviews_participants, !editable, null)
-                if (membersText.isNotBlank() && !panelValid) Text(stringResource(R.string.interviews_schedule_invalid_panel))
+                AuthTextField(form.members, { value -> model.update { it.copy(members = value.take(420)) } }, R.string.interviews_participants, !editable, null)
+                if (form.members.isNotBlank() && !panelValid) Text(stringResource(R.string.interviews_schedule_invalid_panel))
                 AuthButton(R.string.interviews_schedule_save, canSubmit) {
-                    if (canSubmit && !working) {
-                        val draft = InterviewSchedule(
-                            application.id, start.takeUnless { offerSlots }, end.takeUnless { offerSlots },
-                            mode, location.trim(), members.filterNotNull(),
-                        )
-                        if (draft.isValid(Instant.now())) {
-                            working = true
-                            failure = null
-                            coroutine.launch {
-                                try {
-                                    when (val result = submit(draft)) {
-                                        is AuthResult.Success -> onScheduled(result.value.id)
-                                        is AuthResult.Failure -> failure = result
-                                    }
-                                } finally {
-                                    working = false
-                                }
-                            }
-                        }
-                    }
+                    if (canSubmit) model.schedule(application, InterviewSchedule(
+                        application.id, start.takeUnless { form.offerSlots }, end.takeUnless { form.offerSlots },
+                        form.mode, form.location.trim(), members.filterNotNull(),
+                    ), submit)
                 }
             } else Text(stringResource(R.string.interviews_schedule_unavailable))
         }
-        if (stale || response is AuthResult.Failure) AuthTextAction(R.string.staff_reload, !working) { revision++ }
-        AuthTextAction(R.string.appearance_back, !working, onBack)
+        if (model.sourceStale || response is AuthResult.Failure && !model.outcomeUnknown) {
+            AuthTextAction(R.string.staff_reload, !model.working, model::reload)
+        }
+        AuthTextAction(R.string.appearance_back, !model.working, onBack)
     }
 }
 
