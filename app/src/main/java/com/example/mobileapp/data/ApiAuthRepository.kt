@@ -8,6 +8,9 @@ import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
+import com.example.mobileapp.domain.InterviewPlan
+import com.example.mobileapp.domain.InterviewPlanDraft
+import com.example.mobileapp.domain.canReadInterviewPlan
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewStatus
@@ -142,6 +145,34 @@ internal class ApiAuthRepository(
             require(parseUuid(receipt.interviewId) == id && parseUuid(receipt.slotId) == slot.id &&
                 Instant.parse(receipt.startAt) == slot.startAt && Instant.parse(receipt.endAt) == slot.endAt && receipt.version > 0)
         }) { bookInterview(accessToken.bearer(), id.toString(), key.toString(), BookInterviewBody(slot.id.toString())) }
+    }
+
+    override suspend fun interviewPlan(accessToken: String, role: UserRole, id: UUID): AuthResult<InterviewPlan> {
+        if (!role.canReadInterviewPlan) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { response: InterviewPlanBody? -> requireNotNull(response).toPlan(id, role) }) {
+            interviewPlan(accessToken.bearer(), id.toString())
+        }
+    }
+
+    override suspend fun updateInterviewPlan(accessToken: String, role: UserRole, interview: Interview, draft: InterviewPlanDraft): AuthResult<InterviewPlan> {
+        if (role != UserRole.Hr || "editPlan" !in interview.allowedActions) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (interview.id == UUID(0, 0) || interview.version !in 1 until Int.MAX_VALUE ||
+            !draft.isValid(interview.interviewerMembershipIds)) return AuthResult.Failure(AuthIssue.InvalidInterviewPlan)
+        val normalized = draft.normalized()
+        val body = UpdateInterviewPlanBody(interview.version, normalized.toBody())
+        val result = request(200, { response: InterviewPlanBody? ->
+            requireNotNull(response).toPlan(interview.id, role).also {
+                require(it.interviewVersion == interview.version + 1 && it.planVersion == it.interviewVersion &&
+                    it.draft == normalized)
+            }
+        }) { updateInterviewPlan(accessToken.bearer(), interview.id.toString(), body) }
+        val failure = result as? AuthResult.Failure ?: return result
+        return when (failure.issue) {
+            AuthIssue.Conflict -> failure.copy(issue = AuthIssue.InterviewVersionConflict)
+            AuthIssue.InvalidVacancyTransition -> failure.copy(issue = AuthIssue.InterviewActionUnavailable)
+            else -> failure
+        }
     }
 
     override suspend fun changeInterview(accessToken: String, role: UserRole, interview: Interview, change: InterviewChange): AuthResult<Unit> {
@@ -334,6 +365,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         400 -> when (problem?.code) {
             "registration_failed" -> AuthIssue.RegistrationFailed
             "invalid_participant" -> AuthIssue.InvalidInterviewParticipant
+            "invalid_plan" -> AuthIssue.InvalidInterviewPlan
             "invalid_assignee" -> AuthIssue.InvalidStageAssignee
             "rejection_reason_required" -> AuthIssue.RejectionReasonRequired
             "invalid_pipeline" -> AuthIssue.InvalidPipeline

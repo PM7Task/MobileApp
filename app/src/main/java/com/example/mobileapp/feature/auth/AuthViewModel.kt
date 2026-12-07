@@ -9,6 +9,7 @@ import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewChange
+import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewSlot
@@ -167,6 +168,12 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot) =
         bookingAttempts.bookInterview(manager, expected, id, slot)
+
+    suspend fun interviewPlan(expected: Account, id: UUID) =
+        manager.interviewPlan(expected, id)
+
+    suspend fun updateInterviewPlan(expected: Account, interview: Interview, draft: InterviewPlanDraft) =
+        manager.updateInterviewPlan(expected, interview, draft)
 
     suspend fun changeInterview(expected: Account, interview: Interview, change: InterviewChange) =
         manager.changeInterview(expected, interview, change)

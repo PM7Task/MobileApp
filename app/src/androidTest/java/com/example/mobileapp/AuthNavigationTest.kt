@@ -92,6 +92,8 @@ import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
+import com.example.mobileapp.domain.InterviewPlan
+import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.InterviewMode
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewSlot
@@ -1394,6 +1396,44 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun interviewPlanAssignsPanelMemberBeforeSavingCriterion() {
+        val id = UUID(0, 462)
+        val panelist = UUID(0, 463)
+        var source = Interview(id, UUID(0, 464), null, null, InterviewStatus.Scheduled, InterviewMode.InPerson,
+            "Room 1", 4, setOf("editPlan"), listOf(panelist))
+        var plan = InterviewPlan(id, 4, null, InterviewPlanDraft(emptyList(), emptyList()))
+        var saved: InterviewPlanDraft? = null
+        compose.setContent {
+            com.example.mobileapp.feature.account.InterviewPlanScreen(
+                loadPlan = { AuthResult.Success(plan) },
+                loadInterview = { AuthResult.Success(source) },
+                save = { interview, draft ->
+                    assertEquals(4, interview.version)
+                    saved = draft
+                    source = source.copy(version = 5)
+                    plan = InterviewPlan(id, 5, 5, draft)
+                    AuthResult.Success(plan)
+                },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.interview_plan_empty).assertIsDisplayed()
+        click(R.string.interview_plan_edit)
+        click(R.string.interview_plan_add_question)
+        enter(R.string.interview_plan_question, "Describe a trade-off")
+        click(R.string.interview_plan_add_criterion)
+        enter(R.string.interview_plan_criterion, "Reasoning")
+        text(R.string.interview_plan_save).assertIsNotEnabled()
+        compose.onNodeWithText(panelist.toString()).performScrollTo().performClick()
+        click(R.string.interview_plan_save)
+        compose.onNodeWithText("Reasoning").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(setOf(panelist), checkNotNull(saved).criteria.single().membershipIds)
+            assertEquals(listOf("Describe a trade-off"), checkNotNull(saved).questions)
+        }
+    }
+
+    @Test
     fun interviewVersionConflictReloadsAndRequiresExplicitReview() {
         val start = Instant.parse("2099-12-07T04:00:00Z")
         val previous = Interview(UUID(0, 455), UUID(0, 456), start, start.plusSeconds(1800),
@@ -1615,6 +1655,12 @@ class AuthNavigationTest {
             AuthResult.Success(AccountPage(emptyList<InterviewSlot>(), page, 20, 0))
         override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
             AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun interviewPlan(accessToken: String, role: UserRole, id: UUID): AuthResult<InterviewPlan> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun updateInterviewPlan(accessToken: String, role: UserRole, interview: Interview, draft: InterviewPlanDraft): AuthResult<InterviewPlan> =
+            AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun changeInterview(accessToken: String, role: UserRole, interview: Interview, change: InterviewChange): AuthResult<Unit> =
             AuthResult.Failure(AuthIssue.Unexpected)

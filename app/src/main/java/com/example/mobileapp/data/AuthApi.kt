@@ -95,6 +95,13 @@ internal interface AuthApi {
     suspend fun publishInterviewSlot(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: PublishInterviewSlotBody): Response<InterviewSlotBody>
 
+    @GET("api/v1/interviews/{id}/plan")
+    suspend fun interviewPlan(@Header("Authorization") bearer: String, @Path("id") id: String): Response<InterviewPlanBody>
+
+    @PATCH("api/v1/interviews/{id}")
+    suspend fun updateInterviewPlan(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: UpdateInterviewPlanBody): Response<InterviewPlanBody>
+
     @POST("api/v1/interviews/{id}/confirm")
     suspend fun confirmInterview(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: InterviewVersionBody): Response<InterviewLifecycleBody>

@@ -3,6 +3,7 @@ package com.example.mobileapp.core.security
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewChange
+import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewSlot
@@ -170,6 +171,12 @@ internal class SessionManager(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot, key: UUID) =
         accountContextRequest(expected) { token -> repository.bookInterview(token, expected.context.role, id, slot, key) }
+
+    suspend fun interviewPlan(expected: Account, id: UUID) =
+        accountContextRequest(expected) { token -> repository.interviewPlan(token, expected.context.role, id) }
+
+    suspend fun updateInterviewPlan(expected: Account, interview: Interview, draft: InterviewPlanDraft) =
+        accountContextRequest(expected) { token -> repository.updateInterviewPlan(token, expected.context.role, interview, draft) }
 
     suspend fun changeInterview(expected: Account, interview: Interview, change: InterviewChange) =
         accountContextRequest(expected) { token -> repository.changeInterview(token, expected.context.role, interview, change) }

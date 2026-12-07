@@ -598,4 +598,21 @@
     <string name="interview_no_show_reason">Келмеу себебі: %1$s</string>
     <string name="interview_version_conflict">Сұхбат өзгерді. Қайталамас бұрын жаңартылған деректерді қарап шығыңыз.</string>
     <string name="interview_action_unavailable">Бұл әрекет енді қолжетімді емес. Жаңартылған деректерді қарап шығыңыз.</string>
+    <string name="interview_plan_title">Сұхбат жоспары</string>
+    <string name="interview_plan_empty">Сұхбат жоспары әлі жасалмаған</string>
+    <string name="interview_plan_questions">Сұрақтар</string>
+    <string name="interview_plan_no_questions">Әзірге сұрақ жоқ</string>
+    <string name="interview_plan_question">Сұрақ</string>
+    <string name="interview_plan_add_question">Сұрақ қосу</string>
+    <string name="interview_plan_remove_question">Сұрақты жою</string>
+    <string name="interview_plan_criteria">Критерийлер</string>
+    <string name="interview_plan_no_criteria">Әзірге критерий жоқ</string>
+    <string name="interview_plan_criterion">Критерий</string>
+    <string name="interview_plan_add_criterion">Критерий қосу</string>
+    <string name="interview_plan_remove_criterion">Критерийді жою</string>
+    <string name="interview_plan_assign_panel">Критерийге сұхбат алушыларды тағайындаңыз</string>
+    <string name="interview_plan_no_panel">Бұл сұхбатқа сұхбат алушылар тағайындалмаған</string>
+    <string name="interview_plan_edit">Жоспарды өңдеу</string>
+    <string name="interview_plan_save">Жоспарды сақтау</string>
+    <string name="interview_plan_invalid">Сұрақтарды, критерий атауларының бірегейлігін және тағайындауларды тексеріңіз.</string>
 </resources>

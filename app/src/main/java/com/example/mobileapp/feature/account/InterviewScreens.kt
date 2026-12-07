@@ -115,6 +115,7 @@ internal fun InterviewDetails(
     applyChange: suspend (Interview, InterviewChange) -> AuthResult<Unit>,
     onApplication: ((UUID) -> Unit)?,
     onSlots: (() -> Unit)? = null,
+    onPlan: (() -> Unit)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -150,6 +151,7 @@ internal fun InterviewDetails(
                 if (item.startAt == null && item.status == InterviewStatus.Scheduled) onSlots?.let {
                     AuthTextAction(R.string.interview_slots_title, editable, it)
                 }
+                onPlan?.let { AuthTextAction(R.string.interview_plan_title, editable, it) }
                 onApplication?.let { AuthTextAction(R.string.interviews_application, editable) { it(item.applicationId) } }
                 val action = selection?.takeIf { (action, version) -> version == item.version && action.isAllowed(role, item) }?.first
                 if (action == null) {

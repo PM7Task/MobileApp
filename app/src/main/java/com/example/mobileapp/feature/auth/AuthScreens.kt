@@ -186,6 +186,7 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
         AuthIssue.Conflict -> R.string.organization_version_conflict
         AuthIssue.DepartmentHierarchy -> R.string.department_invalid_parent
         AuthIssue.MergeIdentityConflict -> R.string.candidate_merge_identity_conflict
+        AuthIssue.InvalidInterviewPlan -> R.string.interview_plan_invalid
         AuthIssue.InterviewVersionConflict -> R.string.interview_version_conflict
         AuthIssue.InterviewActionUnavailable -> R.string.interview_action_unavailable
         AuthIssue.InterviewSlotExists -> R.string.interview_slot_exists

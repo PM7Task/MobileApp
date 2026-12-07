@@ -17,6 +17,8 @@ import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
+import com.example.mobileapp.domain.InterviewPlanDraft
+import com.example.mobileapp.domain.InterviewCriterion
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewSlot
 import com.example.mobileapp.feature.applications.ApplicationAttempts
@@ -1451,6 +1453,63 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun interviewPlanUsesScopedReadsAndSavesWithInterviewVersion() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val interviewId = UUID(0, 457)
+        val criterionId = UUID(0, 458)
+        val interviewerId = UUID(0, 459)
+        val hrId = UUID(0, 460)
+        val source = Interview(interviewId, UUID(0, 461), null, null, InterviewStatus.Scheduled, InterviewMode.InPerson,
+            "Room 1", 7, setOf("editPlan"), listOf(interviewerId))
+        val draft = InterviewPlanDraft(listOf(" Explain your reasoning. "),
+            listOf(InterviewCriterion(criterionId, " Communication ", setOf(interviewerId))))
+        val startRequests = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.interviewPlan(candidate, interviewId))
+        assertEquals(startRequests, server.requestCount)
+
+        server.enqueue(tokens("panel", membership = interviewerId, role = "interviewer"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(interviewerId))
+        server.takeRequest()
+        val panelist = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.updateInterviewPlan(panelist, source, draft))
+        server.enqueue(MockResponse().setBody("""
+            {"interviewId":"$interviewId","interviewVersion":7,"planVersion":6,"questions":["Explain your reasoning."],
+             "criteria":[{"id":"$criterionId","name":"Communication"}]}
+        """.trimIndent()))
+        val assigned = (session.interviewPlan(panelist, interviewId) as AuthResult.Success).value
+        assertEquals(draft.normalized().questions, assigned.draft.questions)
+        assertEquals(6, assigned.planVersion)
+        assertEquals(emptySet<UUID>(), assigned.draft.criteria.single().membershipIds)
+        assertEquals("/api/v1/interviews/$interviewId/plan", server.takeRequest().path)
+
+        server.enqueue(tokens("owner", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        val beforeUpdate = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInterviewPlan), session.updateInterviewPlan(hr, source,
+            draft.copy(criteria = listOf(draft.criteria.single().copy(membershipIds = setOf(hrId))))))
+        assertEquals(beforeUpdate, server.requestCount)
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InterviewVersionConflict), session.updateInterviewPlan(hr, source, draft))
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/api/v1/interviews/$interviewId", request.path)
+        assertEquals("""{"version":7,"plan":{"questions":["Explain your reasoning."],"criteria":[{"id":"$criterionId","name":"Communication","interviewerMembershipIds":["$interviewerId"]}]}}""",
+            request.body.readUtf8())
+        server.enqueue(MockResponse().setBody("""
+            {"interviewId":"$interviewId","interviewVersion":8,"planVersion":8,"questions":["Explain your reasoning."],
+             "criteria":[{"id":"$criterionId","name":"Communication","interviewerMembershipIds":["$interviewerId"]}]}
+        """.trimIndent()))
+        val saved = (session.updateInterviewPlan(hr, source, draft) as AuthResult.Success).value
+        assertEquals(draft.normalized(), saved.draft)
+        assertEquals(8, saved.planVersion)
+        server.takeRequest()
     }
 
     @Test

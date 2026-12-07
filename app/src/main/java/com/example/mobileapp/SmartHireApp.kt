@@ -32,6 +32,8 @@ import com.example.mobileapp.feature.account.InterviewCalendar
 import com.example.mobileapp.feature.account.InterviewDetails
 import com.example.mobileapp.feature.account.ScheduleInterviewScreen
 import com.example.mobileapp.feature.account.InterviewSlotsRoute
+import com.example.mobileapp.feature.account.InterviewPlanScreen
+import com.example.mobileapp.domain.canReadInterviewPlan
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.UserRole
@@ -99,6 +101,7 @@ private const val TASKS = "account-tasks"
 private const val INTERVIEWS = "account-interviews"
 private const val INTERVIEW = "account-interview"
 private const val INTERVIEW_SLOTS = "interview-slots"
+private const val INTERVIEW_PLAN = "interview-plan"
 private const val SCHEDULE_INTERVIEW = "schedule-interview"
 
 @Composable
@@ -390,8 +393,21 @@ private fun WorkspaceNavigation(
                         else -> null
                     },
                     onSlots = { navigation.open("$INTERVIEW_SLOTS/$id") },
+                    onPlan = if (account.context.role.canReadInterviewPlan) ({ navigation.open("$INTERVIEW_PLAN/$id") }) else null,
                     onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
                 )
+            }
+            if (account.context.role.canReadInterviewPlan) composable("$INTERVIEW_PLAN/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+                if (id != null) {
+                    val canEdit = account.context.role == UserRole.Hr
+                    InterviewPlanScreen(
+                        loadPlan = { auth.interviewPlan(account, id) },
+                        loadInterview = if (canEdit) ({ auth.interview(account, id) }) else null,
+                        save = if (canEdit) ({ source, draft -> auth.updateInterviewPlan(account, source, draft) }) else null,
+                        onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
+                    )
+                }
             }
             composable("$INTERVIEW_SLOTS/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }

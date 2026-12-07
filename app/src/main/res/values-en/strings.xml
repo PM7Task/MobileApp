@@ -598,4 +598,21 @@
     <string name="interview_no_show_reason">No-show reason: %1$s</string>
     <string name="interview_version_conflict">The interview changed. Review the updated details before trying again.</string>
     <string name="interview_action_unavailable">This action is no longer available. Review the updated details.</string>
+    <string name="interview_plan_title">Interview plan</string>
+    <string name="interview_plan_empty">The interview plan has not been created yet</string>
+    <string name="interview_plan_questions">Questions</string>
+    <string name="interview_plan_no_questions">No questions yet</string>
+    <string name="interview_plan_question">Question</string>
+    <string name="interview_plan_add_question">Add question</string>
+    <string name="interview_plan_remove_question">Remove question</string>
+    <string name="interview_plan_criteria">Criteria</string>
+    <string name="interview_plan_no_criteria">No criteria yet</string>
+    <string name="interview_plan_criterion">Criterion</string>
+    <string name="interview_plan_add_criterion">Add criterion</string>
+    <string name="interview_plan_remove_criterion">Remove criterion</string>
+    <string name="interview_plan_assign_panel">Assign interviewers to this criterion</string>
+    <string name="interview_plan_no_panel">No interviewers are assigned to this interview</string>
+    <string name="interview_plan_edit">Edit plan</string>
+    <string name="interview_plan_save">Save plan</string>
+    <string name="interview_plan_invalid">Check the questions, use unique criterion names, and assign interviewers.</string>
 </resources>
