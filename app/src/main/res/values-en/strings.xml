@@ -539,4 +539,25 @@
     <string name="tasks_prepare_interview">Prepare for interview</string>
     <string name="tasks_create_department">Create department</string>
     <string name="tasks_generic">Task</string>
+    <string name="interviews_title">Interviews</string>
+    <string name="interviews_detail">Interview details</string>
+    <string name="interviews_empty">No interviews in this period.</string>
+    <string name="interviews_week_range">%1$s – %2$s</string>
+    <string name="interviews_timezone">Time zone — %1$s</string>
+    <string name="interviews_previous_week">Previous week</string>
+    <string name="interviews_next_week">Next week</string>
+    <string name="interviews_all_week">Whole week</string>
+    <string name="interviews_start">Starts — %1$s</string>
+    <string name="interviews_end">Ends — %1$s</string>
+    <string name="interviews_join">Meeting link</string>
+    <string name="interviews_location">Meeting location</string>
+    <string name="interviews_participants">Interviewer memberships</string>
+    <string name="interviews_application">Open application</string>
+    <string name="interviews_online">Online</string>
+    <string name="interviews_in_person">In person</string>
+    <string name="interviews_scheduled">Scheduled</string>
+    <string name="interviews_confirmed">Confirmed</string>
+    <string name="interviews_completed">Completed</string>
+    <string name="interviews_cancelled">Cancelled</string>
+    <string name="interviews_no_show">No-show</string>
 </resources>

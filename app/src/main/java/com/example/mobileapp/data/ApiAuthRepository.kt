@@ -5,6 +5,9 @@ import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountTask
 import com.example.mobileapp.domain.AccountTaskKind
+import com.example.mobileapp.domain.Interview
+import com.example.mobileapp.domain.InterviewWindow
+import com.example.mobileapp.domain.canReadInterviews
 import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.Department
@@ -88,6 +91,35 @@ internal class ApiAuthRepository(
 
     override suspend fun revokeConsent(accessToken: String, id: UUID) =
         request(204, { _: Unit? -> Unit }) { revokeConsent(accessToken.bearer(), id.toString()) }
+
+    override suspend fun interviews(
+        accessToken: String, role: UserRole, page: Int, window: InterviewWindow,
+    ): AuthResult<AccountPage<Interview>> {
+        if (!role.canReadInterviews) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || (window.from != null && window.to != null && window.from >= window.to)) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        return request(200, { response: AccountPageResponse<InterviewBody>? ->
+            response.toAccountPage { it.toInterview(role) }.also { result ->
+                require(result.page == page && result.items.size <= result.pageSize && result.total >= result.items.size)
+                require(result.items.distinctBy(Interview::id).size == result.items.size && result.items.all {
+                    (window.from == null || it.startAt >= window.from) && (window.to == null || it.startAt < window.to)
+                })
+            }
+        }) {
+            val from = window.from?.toString()
+            val to = window.to?.toString()
+            if (role == UserRole.Candidate) candidateInterviews(accessToken.bearer(), page, from, to)
+            else staffInterviews(accessToken.bearer(), page, from, to)
+        }
+    }
+
+    override suspend fun interview(accessToken: String, role: UserRole, id: UUID): AuthResult<Interview> {
+        if (!role.canReadInterviews) return AuthResult.Failure(AuthIssue.Forbidden)
+        return request(200, { body: InterviewBody? -> requireNotNull(body).toInterview(role).also { require(it.id == id) } }) {
+            interview(accessToken.bearer(), id.toString())
+        }
+    }
 
     override suspend fun tasks(accessToken: String, role: UserRole, page: Int, overdueOnly: Boolean) =
         request(200, { response: AccountPageResponse<AccountTaskBody>? ->

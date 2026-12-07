@@ -539,4 +539,25 @@
     <string name="tasks_prepare_interview">Сұхбатқа дайындалу</string>
     <string name="tasks_create_department">Бөлімше құру</string>
     <string name="tasks_generic">Тапсырма</string>
+    <string name="interviews_title">Сұхбаттар</string>
+    <string name="interviews_detail">Сұхбат туралы мәлімет</string>
+    <string name="interviews_empty">Таңдалған кезеңде сұхбат жоқ.</string>
+    <string name="interviews_week_range">%1$s — %2$s</string>
+    <string name="interviews_timezone">Уақыт белдеуі — %1$s</string>
+    <string name="interviews_previous_week">Алдыңғы апта</string>
+    <string name="interviews_next_week">Келесі апта</string>
+    <string name="interviews_all_week">Бүкіл апта</string>
+    <string name="interviews_start">Басталуы — %1$s</string>
+    <string name="interviews_end">Аяқталуы — %1$s</string>
+    <string name="interviews_join">Қосылу сілтемесі</string>
+    <string name="interviews_location">Кездесу орны</string>
+    <string name="interviews_participants">Сұхбат алушылардың мүшеліктері</string>
+    <string name="interviews_application">Өтінімді ашу</string>
+    <string name="interviews_online">Онлайн</string>
+    <string name="interviews_in_person">Бетпе-бет</string>
+    <string name="interviews_scheduled">Жоспарланған</string>
+    <string name="interviews_confirmed">Расталған</string>
+    <string name="interviews_completed">Аяқталған</string>
+    <string name="interviews_cancelled">Бас тартылған</string>
+    <string name="interviews_no_show">Келмеді</string>
 </resources>

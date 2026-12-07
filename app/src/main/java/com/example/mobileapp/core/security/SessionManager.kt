@@ -1,6 +1,7 @@
 package com.example.mobileapp.core.security
 
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.PreferencesUpdate
@@ -156,7 +157,16 @@ internal class SessionManager(
 
     suspend fun revokeConsent(id: UUID) = serialized { authorized { repository.revokeConsent(it, id) } }
 
-    suspend fun tasks(expected: Account, page: Int, overdueOnly: Boolean) = serialized {
+    suspend fun interviews(expected: Account, page: Int, window: InterviewWindow) =
+        accountContextRequest(expected) { token -> repository.interviews(token, expected.context.role, page, window) }
+
+    suspend fun interview(expected: Account, id: UUID) =
+        accountContextRequest(expected) { token -> repository.interview(token, expected.context.role, id) }
+
+    suspend fun tasks(expected: Account, page: Int, overdueOnly: Boolean) =
+        accountContextRequest(expected) { token -> repository.tasks(token, expected.context.role, page, overdueOnly) }
+
+    private suspend fun <T> accountContextRequest(expected: Account, call: suspend (String) -> AuthResult<T>) = serialized {
         fun matches() = current?.issued?.account?.let { active ->
             active.user.id == expected.user.id &&
                 active.context.copy(permissions = expected.context.permissions) == expected.context
@@ -164,7 +174,7 @@ internal class SessionManager(
 
         if (!matches()) return@serialized AuthResult.Failure(AuthIssue.Forbidden)
         authorized { token ->
-            if (matches()) repository.tasks(token, expected.context.role, page, overdueOnly)
+            if (matches()) call(token)
             else AuthResult.Failure(AuthIssue.Forbidden)
         }
     }

@@ -13,6 +13,8 @@ import com.example.mobileapp.domain.PipelineStage
 import com.example.mobileapp.domain.PipelineTransition
 import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.AccountTaskKind
+import com.example.mobileapp.domain.InterviewWindow
+import com.example.mobileapp.domain.InterviewStatus
 import com.example.mobileapp.domain.BulkTransitionItem
 import com.example.mobileapp.domain.BulkTransitionOutcome
 import com.example.mobileapp.feature.applications.StaffApplicationsViewModel
@@ -1353,6 +1355,51 @@ class AuthSessionTest {
         assertEquals("/api/v1/me/tasks?page=1&overdueOnly=false", server.takeRequest().path)
         assertEquals("/api/v1/auth/refresh", server.takeRequest().path)
         assertEquals(before + 2, server.requestCount)
+    }
+
+    @Test
+    fun interviewReadsUseRoleRoutesAndHideStaffParticipantsFromCandidate() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 423)
+        val member = UUID(0, 424)
+        val start = java.time.Instant.parse("2026-12-07T04:00:00Z")
+        val end = start.plusSeconds(1800)
+        val window = InterviewWindow(start, end)
+        val detail = """
+            {"id":"$id","applicationId":"${UUID(0, 425)}","startAt":"$start","endAt":"$end","status":"scheduled",
+             "mode":"online","locationOrJoinUrl":"https://example.test/meeting","version":1,"allowedActions":[],
+             "interviewerMembershipIds":["$member"]}
+        """.trimIndent()
+        val page = """{"items":[$detail],"page":1,"pageSize":20,"total":1}"""
+        server.enqueue(MockResponse().setBody(page))
+        val public = (session.interviews(candidate, 1, window) as AuthResult.Success).value.items.single()
+        assertEquals(InterviewStatus.Scheduled, public.status)
+        assertEquals(emptyList<UUID>(), public.interviewerMembershipIds)
+        val candidateList = server.takeRequest().requestUrl!!
+        assertEquals("/api/v1/me/interviews", candidateList.encodedPath)
+        assertEquals(start.toString(), candidateList.queryParameter("from"))
+        assertEquals(end.toString(), candidateList.queryParameter("to"))
+        server.enqueue(MockResponse().setBody(page))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.interviews(candidate, 1, InterviewWindow(null, start)))
+        server.takeRequest()
+
+        server.enqueue(tokens("interview-hr", membership = member, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(member))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody(page))
+        assertEquals(true, session.interviews(hr, 1, window) is AuthResult.Success)
+        assertEquals("/api/v1/interviews", server.takeRequest().requestUrl!!.encodedPath)
+        server.enqueue(MockResponse().setBody(detail))
+        assertEquals(listOf(member), (session.interview(hr, id) as AuthResult.Success).value.interviewerMembershipIds)
+        assertEquals("/api/v1/interviews/$id", server.takeRequest().path)
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(AuthResult.Failure(AuthIssue.NotFound), session.interview(hr, id))
+        server.takeRequest()
+        val zone = java.time.ZoneId.of("Asia/Qyzylorda")
+        val day = java.time.LocalDate.of(2026, 12, 7)
+        assertEquals(java.time.Instant.parse("2026-12-06T19:00:00Z"), InterviewWindow.days(day, day.plusDays(1), zone).from)
     }
 
     @Test

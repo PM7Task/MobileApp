@@ -541,4 +541,25 @@
     <string name="tasks_prepare_interview">Подготовиться к интервью</string>
     <string name="tasks_create_department">Создать подразделение</string>
     <string name="tasks_generic">Задача</string>
+    <string name="interviews_title">Интервью</string>
+    <string name="interviews_detail">Карточка интервью</string>
+    <string name="interviews_empty">Интервью за выбранный период нет.</string>
+    <string name="interviews_week_range">%1$s — %2$s</string>
+    <string name="interviews_timezone">Часовой пояс — %1$s</string>
+    <string name="interviews_previous_week">Предыдущая неделя</string>
+    <string name="interviews_next_week">Следующая неделя</string>
+    <string name="interviews_all_week">Вся неделя</string>
+    <string name="interviews_start">Начало — %1$s</string>
+    <string name="interviews_end">Окончание — %1$s</string>
+    <string name="interviews_join">Ссылка для подключения</string>
+    <string name="interviews_location">Место встречи</string>
+    <string name="interviews_participants">Членства интервьюеров</string>
+    <string name="interviews_application">Открыть отклик</string>
+    <string name="interviews_online">Онлайн</string>
+    <string name="interviews_in_person">Очно</string>
+    <string name="interviews_scheduled">Запланировано</string>
+    <string name="interviews_confirmed">Подтверждено</string>
+    <string name="interviews_completed">Завершено</string>
+    <string name="interviews_cancelled">Отменено</string>
+    <string name="interviews_no_show">Неявка</string>
 </resources>

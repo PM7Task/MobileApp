@@ -88,6 +88,10 @@ import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.AccountTask
 import com.example.mobileapp.domain.AccountTaskKind
+import com.example.mobileapp.domain.Interview
+import com.example.mobileapp.domain.InterviewMode
+import com.example.mobileapp.domain.InterviewStatus
+import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.PreferencesUpdate
 import com.example.mobileapp.domain.PublicVacancyRepository
 import com.example.mobileapp.domain.EmploymentType
@@ -1329,6 +1333,27 @@ class AuthNavigationTest {
         text(R.string.tasks_prepare_interview).performScrollTo().assertIsDisplayed()
     }
 
+    @Test
+    fun interviewerCalendarOpensLimitedDetailsAndChangesWeek() {
+        val zone = java.time.ZoneId.systemDefault()
+        val start = java.time.LocalDate.now(zone).atTime(12, 0).atZone(zone).toInstant()
+        val fixture = FixtureAuth().apply {
+            contextRole = UserRole.Interviewer
+            interviewItems = listOf(Interview(UUID(0, 421), UUID(0, 422), start, start.plusSeconds(1800),
+                InterviewStatus.Scheduled, InterviewMode.InPerson, "Meeting room 3", 1, emptySet()))
+        }
+        mount(fixture, savedToken = "refresh-synthetic")
+        click(R.string.interviews_title)
+        click(R.string.interviews_in_person)
+        compose.onNodeWithText("Meeting room 3").performScrollTo().assertIsDisplayed()
+        text(R.string.interviews_application).assertDoesNotExist()
+        click(R.string.appearance_back)
+        val week = checkNotNull(fixture.lastInterviewWindow)
+        click(R.string.interviews_next_week)
+        text(R.string.interviews_empty).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(week.to, fixture.lastInterviewWindow?.from) }
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -1375,6 +1400,8 @@ class AuthNavigationTest {
         var revokedConsent: UUID? = null
         var lastPreferencesUpdate: PreferencesUpdate? = null
         var nextRole = UserRole.Hr
+        var interviewItems: List<Interview> = emptyList()
+        var lastInterviewWindow: InterviewWindow? = null
         var taskItems: List<AccountTask> = emptyList()
         val taskQueries = mutableListOf<Pair<Int, Boolean>>()
         var registrations = 0
@@ -1426,6 +1453,17 @@ class AuthNavigationTest {
             consentItems = consentItems.map { if (it.id == id) it.copy(revokedAt = Instant.EPOCH.plusSeconds(1)) else it }
             return AuthResult.Success(Unit)
         }
+
+        override suspend fun interviews(accessToken: String, role: UserRole, page: Int, window: InterviewWindow): AuthResult<AccountPage<Interview>> {
+            lastInterviewWindow = window
+            val items = interviewItems.filter {
+                (window.from == null || it.startAt >= window.from) && (window.to == null || it.startAt < window.to)
+            }
+            return AuthResult.Success(AccountPage(items, page, 20, items.size.toLong()))
+        }
+
+        override suspend fun interview(accessToken: String, role: UserRole, id: UUID): AuthResult<Interview> =
+            interviewItems.firstOrNull { it.id == id }?.let { AuthResult.Success(it) } ?: AuthResult.Failure(AuthIssue.NotFound)
 
         override suspend fun tasks(accessToken: String, role: UserRole, page: Int, overdueOnly: Boolean): AuthResult<AccountPage<AccountTask>> {
             taskQueries += page to overdueOnly

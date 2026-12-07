@@ -26,6 +26,10 @@ import com.example.mobileapp.data.ThemeMode
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountProfile
 import com.example.mobileapp.domain.AccountTaskKind
+import com.example.mobileapp.domain.canReadInterviews
+import com.example.mobileapp.domain.parseUuid
+import com.example.mobileapp.feature.account.InterviewCalendar
+import com.example.mobileapp.feature.account.InterviewDetails
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.UserRole
@@ -90,6 +94,8 @@ private const val RESET = "password-reset"
 private const val CONTEXT = "context"
 private const val SESSIONS = "sessions"
 private const val TASKS = "account-tasks"
+private const val INTERVIEWS = "account-interviews"
+private const val INTERVIEW = "account-interview"
 
 @Composable
 internal fun SmartHireApp(
@@ -325,6 +331,7 @@ private fun WorkspaceNavigation(
                 onLocalPermission = onLocalPermission,
                 onProfile = { navigation.open(PROFILE) },
                 onTasks = { navigation.open(TASKS) },
+                onInterviews = if (account.context.role.canReadInterviews) ({ navigation.open(INTERVIEWS) }) else null,
                 onStaffVacancies = if (staffScope?.canBrowse == true && staffVacancies != null) {
                     { navigation.open(STAFF_VACANCIES) }
                 } else null,
@@ -344,6 +351,27 @@ private fun WorkspaceNavigation(
                     { navigation.open(ORGANIZATION) }
                 } else null,
             )
+        }
+        if (account.context.role.canReadInterviews) {
+            composable(INTERVIEWS) {
+                InterviewCalendar(
+                    load = { page, window -> auth.interviews(account, page, window) },
+                    onOpen = { id -> navigation.open("$INTERVIEW/$id") },
+                    onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
+                )
+            }
+            composable("$INTERVIEW/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+                if (id != null) InterviewDetails(
+                    load = { auth.interview(account, id) },
+                    onApplication = when {
+                        canReadStaffApplications -> navigation::openStaffApplication
+                        candidateApplications != null -> navigation::openApplication
+                        else -> null
+                    },
+                    onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
+                )
+            }
         }
         composable(TASKS) {
             TaskFeedScreen(

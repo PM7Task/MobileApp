@@ -71,6 +71,8 @@ internal interface AuthRepository {
     suspend fun updatePreferences(accessToken: String, change: PreferencesUpdate): AuthResult<AccountPreferences>
     suspend fun consents(accessToken: String, page: Int): AuthResult<AccountPage<Consent>>
     suspend fun revokeConsent(accessToken: String, id: UUID): AuthResult<Unit>
+    suspend fun interviews(accessToken: String, role: UserRole, page: Int, window: InterviewWindow): AuthResult<AccountPage<Interview>>
+    suspend fun interview(accessToken: String, role: UserRole, id: UUID): AuthResult<Interview>
     suspend fun tasks(accessToken: String, role: UserRole, page: Int, overdueOnly: Boolean): AuthResult<AccountPage<AccountTask>>
     suspend fun memberships(accessToken: String, page: Int): AuthResult<AccountPage<Membership>>
     suspend fun organization(accessToken: String, id: UUID): AuthResult<Organization>

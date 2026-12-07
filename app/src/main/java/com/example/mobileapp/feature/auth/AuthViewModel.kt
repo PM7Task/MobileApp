@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.AuthField
 import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.AuthIssue
@@ -139,6 +140,10 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
     suspend fun consents(page: Int) = manager.consents(page)
 
     suspend fun revokeConsent(id: UUID) = manager.revokeConsent(id)
+
+    suspend fun interviews(expected: Account, page: Int, window: InterviewWindow) = manager.interviews(expected, page, window)
+
+    suspend fun interview(expected: Account, id: UUID) = manager.interview(expected, id)
 
     suspend fun tasks(expected: Account, page: Int, overdueOnly: Boolean) = manager.tasks(expected, page, overdueOnly)
 
