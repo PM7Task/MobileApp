@@ -9,6 +9,7 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewStatus
+import com.example.mobileapp.domain.InterviewSlot
 import com.example.mobileapp.domain.canReadInterviews
 import com.example.mobileapp.domain.AccountPreferences
 import com.example.mobileapp.domain.PreferencesUpdate
@@ -116,6 +117,29 @@ internal class ApiAuthRepository(
             if (role == UserRole.Candidate) candidateInterviews(accessToken.bearer(), page, from, to)
             else staffInterviews(accessToken.bearer(), page, from, to)
         }
+    }
+
+    override suspend fun interviewSlots(accessToken: String, role: UserRole, id: UUID, page: Int): AuthResult<AccountPage<InterviewSlot>> {
+        if (!role.canReadInterviews) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { response: AccountPageResponse<InterviewSlotBody>? ->
+            response.toAccountPage(InterviewSlotBody::toSlot).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy(InterviewSlot::id).size == it.items.size)
+            }
+        }) { interviewSlots(accessToken.bearer(), id.toString(), page) }
+    }
+
+    override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID): AuthResult<Unit> {
+        if (role != UserRole.Candidate) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (listOf(id, slot.id, key).any { it == UUID(0, 0) } || !slot.available) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        return request(200, { response: InterviewBookingBody? ->
+            val receipt = requireNotNull(response)
+            require(parseUuid(receipt.interviewId) == id && parseUuid(receipt.slotId) == slot.id &&
+                Instant.parse(receipt.startAt) == slot.startAt && Instant.parse(receipt.endAt) == slot.endAt && receipt.version > 0)
+        }) { bookInterview(accessToken.bearer(), id.toString(), key.toString(), BookInterviewBody(slot.id.toString())) }
     }
 
     override suspend fun scheduleInterview(accessToken: String, role: UserRole, draft: InterviewSchedule): AuthResult<Interview> {
@@ -283,6 +307,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
         409 -> when (problem?.code) {
+            "slot_taken" -> AuthIssue.InterviewSlotTaken
             "schedule_conflict" -> AuthIssue.InterviewScheduleConflict
             "already_shortlisted" -> AuthIssue.AlreadyShortlisted
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition

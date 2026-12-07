@@ -1,12 +1,15 @@
 package com.example.mobileapp.feature.auth
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.example.mobileapp.feature.applications.ApplicationAttempts
 import androidx.lifecycle.viewModelScope
 import com.example.mobileapp.core.security.SessionManager
 import com.example.mobileapp.core.security.SessionState
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
+import com.example.mobileapp.domain.InterviewSlot
 import com.example.mobileapp.domain.AuthField
 import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.AuthIssue
@@ -40,8 +43,21 @@ internal data class AuthUiState(
     override fun toString() = "AuthUiState(busy=$busy)"
 }
 
+internal suspend fun ApplicationAttempts.bookInterview(
+    manager: SessionManager,
+    expected: Account,
+    id: UUID,
+    slot: InterviewSlot,
+) = submit("interview.${expected.user.id}.$id.${slot.id}") { key ->
+    manager.bookInterview(expected, id, slot, key)
+}
+
 @HiltViewModel
-internal class AuthViewModel @Inject constructor(private val manager: SessionManager) : ViewModel() {
+internal class AuthViewModel @Inject constructor(
+    private val manager: SessionManager,
+    savedState: SavedStateHandle,
+) : ViewModel() {
+    private val bookingAttempts = ApplicationAttempts(savedState)
     val session = manager.state
     private val mutableUi = MutableStateFlow(AuthUiState())
     val ui = mutableUi.asStateFlow()
@@ -143,6 +159,11 @@ internal class AuthViewModel @Inject constructor(private val manager: SessionMan
     suspend fun revokeConsent(id: UUID) = manager.revokeConsent(id)
 
     suspend fun interviews(expected: Account, page: Int, window: InterviewWindow) = manager.interviews(expected, page, window)
+
+    suspend fun interviewSlots(expected: Account, id: UUID, page: Int) = manager.interviewSlots(expected, id, page)
+
+    suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot) =
+        bookingAttempts.bookInterview(manager, expected, id, slot)
 
     suspend fun scheduleInterview(expected: Account, draft: InterviewSchedule) = manager.scheduleInterview(expected, draft)
 

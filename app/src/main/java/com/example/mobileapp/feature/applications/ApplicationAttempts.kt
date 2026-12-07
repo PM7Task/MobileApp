@@ -32,7 +32,7 @@ internal class ApplicationAttempts(private val state: SavedStateHandle) {
         const val KEY_TTL_MILLIS = 24L * 60 * 60 * 1000
         val definitiveFailures = setOf(
             AuthIssue.ApplicationExists, AuthIssue.IdempotencyConflict, AuthIssue.InvalidInput, AuthIssue.NotFound,
-            AuthIssue.InvalidPublication, AuthIssue.InvalidVacancyTransition,
+            AuthIssue.InvalidPublication, AuthIssue.InvalidVacancyTransition, AuthIssue.InterviewSlotTaken,
         )
     }
 }

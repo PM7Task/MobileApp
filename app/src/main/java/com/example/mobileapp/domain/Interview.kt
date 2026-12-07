@@ -38,6 +38,8 @@ internal data class Interview(
     val interviewerMembershipIds: List<UUID> = emptyList(),
 )
 
+internal data class InterviewSlot(val id: UUID, val startAt: Instant, val endAt: Instant, val available: Boolean, val version: Int)
+
 internal data class InterviewSchedule(
     val applicationId: UUID,
     val startAt: Instant,

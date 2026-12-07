@@ -576,4 +576,10 @@
     <string name="interviews_schedule_conflict">The candidate or an interviewer is busy during this time. Choose another time.</string>
     <string name="interviews_invalid_participant">A participant is unavailable for this application.</string>
     <string name="interviews_schedule_check_calendar">The server did not confirm creation. Check the calendar before trying again.</string>
+    <string name="interview_slots_title">Interview slots</string>
+    <string name="interview_slots_empty">No slots yet.</string>
+    <string name="interview_slot_times">%1$s – %2$s</string>
+    <string name="interview_slot_unavailable">Slot unavailable</string>
+    <string name="interview_slot_book">Book slot</string>
+    <string name="interview_slot_taken">This slot is no longer available. The list has been refreshed.</string>
 </resources>

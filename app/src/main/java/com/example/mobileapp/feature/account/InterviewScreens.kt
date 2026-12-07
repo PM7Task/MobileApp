@@ -101,6 +101,7 @@ internal fun InterviewCalendar(
 internal fun InterviewDetails(
     load: suspend () -> AuthResult<Interview>,
     onApplication: ((UUID) -> Unit)?,
+    onSlots: (() -> Unit)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -124,6 +125,9 @@ internal fun InterviewDetails(
                 if (item.interviewerMembershipIds.isNotEmpty()) {
                     Text(stringResource(R.string.interviews_participants), style = MaterialTheme.typography.titleMedium)
                     item.interviewerMembershipIds.forEach { Text(it.toString()) }
+                }
+                if (item.startAt == null) onSlots?.let {
+                    AuthTextAction(R.string.interview_slots_title, onClick = it)
                 }
                 onApplication?.let { AuthTextAction(R.string.interviews_application) { it(item.applicationId) } }
             }

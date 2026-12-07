@@ -576,4 +576,10 @@
     <string name="interviews_schedule_conflict">Бұл уақытта үміткер немесе сұхбат алушы бос емес. Басқа уақытты таңдаңыз.</string>
     <string name="interviews_invalid_participant">Осы өтінім үшін қатысушылардың бірі қолжетімсіз.</string>
     <string name="interviews_schedule_check_calendar">Сервер сұхбаттың жасалғанын растаған жоқ. Қайталау алдында күнтізбені тексеріңіз.</string>
+    <string name="interview_slots_title">Сұхбат уақыттары</string>
+    <string name="interview_slots_empty">Бос уақыттар әлі жоқ.</string>
+    <string name="interview_slot_times">%1$s — %2$s</string>
+    <string name="interview_slot_unavailable">Бұл уақыт қолжетімсіз</string>
+    <string name="interview_slot_book">Уақытты брондау</string>
+    <string name="interview_slot_taken">Бұл уақыт енді қолжетімсіз. Тізім жаңартылды.</string>
 </resources>

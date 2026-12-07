@@ -15,6 +15,9 @@ import com.example.mobileapp.domain.ApplicationTransferRequest
 import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.InterviewSchedule
+import com.example.mobileapp.domain.InterviewSlot
+import com.example.mobileapp.feature.applications.ApplicationAttempts
+import com.example.mobileapp.feature.auth.bookInterview
 import com.example.mobileapp.domain.InterviewMode
 import com.example.mobileapp.domain.InterviewStatus
 import com.example.mobileapp.domain.BulkTransitionItem
@@ -1445,6 +1448,37 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun bookingUsesSameIdempotencyKeyAfterTemporaryFailure() = runTest {
+        val session = login()
+        val account = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 439)
+        val slotId = UUID(0, 440)
+        val start = "2099-12-07T04:00:00Z"
+        val end = "2099-12-07T04:30:00Z"
+        server.enqueue(MockResponse().setBody("""{"items":[{"id":"$slotId","startAt":"$start","endAt":"$end","available":true,"version":1}],"page":2,"pageSize":20,"total":21}"""))
+        val slot = (session.interviewSlots(account, id, 2) as AuthResult.Success).value.items.single()
+        assertEquals(InterviewSlot(slotId, java.time.Instant.parse(start), java.time.Instant.parse(end), true, 1), slot)
+        assertEquals("/api/v1/interviews/$id/slots?page=2", server.takeRequest().path)
+        val state = SavedStateHandle()
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertEquals(AuthResult.Failure(AuthIssue.Unavailable), ApplicationAttempts(state).bookInterview(session, account, id, slot))
+        val first = server.takeRequest()
+        assertEquals("/api/v1/interviews/$id/book", first.path)
+        assertEquals("POST", first.method)
+        assertEquals("""{"slotId":"$slotId"}""", first.body.readUtf8())
+        val key = checkNotNull(first.getHeader("Idempotency-Key"))
+        UUID.fromString(key)
+
+        server.enqueue(MockResponse().setBody("""{"interviewId":"$id","slotId":"$slotId","startAt":"$start","endAt":"$end","version":2}"""))
+        val restored = ApplicationAttempts(state)
+        assertEquals(AuthResult.Success(Unit), restored.bookInterview(session, account, id, slot))
+        assertEquals(key, server.takeRequest().getHeader("Idempotency-Key"))
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"slot_taken"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InterviewSlotTaken), restored.bookInterview(session, account, id, slot))
+        server.takeRequest()
     }
 
     @Test

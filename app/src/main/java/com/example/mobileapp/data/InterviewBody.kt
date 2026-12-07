@@ -3,6 +3,7 @@ package com.example.mobileapp.data
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewMode
 import com.example.mobileapp.domain.InterviewStatus
+import com.example.mobileapp.domain.InterviewSlot
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.parseUuid
 import java.time.Instant
@@ -32,6 +33,23 @@ internal class ScheduleInterviewBody(
     val locationOrJoinUrl: String,
     val interviewerMembershipIds: List<String>,
 )
+
+@Serializable
+internal class InterviewSlotBody(val id: String, val startAt: String, val endAt: String, val available: Boolean, val version: Int)
+
+@Serializable
+internal class BookInterviewBody(val slotId: String)
+
+@Serializable
+internal class InterviewBookingBody(val interviewId: String, val slotId: String, val startAt: String, val endAt: String, val version: Int)
+
+internal fun InterviewSlotBody.toSlot(): InterviewSlot {
+    val slot = parseUuid(id)
+    val start = Instant.parse(startAt)
+    val end = Instant.parse(endAt)
+    require(slot != UUID(0, 0) && end > start && version > 0)
+    return InterviewSlot(slot, start, end, available, version)
+}
 
 internal fun InterviewBody.toInterview(role: UserRole): Interview {
     val interviewId = parseUuid(id)

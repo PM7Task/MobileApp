@@ -91,6 +91,7 @@ import com.example.mobileapp.domain.AccountTaskKind
 import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewMode
 import com.example.mobileapp.domain.InterviewSchedule
+import com.example.mobileapp.domain.InterviewSlot
 import com.example.mobileapp.domain.InterviewStatus
 import com.example.mobileapp.domain.InterviewWindow
 import com.example.mobileapp.domain.PreferencesUpdate
@@ -1388,6 +1389,26 @@ class AuthNavigationTest {
         }
     }
 
+    @Test
+    fun bookingConflictReloadsSlotsAndRemovesUnavailableAction() {
+        val slot = InterviewSlot(UUID(0, 438), Instant.EPOCH, Instant.EPOCH.plusSeconds(1800), true, 1)
+        var attempts = 0
+        compose.setContent {
+            com.example.mobileapp.feature.account.InterviewSlotsScreen(
+                load = { page -> AuthResult.Success(AccountPage(listOf(slot.copy(available = attempts == 0)), page, 20, 1)) },
+                book = { attempts++; AuthResult.Failure(AuthIssue.InterviewSlotTaken) },
+                onBooked = {}, onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.interview_slot_book)
+        assertEquals(0, attempts)
+        text(R.string.staff_confirm).performClick()
+        text(R.string.interview_slot_taken).assertIsDisplayed()
+        text(R.string.interview_slot_unavailable).assertIsDisplayed()
+        text(R.string.interview_slot_book).assertDoesNotExist()
+        assertEquals(1, attempts)
+    }
+
     private fun mount(
         backend: FixtureAuth,
         savedToken: String? = null,
@@ -1408,7 +1429,7 @@ class AuthNavigationTest {
         }
         val service = ServiceStatusViewModel(serviceRepository) { true }
         val appearance = AppearanceViewModel(AppearancePreferences(context))
-        val model = AuthViewModel(SessionManager(backend, storage, clock))
+        val model = AuthViewModel(SessionManager(backend, storage, clock), SavedStateHandle())
         compose.setContent { SmartHireApp(service, appearance, model, {}, {}, {}, vacancies, staffVacancies, applications, staffApplications) }
     }
 
@@ -1497,6 +1518,11 @@ class AuthNavigationTest {
             }
             return AuthResult.Success(AccountPage(items, page, 20, items.size.toLong()))
         }
+
+        override suspend fun interviewSlots(accessToken: String, role: UserRole, id: UUID, page: Int) =
+            AuthResult.Success(AccountPage(emptyList<InterviewSlot>(), page, 20, 0))
+        override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
+            AuthResult.Failure(AuthIssue.Forbidden)
 
         override suspend fun scheduleInterview(accessToken: String, role: UserRole, draft: InterviewSchedule): AuthResult<Interview> =
             AuthResult.Failure(AuthIssue.Forbidden)

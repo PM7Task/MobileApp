@@ -578,4 +578,10 @@
     <string name="interviews_schedule_conflict">В этом интервале кандидат или интервьюер уже занят. Выберите другое время.</string>
     <string name="interviews_invalid_participant">Один из участников недоступен для этого отклика.</string>
     <string name="interviews_schedule_check_calendar">Ответ о создании не получен. Проверьте календарь перед новой попыткой.</string>
+    <string name="interview_slots_title">Слоты интервью</string>
+    <string name="interview_slots_empty">Слотов пока нет.</string>
+    <string name="interview_slot_times">%1$s — %2$s</string>
+    <string name="interview_slot_unavailable">Слот недоступен</string>
+    <string name="interview_slot_book">Забронировать слот</string>
+    <string name="interview_slot_taken">Слот больше недоступен. Список обновлён.</string>
 </resources>

@@ -86,6 +86,17 @@ internal class AccountTaskBody(
 )
 
 internal interface AuthApi {
+    @GET("api/v1/interviews/{id}/slots")
+    suspend fun interviewSlots(
+        @Header("Authorization") bearer: String, @Path("id") id: String, @Query("page") page: Int,
+    ): Response<AccountPageResponse<InterviewSlotBody>>
+
+    @POST("api/v1/interviews/{id}/book")
+    suspend fun bookInterview(
+        @Header("Authorization") bearer: String, @Path("id") id: String,
+        @Header("Idempotency-Key") key: String, @Body body: BookInterviewBody,
+    ): Response<InterviewBookingBody>
+
     @POST("api/v1/interviews")
     suspend fun scheduleInterview(@Header("Authorization") bearer: String, @Body body: ScheduleInterviewBody): Response<InterviewBody>
 
