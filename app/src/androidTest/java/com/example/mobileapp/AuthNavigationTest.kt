@@ -97,6 +97,11 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlan
+import com.example.mobileapp.domain.EvaluationRound
+import com.example.mobileapp.domain.EvaluationDraft
+import com.example.mobileapp.domain.EvaluationStatus
+import com.example.mobileapp.domain.InterviewEvaluation
+import com.example.mobileapp.domain.InterviewCriterion
 import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.InterviewMode
 import com.example.mobileapp.domain.InterviewSchedule
@@ -1428,6 +1433,49 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun evaluationNeedsSavedScoresAndCommentBeforeSubmit() {
+        val id = UUID(0, 480)
+        val member = UUID(0, 481)
+        val criterion = UUID(0, 482)
+        val interview = Interview(id, UUID(0, 483), Instant.EPOCH, Instant.EPOCH.plusSeconds(1800),
+            InterviewStatus.Completed, InterviewMode.InPerson, "Room", 4, emptySet())
+        val plan = InterviewPlan(id, 4, 2, InterviewPlanDraft(emptyList(), listOf(InterviewCriterion(criterion, "Reasoning", emptySet()))))
+        var own: InterviewEvaluation? = null
+        compose.setContent {
+            com.example.mobileapp.feature.account.InterviewEvaluationScreen(
+                membership = member,
+                loadInterview = { AuthResult.Success(interview) },
+                loadPlan = { AuthResult.Success(plan) },
+                loadRound = { AuthResult.Success(EvaluationRound(id, 2, 1, null, listOfNotNull(own))) },
+                save = { _, draft ->
+                    val saved = InterviewEvaluation(UUID(0, 484), id, member, draft, EvaluationStatus.Draft, 1)
+                    own = saved
+                    AuthResult.Success(saved)
+                },
+                submit = { evaluation ->
+                    val submitted = evaluation.copy(status = EvaluationStatus.Submitted, version = 2)
+                    own = submitted
+                    AuthResult.Success(submitted)
+                },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.evaluation_submit).assertIsNotEnabled()
+        compose.onNodeWithText("4").performSemanticsAction(SemanticsActions.OnClick)
+        enter(R.string.evaluation_comment, "Clear reasoning")
+        text(R.string.evaluation_submit).assertIsNotEnabled()
+        text(R.string.evaluation_save).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.evaluation_submit).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.staff_confirm).performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.evaluation_submitted).performScrollTo().assertIsDisplayed()
+        text(R.string.evaluation_save).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(mapOf(criterion to 4), own?.draft?.scores)
+            assertEquals("Clear reasoning", own?.draft?.comment)
+        }
+    }
+
+    @Test
     fun interviewPlanAssignsPanelMemberBeforeSavingCriterion() {
         val id = UUID(0, 462)
         val panelist = UUID(0, 463)
@@ -1691,6 +1739,15 @@ class AuthNavigationTest {
             AuthResult.Success(AccountPage(emptyList<InterviewSlot>(), page, 20, 0))
         override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
             AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun evaluationRound(accessToken: String, context: AuthContext, id: UUID): AuthResult<EvaluationRound> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun saveEvaluation(accessToken: String, context: AuthContext, id: UUID, previous: InterviewEvaluation?, draft: EvaluationDraft): AuthResult<InterviewEvaluation> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun submitEvaluation(accessToken: String, context: AuthContext, evaluation: InterviewEvaluation): AuthResult<InterviewEvaluation> =
+            AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun interviewPlan(accessToken: String, role: UserRole, id: UUID): AuthResult<InterviewPlan> =
             AuthResult.Failure(AuthIssue.Unexpected)

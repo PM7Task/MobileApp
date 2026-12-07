@@ -116,6 +116,7 @@ internal fun InterviewDetails(
     onApplication: ((UUID) -> Unit)?,
     onSlots: (() -> Unit)? = null,
     onPlan: (() -> Unit)? = null,
+    onEvaluations: (() -> Unit)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -152,6 +153,7 @@ internal fun InterviewDetails(
                     AuthTextAction(R.string.interview_slots_title, editable, it)
                 }
                 onPlan?.let { AuthTextAction(R.string.interview_plan_title, editable, it) }
+                onEvaluations?.let { AuthTextAction(R.string.evaluation_title, editable, it) }
                 onApplication?.let { AuthTextAction(R.string.interviews_application, editable) { it(item.applicationId) } }
                 val action = selection?.takeIf { (action, version) -> version == item.version && action.isAllowed(role, item) }?.first
                 if (action == null) {

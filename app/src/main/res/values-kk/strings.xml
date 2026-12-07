@@ -618,4 +618,24 @@
     <string name="notifications_title">Хабарландырулар</string>
     <string name="notifications_empty">Әзірге хабарландыру жоқ</string>
     <string name="notification_unread">Оқылмаған</string>
+    <string name="evaluation_title">Сұхбат бағалары</string>
+    <string name="evaluation_save">Нобайды сақтау</string>
+    <string name="evaluation_submit">Бағаны жіберу</string>
+    <string name="evaluation_comment">Пікір</string>
+    <string name="evaluation_draft">Нобай</string>
+    <string name="evaluation_submitted">Жіберілді</string>
+    <string name="evaluation_locked">Бекітілді</string>
+    <string name="evaluation_own">Менің бағам</string>
+    <string name="evaluation_round_open">Раунд ашық</string>
+    <string name="evaluation_round_closed">Раунд жабық</string>
+    <string name="evaluation_score">%1$s — 5-тен %2$d</string>
+    <string name="evaluation_submit_hint">Жібермес бұрын барлық берілген критерийді бағалап, пікір жазып, нобайды сақтаңыз.</string>
+    <string name="evaluation_submit_confirm">Жіберілген бағаны раунд жабылғаннан кейін ғана өзгертуге болады.</string>
+    <string name="evaluation_advance">Үміткерді келесі кезеңге өткізу</string>
+    <string name="evaluation_hold">Үміткерді қарастыруда қалдыру</string>
+    <string name="evaluation_reject">Үміткерді қабылдамау</string>
+    <string name="evaluation_override">Барлық баға жиналмай жабу себебі: %1$s</string>
+    <string name="evaluation_invalid">Бағалар мен пікірді тексеріңіз.</string>
+    <string name="evaluation_exists">Нобай бұрыннан бар. Соңғы бағаны қарап шығыңыз.</string>
+    <string name="evaluation_incomplete">Жіберу үшін барлық критерийді бағалап, пікір жазыңыз.</string>
 </resources>

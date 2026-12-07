@@ -620,4 +620,24 @@
     <string name="notifications_title">Уведомления</string>
     <string name="notifications_empty">Уведомлений пока нет</string>
     <string name="notification_unread">Непрочитанное</string>
+    <string name="evaluation_title">Оценки интервью</string>
+    <string name="evaluation_save">Сохранить черновик</string>
+    <string name="evaluation_submit">Отправить оценку</string>
+    <string name="evaluation_comment">Комментарий</string>
+    <string name="evaluation_draft">Черновик</string>
+    <string name="evaluation_submitted">Отправлена</string>
+    <string name="evaluation_locked">Зафиксирована</string>
+    <string name="evaluation_own">Моя оценка</string>
+    <string name="evaluation_round_open">Раунд открыт</string>
+    <string name="evaluation_round_closed">Раунд закрыт</string>
+    <string name="evaluation_score">%1$s — %2$d из 5</string>
+    <string name="evaluation_submit_hint">Для отправки оцените все назначенные критерии, добавьте комментарий и сохраните черновик.</string>
+    <string name="evaluation_submit_confirm">После отправки оценку нельзя изменить до закрытия раунда.</string>
+    <string name="evaluation_advance">Продвинуть кандидата</string>
+    <string name="evaluation_hold">Оставить на рассмотрении</string>
+    <string name="evaluation_reject">Отклонить кандидата</string>
+    <string name="evaluation_override">Причина закрытия без всех оценок: %1$s</string>
+    <string name="evaluation_invalid">Проверьте оценки и комментарий.</string>
+    <string name="evaluation_exists">Черновик уже существует. Проверьте загруженную оценку.</string>
+    <string name="evaluation_incomplete">Для отправки нужны все оценки и комментарий.</string>
 </resources>

@@ -618,4 +618,24 @@
     <string name="notifications_title">Notifications</string>
     <string name="notifications_empty">No notifications yet</string>
     <string name="notification_unread">Unread</string>
+    <string name="evaluation_title">Interview evaluations</string>
+    <string name="evaluation_save">Save draft</string>
+    <string name="evaluation_submit">Submit evaluation</string>
+    <string name="evaluation_comment">Comment</string>
+    <string name="evaluation_draft">Draft</string>
+    <string name="evaluation_submitted">Submitted</string>
+    <string name="evaluation_locked">Locked</string>
+    <string name="evaluation_own">My evaluation</string>
+    <string name="evaluation_round_open">Round open</string>
+    <string name="evaluation_round_closed">Round closed</string>
+    <string name="evaluation_score">%1$s — %2$d of 5</string>
+    <string name="evaluation_submit_hint">Score all assigned criteria, add a comment, and save the draft before submitting.</string>
+    <string name="evaluation_submit_confirm">After submitting, you can only revise the evaluation once the round closes.</string>
+    <string name="evaluation_advance">Advance candidate</string>
+    <string name="evaluation_hold">Hold candidate</string>
+    <string name="evaluation_reject">Reject candidate</string>
+    <string name="evaluation_override">Reason for closing with missing evaluations: %1$s</string>
+    <string name="evaluation_invalid">Check the scores and comment.</string>
+    <string name="evaluation_exists">A draft already exists. Review the latest evaluation.</string>
+    <string name="evaluation_incomplete">Score every criterion and add a comment before submitting.</string>
 </resources>

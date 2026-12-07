@@ -10,6 +10,10 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlan
+import com.example.mobileapp.domain.EvaluationDraft
+import com.example.mobileapp.domain.EvaluationRound
+import com.example.mobileapp.domain.EvaluationStatus
+import com.example.mobileapp.domain.InterviewEvaluation
 import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.canReadInterviewPlan
 import com.example.mobileapp.domain.InterviewWindow
@@ -148,6 +152,52 @@ internal class ApiAuthRepository(
         }) { bookInterview(accessToken.bearer(), id.toString(), key.toString(), BookInterviewBody(slot.id.toString())) }
     }
 
+    override suspend fun evaluationRound(accessToken: String, context: AuthContext, id: UUID): AuthResult<EvaluationRound> {
+        if (!context.role.canReadInterviewPlan || context.membershipId == null) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: EvaluationRoundBody? -> requireNotNull(body).toRound(id, context) }) {
+            evaluationRound(accessToken.bearer(), id.toString())
+        }
+    }
+
+    override suspend fun saveEvaluation(
+        accessToken: String, context: AuthContext, id: UUID, previous: InterviewEvaluation?, draft: EvaluationDraft,
+    ): AuthResult<InterviewEvaluation> {
+        val membership = context.membershipId
+        if (context.role != UserRole.Interviewer || membership == null ||
+            previous != null && previous.membershipId != membership) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!draft.valid || id == UUID(0, 0) || previous != null && (previous.interviewId != id || !previous.canSubmitOrEdit())) {
+            return AuthResult.Failure(AuthIssue.InvalidEvaluation)
+        }
+        val body = draft.toBody()
+        return request(if (previous == null) 201 else 200, { response: EvaluationBody? ->
+            requireNotNull(response).toEvaluation(id).also {
+                require(it.membershipId == membership && it.status == EvaluationStatus.Draft &&
+                    it.version == (previous?.version ?: 0) + 1 && (previous == null || it.id == previous.id))
+            }
+        }) {
+            if (previous == null) createEvaluation(accessToken.bearer(), id.toString(), body)
+            else updateEvaluation(accessToken.bearer(), id.toString(), previous.id.toString(), UpdateEvaluationBody(previous.version, body))
+        }.withInterviewConflict()
+    }
+
+    override suspend fun submitEvaluation(accessToken: String, context: AuthContext, evaluation: InterviewEvaluation): AuthResult<InterviewEvaluation> {
+        if (context.role != UserRole.Interviewer || context.membershipId != evaluation.membershipId) {
+            return AuthResult.Failure(AuthIssue.Forbidden)
+        }
+        if (!evaluation.canSubmitOrEdit() || evaluation.draft.comment.isNullOrBlank()) return AuthResult.Failure(AuthIssue.EvaluationIncomplete)
+        return request(200, { body: EvaluationBody? ->
+            requireNotNull(body).toEvaluation(evaluation.interviewId).also {
+                require(it.id == evaluation.id && it.membershipId == evaluation.membershipId &&
+                    it.status == EvaluationStatus.Submitted && it.version == evaluation.version + 1)
+            }
+        }) {
+            submitEvaluation(accessToken.bearer(), evaluation.interviewId.toString(), evaluation.id.toString(), InterviewVersionBody(evaluation.version))
+        }.withInterviewConflict()
+    }
+
+    private fun InterviewEvaluation.canSubmitOrEdit() = status == EvaluationStatus.Draft && version in 1 until Int.MAX_VALUE
+
     override suspend fun interviewPlan(accessToken: String, role: UserRole, id: UUID): AuthResult<InterviewPlan> {
         if (!role.canReadInterviewPlan) return AuthResult.Failure(AuthIssue.Forbidden)
         if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
@@ -168,12 +218,7 @@ internal class ApiAuthRepository(
                     it.draft == normalized)
             }
         }) { updateInterviewPlan(accessToken.bearer(), interview.id.toString(), body) }
-        val failure = result as? AuthResult.Failure ?: return result
-        return when (failure.issue) {
-            AuthIssue.Conflict -> failure.copy(issue = AuthIssue.InterviewVersionConflict)
-            AuthIssue.InvalidVacancyTransition -> failure.copy(issue = AuthIssue.InterviewActionUnavailable)
-            else -> failure
-        }
+        return result.withInterviewConflict()
     }
 
     override suspend fun changeInterview(accessToken: String, role: UserRole, interview: Interview, change: InterviewChange): AuthResult<Unit> {
@@ -199,12 +244,7 @@ internal class ApiAuthRepository(
                 InterviewAction.NoShow -> markInterviewNoShow(bearer, id, InterviewReasonBody(version, reason))
             }
         }
-        val failure = result as? AuthResult.Failure ?: return result
-        return when (failure.issue) {
-            AuthIssue.Conflict -> failure.copy(issue = AuthIssue.InterviewVersionConflict)
-            AuthIssue.InvalidVacancyTransition -> failure.copy(issue = AuthIssue.InterviewActionUnavailable)
-            else -> failure
-        }
+        return result.withInterviewConflict()
     }
 
     override suspend fun publishInterviewSlot(accessToken: String, role: UserRole, id: UUID, start: Instant, end: Instant): AuthResult<InterviewSlot> {
@@ -376,6 +416,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         400 -> when (problem?.code) {
             "registration_failed" -> AuthIssue.RegistrationFailed
             "invalid_participant" -> AuthIssue.InvalidInterviewParticipant
+            "invalid_evaluation" -> AuthIssue.InvalidEvaluation
             "invalid_plan" -> AuthIssue.InvalidInterviewPlan
             "invalid_assignee" -> AuthIssue.InvalidStageAssignee
             "rejection_reason_required" -> AuthIssue.RejectionReasonRequired
@@ -391,6 +432,8 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
         409 -> when (problem?.code) {
+            "evaluation_exists" -> AuthIssue.EvaluationExists
+            "evaluation_incomplete" -> AuthIssue.EvaluationIncomplete
             "slot_taken" -> AuthIssue.InterviewSlotTaken
             "slot_exists" -> AuthIssue.InterviewSlotExists
             "schedule_conflict" -> AuthIssue.InterviewScheduleConflict
@@ -501,6 +544,15 @@ private fun SessionPageResponse?.toPage(): SessionPage {
         },
         page, pageSize, total,
     )
+}
+
+private fun <T> AuthResult<T>.withInterviewConflict(): AuthResult<T> {
+    val failure = this as? AuthResult.Failure ?: return this
+    return when (failure.issue) {
+        AuthIssue.Conflict -> failure.copy(issue = AuthIssue.InterviewVersionConflict)
+        AuthIssue.InvalidVacancyTransition -> failure.copy(issue = AuthIssue.InterviewActionUnavailable)
+        else -> failure
+    }
 }
 
 private fun String.bearer() = "Bearer $this"

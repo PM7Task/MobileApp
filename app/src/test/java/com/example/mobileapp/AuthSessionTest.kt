@@ -19,6 +19,8 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
+import com.example.mobileapp.domain.EvaluationDraft
+import com.example.mobileapp.domain.EvaluationStatus
 import com.example.mobileapp.domain.InterviewCriterion
 import com.example.mobileapp.domain.InterviewSchedule
 import com.example.mobileapp.domain.InterviewSlot
@@ -1500,6 +1502,64 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun evaluationUsesOwnDraftVersionsAndRejectsPrematureDisclosure() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 485)
+        val member = UUID(0, 486)
+        val other = UUID(0, 487)
+        val evaluation = UUID(0, 488)
+        val criterion = UUID(0, 489)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.evaluationRound(candidate, id))
+        server.enqueue(tokens("evaluator", membership = member, role = "interviewer"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(member))
+        server.takeRequest()
+        val caller = (session.state.value as SessionState.Active).account
+        fun item(owner: UUID, status: String, version: Int) =
+            """{"id":"$evaluation","interviewId":"$id","evaluatorMembershipId":"$owner","criteriaScores":[{"criterionId":"$criterion","score":4}],"comment":"Reasoning","status":"$status","version":$version}"""
+        server.enqueue(MockResponse().setBody("""{"interviewId":"$id","planVersion":2,"version":1,"outcome":null,"items":[${item(other,"submitted",2)}]}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.evaluationRound(caller, id))
+        assertEquals("/api/v1/interviews/$id/evaluations", server.takeRequest().path)
+
+        val draft = EvaluationDraft(mapOf(criterion to 4), " Reasoning ")
+        server.enqueue(MockResponse().setResponseCode(201).setBody(item(member, "draft", 1)))
+        val saved = (session.saveEvaluation(caller, id, null, draft) as AuthResult.Success).value
+        val create = server.takeRequest()
+        val body = """{"criteriaScores":[{"criterionId":"$criterion","score":4}],"comment":"Reasoning"}"""
+        assertEquals("POST", create.method)
+        assertEquals("/api/v1/interviews/$id/evaluations", create.path)
+        assertEquals(body, create.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(item(member, "draft", 2)))
+        val revised = (session.saveEvaluation(caller, id, saved, draft) as AuthResult.Success).value
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("/api/v1/interviews/$id/evaluations/$evaluation", patch.path)
+        assertEquals("""{"version":1,"draft":$body}""", patch.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(item(member, "submitted", 3)))
+        val submitted = (session.submitEvaluation(caller, revised) as AuthResult.Success).value
+        assertEquals(EvaluationStatus.Submitted, submitted.status)
+        val send = server.takeRequest()
+        assertEquals("POST", send.method)
+        assertEquals("/api/v1/interviews/$id/evaluations/$evaluation/submit", send.path)
+        assertEquals("""{"version":2}""", send.body.readUtf8())
+
+        val managerId = UUID(0, 490)
+        server.enqueue(tokens("evaluation-manager", membership = managerId, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(managerId))
+        server.takeRequest()
+        val managerAccount = (session.state.value as SessionState.Active).account
+        val outcome = """{"decision":"advance","reason":"Meets criteria","overrideReason":null,"missingEvaluatorMembershipIds":[],"closedAt":"2026-12-07T05:00:00Z"}"""
+        server.enqueue(MockResponse().setBody("""{"interviewId":"$id","planVersion":2,"version":2,"outcome":$outcome,"items":[${item(other,"locked",4)}]}"""))
+        val closed = (session.evaluationRound(managerAccount, id) as AuthResult.Success).value
+        assertEquals(other, closed.items.single().membershipId)
+        assertEquals(EvaluationStatus.Locked, closed.items.single().status)
+        assertEquals("Meets criteria", closed.outcome?.reason)
+        server.takeRequest()
     }
 
     @Test

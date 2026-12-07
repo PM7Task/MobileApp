@@ -33,6 +33,7 @@ import com.example.mobileapp.feature.account.InterviewDetails
 import com.example.mobileapp.feature.account.ScheduleInterviewScreen
 import com.example.mobileapp.feature.account.InterviewSlotsRoute
 import com.example.mobileapp.feature.account.InterviewPlanScreen
+import com.example.mobileapp.feature.account.InterviewEvaluationScreen
 import com.example.mobileapp.domain.canReadInterviewPlan
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
 import com.example.mobileapp.domain.AuthResult
@@ -105,6 +106,7 @@ private const val INTERVIEWS = "account-interviews"
 private const val INTERVIEW = "account-interview"
 private const val INTERVIEW_SLOTS = "interview-slots"
 private const val INTERVIEW_PLAN = "interview-plan"
+private const val INTERVIEW_EVALUATIONS = "interview-evaluations"
 private const val SCHEDULE_INTERVIEW = "schedule-interview"
 
 @Composable
@@ -398,8 +400,24 @@ private fun WorkspaceNavigation(
                     },
                     onSlots = { navigation.open("$INTERVIEW_SLOTS/$id") },
                     onPlan = if (account.context.role.canReadInterviewPlan) ({ navigation.open("$INTERVIEW_PLAN/$id") }) else null,
+                    onEvaluations = if (account.context.role.canReadInterviewPlan) ({ navigation.open("$INTERVIEW_EVALUATIONS/$id") }) else null,
                     onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
                 )
+            }
+            if (account.context.role.canReadInterviewPlan) composable("$INTERVIEW_EVALUATIONS/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+                if (id != null) {
+                    val canWrite = account.context.role == UserRole.Interviewer
+                    InterviewEvaluationScreen(
+                        membership = account.context.membershipId.takeIf { canWrite },
+                        loadInterview = { auth.interview(account, id) },
+                        loadPlan = { auth.interviewPlan(account, id) },
+                        loadRound = { auth.evaluationRound(account, id) },
+                        save = if (canWrite) ({ previous, draft -> auth.saveEvaluation(account, id, previous, draft) }) else null,
+                        submit = if (canWrite) ({ evaluation -> auth.submitEvaluation(account, evaluation) }) else null,
+                        onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
+                    )
+                }
             }
             if (account.context.role.canReadInterviewPlan) composable("$INTERVIEW_PLAN/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
