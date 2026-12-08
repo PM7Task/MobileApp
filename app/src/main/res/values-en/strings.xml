@@ -706,4 +706,18 @@
     <string name="assessment_exists">The assessment changed. Review the updated details.</string>
     <string name="assessment_version_conflict">This action is no longer available for the assessment or application.</string>
     <string name="assessment_action_unavailable">undefined</string>
+    <string name="assessment_answer">Answer</string>
+    <string name="assessment_no_answer">No answer</string>
+    <string name="assessment_answers_hint">Answer required questions before submitting.</string>
+    <string name="assessment_submit">Submit answers</string>
+    <string name="assessment_submit_confirm">Review your answers before submitting. They will be saved with the assessment.</string>
+    <string name="assessment_review">Complete review</string>
+    <string name="assessment_review_confirm">Confirm the scores and review comment.</string>
+    <string name="assessment_score">Score</string>
+    <string name="assessment_review_comment">Review comment</string>
+    <string name="assessment_score_value">%1$s — %2$d of %3$d</string>
+    <string name="assessment_score_missing">%1$s — score missing</string>
+    <string name="assessment_review_date">Reviewed: %1$s</string>
+    <string name="assessment_answers_invalid">Check required answers and selected options.</string>
+    <string name="assessment_scores_invalid">Enter a score within the range for each criterion and add a comment.</string>
 </resources>

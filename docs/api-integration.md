@@ -1,6 +1,6 @@
 # Интеграция с API
 
-[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer e023389](https://github.com/PM7Task/TaskServer/blob/e023389f77baed0065c5b7f5cdf9637ebb350960/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
+[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer c2c12b3](https://github.com/PM7Task/TaskServer/blob/c2c12b33721c677bafb4555a66d3a05b3c13e717/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
 
 | Операция | Запрос | Результат |
 | --- | --- | --- |
@@ -125,7 +125,9 @@ Android вызывает `POST /api/v1/interviews/{id}/confirm`, `/cancel`, `/re
 
 Шаблоны заданий MOB-014 используют `GET` и `POST /api/v1/templates/assessment`, а также `GET`, `PATCH` и `DELETE /api/v1/templates/assessment/{id}`. HR и администратор читают каталог и редакции, администратор создаёт, версионирует и архивирует. Каталог передаёт `page`, `search`, `sort` и `type`. Чтение истории и архивация передают `version` в query, изменение передаёт её в теле.
 
-HR и руководитель читают `GET /api/v1/assessments`, кандидат — `GET /api/v1/me/assessments`. В списке отклика Android передаёт `applicationId`, в фильтре использует `status`. `GET /api/v1/assessments/{id}` декодируется отдельно для кандидата и сотрудников. HR назначает через `POST /api/v1/assessments`, передавая выбранные `templateId`, `templateVersion` и срок в UTC. Отмена через `POST /api/v1/assessments/{id}/cancel` отправляет версию задания и обязательную причину. `assessment_exists` означает открытое задание из того же шаблона. Снимок e023389 также публикует `/submit` и `/review`, которые остаются следующим срезом Android.
+HR и руководитель читают `GET /api/v1/assessments`, кандидат — `GET /api/v1/me/assessments`. В списке отклика Android передаёт `applicationId`, в фильтре использует `status`. `GET /api/v1/assessments/{id}` декодируется отдельно для кандидата и сотрудников. HR назначает через `POST /api/v1/assessments`, передавая выбранные `templateId`, `templateVersion` и срок в UTC. Отмена через `POST /api/v1/assessments/{id}/cancel` отправляет версию задания и обязательную причину. `assessment_exists` означает открытое задание из того же шаблона.
+
+`POST /api/v1/assessments/{id}/submit` отправляет версию задания и ответы кандидата. Валидация проверяет обязательные вопросы, тип ответа и принадлежность вариантов. HR и руководитель проверяют отправленное задание через `POST /api/v1/assessments/{id}/review` с версией, полным набором баллов от 0 до максимума каждого критерия и комментарием. Результат проверки доступен в служебной карточке. Кандидат видит свои ответы и статус. Сравнение опубликовано в c2c12b3 и остаётся следующим срезом Android.
 
 Коды из приглашения и восстановления вводятся вручную. Локальная доставка требует серверной настройки `AuthDelivery__Directory`. Содержимое кодов и пароли хранятся в памяти формы. `ProblemDetails` обрабатывается по статусу, коду и ключам полей.
 

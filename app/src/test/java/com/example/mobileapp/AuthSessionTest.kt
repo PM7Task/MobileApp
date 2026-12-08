@@ -19,6 +19,8 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
+import com.example.mobileapp.domain.AssessmentAnswer
+import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentTemplateRef
@@ -1510,6 +1512,69 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun assessmentsSubmitTypedAnswersAndReviewIncludesZeroWithoutLeakingScores() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 530)
+        val template = UUID(0, 531)
+        val application = UUID(0, 532)
+        val text = UUID(0, 533)
+        val selection = UUID(0, 534)
+        val optionA = UUID(0, 535)
+        val optionB = UUID(0, 536)
+        val criterion = UUID(0, 537)
+        val managerId = UUID(0, 538)
+        val whenSubmitted = "2026-12-08T06:00:00Z"
+        fun summary(status: String, version: Int, submittedAt: String = "null") =
+            """{"id":"$id","applicationId":"$application","title":"Task","type":"test","assignedAt":"2026-12-08T04:00:00Z","dueAt":"2099-12-08T05:00:00Z","status":"$status","version":$version,"submittedAt":$submittedAt}"""
+        val questions = """[{"id":"$text","prompt":"Explain","type":"freeText","required":true,"options":[]},{"id":"$selection","prompt":"Choose","type":"multipleChoice","required":true,"options":[{"id":"$optionA","text":"A"},{"id":"$optionB","text":"B"}]}]"""
+        server.enqueue(MockResponse().setBody("""{"assessment":${summary("assigned",1)},"instructions":"Read","questions":$questions}"""))
+        val detail = (session.assessment(candidate, id) as AuthResult.Success).value
+        server.takeRequest()
+        val answerA = AssessmentAnswer(text, " Response ")
+        val answerB = AssessmentAnswer(selection, optionIds = linkedSetOf(optionA, optionB))
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidAssessmentAnswers), session.submitAssessment(candidate, detail, listOf(answerA)))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidAssessmentAnswers),
+            session.submitAssessment(candidate, detail, listOf(answerA, answerB.copy(optionIds = setOf(text)))))
+        assertEquals(before, server.requestCount)
+
+        val answers = """[{"questionId":"$text","text":"Response","optionIds":null},{"questionId":"$selection","text":null,"optionIds":["$optionA","$optionB"]}]"""
+        val submitted = summary("submitted", 2, "\"$whenSubmitted\"")
+        server.enqueue(MockResponse().setBody(submitted))
+        assertEquals(AssessmentStatus.Submitted, (session.submitAssessment(candidate, detail, listOf(answerA, answerB)) as AuthResult.Success).value.status)
+        val submit = server.takeRequest()
+        assertEquals("/api/v1/assessments/$id/submit", submit.path)
+        assertEquals("""{"version":1,"answers":$answers}""", submit.body.readUtf8())
+
+        val staffFields = """"templateId":"$template","templateVersion":3,"instructions":"Read","questions":$questions,"criteria":[{"id":"$criterion","name":"Clarity","maxScore":5}],"cancellationReason":null,"answers":$answers"""
+        val review = """{"reviewedAt":"2026-12-08T06:15:00Z","comment":"Check reasoning","scores":[{"criterionId":"$criterion","score":0,"maxScore":5}]}"""
+        val reviewed = """{"assessment":${summary("reviewed",3,"\"$whenSubmitted\"")},$staffFields,"review":$review}"""
+        server.enqueue(MockResponse().setBody(reviewed))
+        val candidateResult = (session.assessment(candidate, id) as AuthResult.Success).value
+        assertEquals(null, candidateResult.staff)
+        assertEquals(listOf(answerA.copy(text = "Response"), answerB), candidateResult.answers)
+        server.takeRequest()
+
+        server.enqueue(tokens("assessment-review", membership = managerId, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(managerId))
+        server.takeRequest()
+        val manager = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody("""{"assessment":$submitted,$staffFields}"""))
+        val source = (session.assessment(manager, id) as AuthResult.Success).value
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidAssessmentScores),
+            session.reviewAssessment(manager, source, AssessmentReviewDraft(mapOf(criterion to 6), "Comment")))
+        server.enqueue(MockResponse().setBody(reviewed))
+        val saved = (session.reviewAssessment(manager, source, AssessmentReviewDraft(mapOf(criterion to 0),
+            " Check reasoning ")) as AuthResult.Success).value
+        assertEquals(AssessmentStatus.Reviewed, saved.status)
+        val request = server.takeRequest()
+        assertEquals("/api/v1/assessments/$id/review", request.path)
+        assertEquals("""{"version":2,"scores":[{"criterionId":"$criterion","score":0}],"comment":"Check reasoning"}""", request.body.readUtf8())
     }
 
     @Test

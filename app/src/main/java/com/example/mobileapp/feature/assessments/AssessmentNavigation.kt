@@ -55,6 +55,8 @@ internal fun NavGraphBuilder.assessmentRoutes(
         if (id != null) AssessmentDetailScreen(
             load = { auth.assessment(account, id) },
             cancel = if (isHr) ({ summary, reason -> auth.cancelAssessment(account, summary, reason) }) else null,
+            submit = if (account.context.role == UserRole.Candidate) ({ detail, answers -> auth.submitAssessment(account, detail, answers) }) else null,
+            review = if (isHr || account.context.role == UserRole.HiringManager) ({ detail, draft -> auth.reviewAssessment(account, detail, draft) }) else null,
             onBack = back, onLocalPermission = onLocalPermission,
         )
     }

@@ -708,4 +708,18 @@
     <string name="assessment_exists">По этому шаблону уже есть открытое задание для отклика.</string>
     <string name="assessment_version_conflict">Задание изменилось. Проверьте свежие данные.</string>
     <string name="assessment_action_unavailable">Это действие больше недоступно для задания или отклика.</string>
+    <string name="assessment_answer">Ответ</string>
+    <string name="assessment_no_answer">Ответ не дан</string>
+    <string name="assessment_answers_hint">Ответьте на обязательные вопросы перед отправкой.</string>
+    <string name="assessment_submit">Отправить ответы</string>
+    <string name="assessment_submit_confirm">Проверьте ответы перед отправкой. После отправки они сохранятся в задании.</string>
+    <string name="assessment_review">Завершить проверку</string>
+    <string name="assessment_review_confirm">Подтвердите выставленные баллы и комментарий.</string>
+    <string name="assessment_score">Балл</string>
+    <string name="assessment_review_comment">Комментарий к проверке</string>
+    <string name="assessment_score_value">%1$s — %2$d из %3$d</string>
+    <string name="assessment_score_missing">%1$s — балл отсутствует</string>
+    <string name="assessment_review_date">Проверено: %1$s</string>
+    <string name="assessment_answers_invalid">Проверьте обязательные ответы и выбранные варианты.</string>
+    <string name="assessment_scores_invalid">Укажите балл в допустимом диапазоне для каждого критерия и добавьте комментарий.</string>
 </resources>

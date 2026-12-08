@@ -11,6 +11,9 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.EvaluationClosure
+import com.example.mobileapp.domain.AssessmentAnswer
+import com.example.mobileapp.domain.AssessmentDetails
+import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentSummary
@@ -187,6 +190,12 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun assignAssessment(expected: Account, assignment: AssessmentAssignment) =
         manager.assignAssessment(expected, assignment)
+
+    suspend fun submitAssessment(expected: Account, detail: AssessmentDetails, answers: List<AssessmentAnswer>) =
+        manager.submitAssessment(expected, detail, answers)
+
+    suspend fun reviewAssessment(expected: Account, detail: AssessmentDetails, review: AssessmentReviewDraft) =
+        manager.reviewAssessment(expected, detail, review)
 
     suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
         manager.cancelAssessment(expected, assessment, reason)

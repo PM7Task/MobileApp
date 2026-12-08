@@ -706,4 +706,18 @@
     <string name="assessment_exists">Бұл өтінімнің осы үлгі бойынша ашық тапсырмасы бар.</string>
     <string name="assessment_version_conflict">Тапсырма өзгерді. Жаңартылған мәліметтерді қарап шығыңыз.</string>
     <string name="assessment_action_unavailable">Бұл әрекет тапсырма немесе өтінім үшін енді қолжетімді емес.</string>
+    <string name="assessment_answer">Жауап</string>
+    <string name="assessment_no_answer">Жауап берілмеген</string>
+    <string name="assessment_answers_hint">Жібермес бұрын міндетті сұрақтарға жауап беріңіз.</string>
+    <string name="assessment_submit">Жауаптарды жіберу</string>
+    <string name="assessment_submit_confirm">Жібермес бұрын жауаптарды тексеріңіз. Олар тапсырмада сақталады.</string>
+    <string name="assessment_review">Тексеруді аяқтау</string>
+    <string name="assessment_review_confirm">Қойылған балдар мен пікірді растаңыз.</string>
+    <string name="assessment_score">Балл</string>
+    <string name="assessment_review_comment">Тексеру бойынша пікір</string>
+    <string name="assessment_score_value">%1$s — %3$d ішінен %2$d</string>
+    <string name="assessment_score_missing">%1$s — балл қойылмаған</string>
+    <string name="assessment_review_date">Тексерілген уақыты: %1$s</string>
+    <string name="assessment_answers_invalid">Міндетті жауаптар мен таңдалған нұсқаларды тексеріңіз.</string>
+    <string name="assessment_scores_invalid">Әр критерийге рұқсат етілген аралықта балл қойып, пікір қосыңыз.</string>
 </resources>

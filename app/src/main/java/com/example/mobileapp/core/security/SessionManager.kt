@@ -5,6 +5,9 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.EvaluationClosure
+import com.example.mobileapp.domain.AssessmentAnswer
+import com.example.mobileapp.domain.AssessmentDetails
+import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentSummary
@@ -190,6 +193,12 @@ internal class SessionManager(
 
     suspend fun assignAssessment(expected: Account, assignment: AssessmentAssignment) =
         accountContextRequest(expected) { repository.assignAssessment(it, expected.context, assignment) }
+
+    suspend fun submitAssessment(expected: Account, detail: AssessmentDetails, answers: List<AssessmentAnswer>) =
+        accountContextRequest(expected) { repository.submitAssessment(it, expected.context, detail, answers) }
+
+    suspend fun reviewAssessment(expected: Account, detail: AssessmentDetails, review: AssessmentReviewDraft) =
+        accountContextRequest(expected) { repository.reviewAssessment(it, expected.context, detail, review) }
 
     suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
         accountContextRequest(expected) { repository.cancelAssessment(it, expected.context, assessment, reason) }

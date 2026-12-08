@@ -97,6 +97,10 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlan
+import com.example.mobileapp.domain.AssessmentAnswer
+import com.example.mobileapp.domain.AssessmentOption
+import com.example.mobileapp.domain.AssessmentQuestionType
+import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentStatus
@@ -827,7 +831,8 @@ class AuthNavigationTest {
             }
         }
         enter(R.string.recruiting_candidates_search, "Synthetic")
-        click(R.string.vacancies_find)
+        text(R.string.vacancies_find).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { searched == "Synthetic" }
         compose.onNodeWithText(card.name).performScrollTo().performClick()
         text(R.string.recruiting_candidate_card).assertIsDisplayed()
         text(R.string.recruiting_candidates_staff_intake).assertIsDisplayed()
@@ -1448,6 +1453,45 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun candidateAnswersRequiredQuestionAndConfirmsAssessmentSubmission() {
+        val id = UUID(0, 525)
+        val question = UUID(0, 526)
+        val first = UUID(0, 527)
+        val second = UUID(0, 528)
+        val item = AssessmentSummary(id, UUID(0, 529), "Candidate task", AssessmentType.Test,
+            Instant.EPOCH, Instant.parse("2099-12-08T05:00:00Z"), AssessmentStatus.Assigned, 1, null)
+        var current = AssessmentDetails(item, "Choose one", listOf(
+            AssessmentQuestion(question, "Options", AssessmentQuestionType.SingleChoice, true,
+                listOf(AssessmentOption(first, "First answer"), AssessmentOption(second, "Second answer"))),
+        ))
+        var sent: List<AssessmentAnswer>? = null
+        compose.setContent {
+            com.example.mobileapp.feature.assessments.AssessmentDetailScreen(
+                load = { AuthResult.Success(current) }, cancel = null,
+                submit = { detail, answers ->
+                    assertEquals(1, detail.summary.version)
+                    sent = answers
+                    val updated = item.copy(status = AssessmentStatus.Submitted, version = 2, submittedAt = Instant.EPOCH)
+                    current = current.copy(summary = updated, answers = answers)
+                    AuthResult.Success(updated)
+                },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.assessment_submit).assertIsNotEnabled()
+        compose.onNodeWithText("First answer").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Second answer").performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.assessment_submit).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(null, sent) }
+        text(R.string.staff_confirm).performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.assessment_submitted).performScrollTo().assertIsDisplayed()
+        text(R.string.assessment_submit).assertDoesNotExist()
+        compose.onNodeWithText("Second answer").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("First answer").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(AssessmentAnswer(question, optionIds = setOf(second))), sent) }
+    }
+
+    @Test
     fun assignAssessmentUsesSelectedOlderVersionAndOpensCreatedAssessment() {
         val source = StaffApplication(UUID(0, 514), UUID(0, 515), "Vacancy", UUID(0, 516), "Candidate", null,
             ApplicationStage.Screening, null, Instant.EPOCH, version = 1)
@@ -1921,6 +1965,12 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun assignAssessment(accessToken: String, context: AuthContext, assignment: AssessmentAssignment): AuthResult<AssessmentSummary> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun submitAssessment(accessToken: String, context: AuthContext, detail: AssessmentDetails, answers: List<AssessmentAnswer>): AuthResult<AssessmentSummary> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun reviewAssessment(accessToken: String, context: AuthContext, detail: AssessmentDetails, review: AssessmentReviewDraft): AuthResult<AssessmentSummary> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary> =

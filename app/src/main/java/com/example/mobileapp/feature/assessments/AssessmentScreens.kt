@@ -3,6 +3,7 @@ package com.example.mobileapp.feature.assessments
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,6 +27,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AssessmentAnswer
+import com.example.mobileapp.domain.AssessmentReviewDraft
+import com.example.mobileapp.domain.validFor
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentStatus
@@ -143,6 +147,8 @@ internal fun AssignAssessmentScreen(
 internal fun AssessmentDetailScreen(
     load: suspend () -> AuthResult<AssessmentDetails>,
     cancel: (suspend (AssessmentSummary, String) -> AuthResult<AssessmentSummary>)?,
+    submit: (suspend (AssessmentDetails, List<AssessmentAnswer>) -> AuthResult<AssessmentSummary>)? = null,
+    review: (suspend (AssessmentDetails, AssessmentReviewDraft) -> AuthResult<AssessmentSummary>)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -155,6 +161,7 @@ internal fun AssessmentDetailScreen(
     }
     val result = loaded?.takeIf { it.first == loadKey }?.second
     val detail = (result as? AuthResult.Success)?.value
+    var confirmation by remember { mutableStateOf<AssessmentConfirmation?>(null) }
     BackHandler(model.busy) {}
     AuthPage(R.string.assessment_detail, model.busy || result == null) {
         AuthFailure(outcome as? AuthResult.Failure ?: result as? AuthResult.Failure, onLocalPermission)
@@ -165,15 +172,26 @@ internal fun AssessmentDetailScreen(
             Text(stringResource(R.string.assessment_due, applicationDate(item.dueAt)))
             item.submittedAt?.let { Text(stringResource(R.string.assessment_submitted_at, applicationDate(it))) }
             Text(detail.instructions)
-            for (question in detail.questions) {
-                Text(question.prompt, style = MaterialTheme.typography.titleMedium)
-                if (question.required) Text(stringResource(R.string.assessment_question_required))
-                question.options.forEach { Text(it.text) }
+            AssessmentQuestionSection(
+                detail, if (submit != null && item.canSubmit(Instant.now())) model.answers(item.version) else null,
+                enabled = !model.busy, onEdit = { model.updateAnswer(item.version, it) },
+            )
+            if (submit != null && item.canSubmit(Instant.now())) {
+                val answers = model.answers(item.version)
+                val valid = answers.validFor(detail.questions)
+                if (!valid) Text(stringResource(R.string.assessment_answers_hint))
+                AuthButton(R.string.assessment_submit, !model.busy && valid) { confirmation = AssessmentConfirmation.Submit }
             }
             detail.staff?.let { data ->
                 Text(stringResource(R.string.templates_version, data.template.version))
                 Text(stringResource(R.string.assessment_criteria))
-                data.criteria.forEach { Text(stringResource(R.string.assessment_criterion_score, it.name, it.maxScore)) }
+                if (review != null && item.status == AssessmentStatus.Submitted) {
+                    val draft = model.review(item.version)
+                    AssessmentReviewEditor(data.criteria, draft, !model.busy) { model.updateReview(item.version, it) }
+                    AuthButton(R.string.assessment_review, !model.busy && draft.validFor(data.criteria)) {
+                        confirmation = AssessmentConfirmation.Review
+                    }
+                } else AssessmentReviewSummary(data)
                 data.cancellationReason?.let { Text(stringResource(R.string.assessment_cancel_reason, it)) }
             }
             if (cancel != null && item.canCancel(Instant.now())) {
@@ -193,6 +211,30 @@ internal fun AssessmentDetailScreen(
         AuthTextAction(R.string.staff_reload, !model.busy) { model.clearResult(); refresh++ }
         AuthTextAction(R.string.appearance_back, !model.busy, onBack)
     }
+
+    val action = confirmation
+    if (action != null && detail != null) AlertDialog(
+        onDismissRequest = { confirmation = null },
+        title = { Text(stringResource(action.title)) },
+        text = { Text(stringResource(action.message)) },
+        dismissButton = { AuthTextAction(R.string.auth_cancel) { confirmation = null } },
+        confirmButton = { AuthTextAction(R.string.staff_confirm, !model.busy) {
+            confirmation = null
+            if (action == AssessmentConfirmation.Submit && submit != null && detail.summary.canSubmit(Instant.now())) {
+                val answers = model.answers(detail.summary.version)
+                if (answers.validFor(detail.questions)) model.run { submit(detail, answers) }
+            }
+            if (action == AssessmentConfirmation.Review && review != null && detail.summary.status == AssessmentStatus.Submitted) {
+                val draft = model.review(detail.summary.version)
+                if (detail.staff?.criteria?.let(draft::validFor) == true) model.run { review(detail, draft) }
+            }
+        } },
+    )
+}
+
+private enum class AssessmentConfirmation(@get:StringRes val title: Int, @get:StringRes val message: Int) {
+    Submit(R.string.assessment_submit, R.string.assessment_submit_confirm),
+    Review(R.string.assessment_review, R.string.assessment_review_confirm),
 }
 
 @Composable
@@ -210,6 +252,27 @@ internal class AssessmentActionViewModel : ViewModel() {
     var result by mutableStateOf<AuthResult<AssessmentSummary>?>(null)
         private set
     private var delivered = false
+    private var answersVersion by mutableIntStateOf(0)
+    private var answersDraft by mutableStateOf(emptyList<AssessmentAnswer>())
+    private var reviewVersion by mutableIntStateOf(0)
+    private var reviewDraft by mutableStateOf(AssessmentReviewDraft())
+
+    fun answers(version: Int): List<AssessmentAnswer> = answersDraft.takeIf { answersVersion == version }.orEmpty()
+
+    fun updateAnswer(version: Int, answer: AssessmentAnswer) {
+        if (busy) return
+        val previous = answers(version).filterNot { it.questionId == answer.questionId }
+        answersVersion = version
+        answersDraft = if (answer.text.isNullOrBlank() && answer.optionIds.isEmpty()) previous else previous + answer
+    }
+
+    fun review(version: Int): AssessmentReviewDraft = reviewDraft.takeIf { reviewVersion == version } ?: AssessmentReviewDraft()
+
+    fun updateReview(version: Int, draft: AssessmentReviewDraft) {
+        if (busy) return
+        reviewVersion = version
+        reviewDraft = draft
+    }
     val uncertain: Boolean get() = (result as? AuthResult.Failure)?.issue in setOf(AuthIssue.Network, AuthIssue.Unavailable, AuthIssue.Unexpected)
 
     fun run(operation: suspend () -> AuthResult<AssessmentSummary>) {

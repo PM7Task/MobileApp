@@ -31,6 +31,9 @@ import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.OrganizationMember
+import com.example.mobileapp.domain.AssessmentAnswer
+import com.example.mobileapp.domain.AssessmentReviewDraft
+import com.example.mobileapp.domain.validFor
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentStatus
@@ -210,6 +213,48 @@ internal class ApiAuthRepository(
                 created.summary.dueAt == assignment.dueAt && created.summary.version == 1 && created.summary.status == AssessmentStatus.Assigned)
             created.summary
         }) { assignAssessment(accessToken.bearer(), body) }.withAssessmentConflict()
+    }
+
+    override suspend fun submitAssessment(
+        accessToken: String, context: AuthContext, detail: AssessmentDetails, answers: List<AssessmentAnswer>,
+    ): AuthResult<AssessmentSummary> {
+        if (context.role != UserRole.Candidate || !context.canReadAssessments()) return AuthResult.Failure(AuthIssue.Forbidden)
+        val current = detail.summary
+        if (!current.canSubmit(Instant.now()) || current.id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.AssessmentActionUnavailable)
+        if (!answers.validFor(detail.questions)) return AuthResult.Failure(AuthIssue.InvalidAssessmentAnswers)
+        val body = SubmitAssessmentBody(current.version, answers.map {
+            AssessmentAnswerBody(it.questionId.toString(), it.text?.trim(), it.optionIds.takeIf { ids -> ids.isNotEmpty() }?.map(UUID::toString))
+        })
+        return request(200, { response: AssessmentSummaryBody? ->
+            requireNotNull(response).toSummary().also {
+                require(it.id == current.id && it.applicationId == current.applicationId && it.version == current.version + 1 &&
+                    it.status == AssessmentStatus.Submitted && it.submittedAt != null)
+            }
+        }) { submitAssessment(accessToken.bearer(), current.id.toString(), body) }.withAssessmentConflict()
+    }
+
+    override suspend fun reviewAssessment(
+        accessToken: String, context: AuthContext, detail: AssessmentDetails, review: AssessmentReviewDraft,
+    ): AuthResult<AssessmentSummary> {
+        if (context.role !in setOf(UserRole.Hr, UserRole.HiringManager) || !context.canReadAssessments()) {
+            return AuthResult.Failure(AuthIssue.Forbidden)
+        }
+        val current = detail.summary
+        if (current.status != AssessmentStatus.Submitted || current.id == UUID(0, 0) || current.version !in 1 until Int.MAX_VALUE) {
+            return AuthResult.Failure(AuthIssue.AssessmentActionUnavailable)
+        }
+        val staff = detail.staff ?: return AuthResult.Failure(AuthIssue.InvalidAssessmentScores)
+        if (!review.validFor(staff.criteria)) return AuthResult.Failure(AuthIssue.InvalidAssessmentScores)
+        val body = ReviewAssessmentBody(current.version,
+            staff.criteria.map { AssessmentScoreInputBody(it.id.toString(), checkNotNull(review.scores[it.id])) }, review.comment.trim())
+        return request(200, { response: StaffAssessmentBody? ->
+            val saved = requireNotNull(response).toDetails()
+            val savedStaff = requireNotNull(saved.staff)
+            require(saved.summary.id == current.id && saved.summary.applicationId == current.applicationId &&
+                saved.summary.version == current.version + 1 && saved.summary.status == AssessmentStatus.Reviewed &&
+                savedStaff.template == staff.template && savedStaff.review?.comment == body.comment)
+            saved.summary
+        }) { reviewAssessment(accessToken.bearer(), current.id.toString(), body) }.withAssessmentConflict()
     }
 
     override suspend fun cancelAssessment(
@@ -565,6 +610,8 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         400 -> when (problem?.code) {
             "registration_failed" -> AuthIssue.RegistrationFailed
             "invalid_participant" -> AuthIssue.InvalidInterviewParticipant
+            "invalid_assessment_answers" -> AuthIssue.InvalidAssessmentAnswers
+            "invalid_assessment_scores" -> AuthIssue.InvalidAssessmentScores
             "invalid_assessment_template" -> AuthIssue.InvalidAssessmentTemplate
             "invalid_evaluation" -> AuthIssue.InvalidEvaluation
             "invalid_plan" -> AuthIssue.InvalidInterviewPlan

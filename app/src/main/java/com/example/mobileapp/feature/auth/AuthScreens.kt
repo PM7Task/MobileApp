@@ -186,6 +186,8 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
         AuthIssue.Conflict -> R.string.organization_version_conflict
         AuthIssue.DepartmentHierarchy -> R.string.department_invalid_parent
         AuthIssue.MergeIdentityConflict -> R.string.candidate_merge_identity_conflict
+        AuthIssue.InvalidAssessmentAnswers -> R.string.assessment_answers_invalid
+        AuthIssue.InvalidAssessmentScores -> R.string.assessment_scores_invalid
         AuthIssue.AssessmentExists -> R.string.assessment_exists
         AuthIssue.AssessmentVersionConflict -> R.string.assessment_version_conflict
         AuthIssue.AssessmentActionUnavailable -> R.string.assessment_action_unavailable

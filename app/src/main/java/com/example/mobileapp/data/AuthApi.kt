@@ -112,6 +112,14 @@ internal interface AuthApi {
     @POST("api/v1/assessments")
     suspend fun assignAssessment(@Header("Authorization") bearer: String, @Body body: AssignAssessmentBody): Response<StaffAssessmentBody>
 
+    @POST("api/v1/assessments/{id}/submit")
+    suspend fun submitAssessment(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: SubmitAssessmentBody): Response<AssessmentSummaryBody>
+
+    @POST("api/v1/assessments/{id}/review")
+    suspend fun reviewAssessment(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: ReviewAssessmentBody): Response<StaffAssessmentBody>
+
     @POST("api/v1/assessments/{id}/cancel")
     suspend fun cancelAssessment(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: CancelAssessmentBody): Response<AssessmentSummaryBody>
