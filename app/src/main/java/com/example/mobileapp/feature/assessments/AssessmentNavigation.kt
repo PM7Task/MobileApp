@@ -7,6 +7,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.AssessmentTemplateRef
+import com.example.mobileapp.feature.applications.openStaffApplication
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.canReadAssessments
@@ -18,6 +20,7 @@ private const val LIST = "assessments"
 private const val DETAIL = "assessment-detail"
 private const val PICK = "assessment-pick"
 private const val ASSIGN = "assessment-assign"
+private const val COMPARISON = "assessment-comparison"
 
 internal fun NavController.openAssessments(applicationId: UUID? = null) {
     navigate(if (applicationId == null) LIST else "$LIST?applicationId=$applicationId") { launchSingleTop = true }
@@ -32,6 +35,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
 ) {
     if (!account.context.role.canReadAssessments) return
     val isHr = account.context.role == UserRole.Hr
+    val canCompare = loadSource != null && (isHr || account.context.role == UserRole.HiringManager)
     val back: () -> Unit = { navigation.popBackStack() }
     val arguments = listOf(navArgument("applicationId") {
         type = NavType.StringType
@@ -57,6 +61,25 @@ internal fun NavGraphBuilder.assessmentRoutes(
             cancel = if (isHr) ({ summary, reason -> auth.cancelAssessment(account, summary, reason) }) else null,
             submit = if (account.context.role == UserRole.Candidate) ({ detail, answers -> auth.submitAssessment(account, detail, answers) }) else null,
             review = if (isHr || account.context.role == UserRole.HiringManager) ({ detail, draft -> auth.reviewAssessment(account, detail, draft) }) else null,
+            onCompare = if (canCompare) ({ applicationId, template ->
+                navigation.navigate("$COMPARISON/$applicationId/${template.id}/${template.version}") { launchSingleTop = true }
+            }) else null,
+            onBack = back, onLocalPermission = onLocalPermission,
+        )
+    }
+    if (canCompare) composable("$COMPARISON/{applicationId}/{templateId}/{version}") { entry ->
+        val application = entry.arguments?.getString("applicationId")?.asUuid()
+        val template = entry.arguments?.getString("templateId")?.asUuid()
+        val version = entry.arguments?.getString("version")?.toIntOrNull()?.takeIf { it > 0 }
+        if (application != null && template != null && version != null) CandidateComparisonScreen(
+            load = { page, query ->
+                when (val source = loadSource(application)) {
+                    is AuthResult.Success -> auth.candidateComparison(account, source.value.vacancyId, AssessmentTemplateRef(template, version), page, query)
+                    is AuthResult.Failure -> source
+                }
+            },
+            onOpenApplication = navigation::openStaffApplication,
+            onOpenAssessment = { navigation.navigate("$DETAIL/$it") { launchSingleTop = true } },
             onBack = back, onLocalPermission = onLocalPermission,
         )
     }

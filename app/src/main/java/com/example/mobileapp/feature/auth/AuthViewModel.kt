@@ -14,6 +14,7 @@ import com.example.mobileapp.domain.EvaluationClosure
 import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
+import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentSummary
@@ -181,6 +182,9 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot) =
         bookingAttempts.bookInterview(manager, expected, id, slot)
+
+    suspend fun candidateComparison(expected: Account, vacancyId: UUID, template: AssessmentTemplateRef, page: Int, query: CandidateComparisonQuery) =
+        manager.candidateComparison(expected, vacancyId, template, page, query)
 
     suspend fun assessments(expected: Account, page: Int, applicationId: UUID?, status: AssessmentStatus?) =
         manager.assessments(expected, page, applicationId, status)

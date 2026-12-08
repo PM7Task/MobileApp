@@ -95,6 +95,11 @@ internal interface AuthApi {
     suspend fun publishInterviewSlot(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: PublishInterviewSlotBody): Response<InterviewSlotBody>
 
+    @GET("api/v1/vacancies/{id}/candidate-comparison")
+    suspend fun candidateComparison(@Header("Authorization") bearer: String, @Path("id") vacancyId: String,
+        @Query("templateId") templateId: String, @Query("templateVersion") templateVersion: Int,
+        @Query("page") page: Int, @Query("search") search: String?, @Query("sort") sort: String): Response<CandidateComparisonBody>
+
     @GET("api/v1/me/assessments")
     suspend fun candidateAssessments(@Header("Authorization") bearer: String, @Query("page") page: Int,
         @Query("applicationId") applicationId: String?, @Query("status") status: String?): Response<AccountPageResponse<AssessmentSummaryBody>>

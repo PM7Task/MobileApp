@@ -35,6 +35,7 @@ import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentSummary
 import com.example.mobileapp.domain.AssessmentTemplate
+import com.example.mobileapp.domain.AssessmentTemplateRef
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.StaffApplication
@@ -149,6 +150,7 @@ internal fun AssessmentDetailScreen(
     cancel: (suspend (AssessmentSummary, String) -> AuthResult<AssessmentSummary>)?,
     submit: (suspend (AssessmentDetails, List<AssessmentAnswer>) -> AuthResult<AssessmentSummary>)? = null,
     review: (suspend (AssessmentDetails, AssessmentReviewDraft) -> AuthResult<AssessmentSummary>)? = null,
+    onCompare: ((UUID, AssessmentTemplateRef) -> Unit)? = null,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
 ) {
@@ -184,6 +186,7 @@ internal fun AssessmentDetailScreen(
             }
             detail.staff?.let { data ->
                 Text(stringResource(R.string.templates_version, data.template.version))
+                onCompare?.let { open -> AuthTextAction(R.string.comparison_title, !model.busy) { open(item.applicationId, data.template) } }
                 Text(stringResource(R.string.assessment_criteria))
                 if (review != null && item.status == AssessmentStatus.Submitted) {
                     val draft = model.review(item.version)
@@ -290,7 +293,7 @@ internal class AssessmentActionViewModel : ViewModel() {
 }
 
 @StringRes
-private fun assessmentStatusLabel(status: AssessmentStatus?) = when (status) {
+internal fun assessmentStatusLabel(status: AssessmentStatus?) = when (status) {
     AssessmentStatus.Assigned -> R.string.assessment_assigned
     AssessmentStatus.Submitted -> R.string.assessment_submitted
     AssessmentStatus.Reviewed -> R.string.assessment_reviewed

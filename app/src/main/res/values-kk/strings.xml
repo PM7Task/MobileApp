@@ -720,4 +720,11 @@
     <string name="assessment_review_date">Тексерілген уақыты: %1$s</string>
     <string name="assessment_answers_invalid">Міндетті жауаптар мен таңдалған нұсқаларды тексеріңіз.</string>
     <string name="assessment_scores_invalid">Әр критерийге рұқсат етілген аралықта балл қойып, пікір қосыңыз.</string>
+    <string name="comparison_title">Үміткерлерді салыстыру</string>
+    <string name="comparison_empty">Іздеу бойынша үміткерлер табылмады</string>
+    <string name="comparison_scroll">Барлық критерийді көру үшін кестені көлденең айналдырыңыз.</string>
+    <string name="comparison_candidate">Үміткер</string>
+    <string name="comparison_no_assessment">Тапсырма тағайындалмаған</string>
+    <string name="comparison_no_score">Баға жоқ</string>
+    <string name="comparison_score">%2$d ішінен %1$d</string>
 </resources>

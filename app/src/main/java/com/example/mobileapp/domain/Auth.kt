@@ -74,6 +74,8 @@ internal interface AuthRepository {
     suspend fun interviews(accessToken: String, role: UserRole, page: Int, window: InterviewWindow): AuthResult<AccountPage<Interview>>
     suspend fun interviewSlots(accessToken: String, role: UserRole, id: UUID, page: Int): AuthResult<AccountPage<InterviewSlot>>
     suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID): AuthResult<Unit>
+    suspend fun candidateComparison(accessToken: String, context: AuthContext, vacancyId: UUID, template: AssessmentTemplateRef,
+        page: Int, query: CandidateComparisonQuery): AuthResult<CandidateComparison>
     suspend fun assessments(accessToken: String, context: AuthContext, page: Int, applicationId: UUID?, status: AssessmentStatus?): AuthResult<AccountPage<AssessmentSummary>>
     suspend fun assessment(accessToken: String, context: AuthContext, id: UUID): AuthResult<AssessmentDetails>
     suspend fun assignAssessment(accessToken: String, context: AuthContext, assignment: AssessmentAssignment): AuthResult<AssessmentSummary>

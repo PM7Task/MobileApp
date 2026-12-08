@@ -34,6 +34,8 @@ import com.example.mobileapp.domain.OrganizationMember
 import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.validFor
+import com.example.mobileapp.domain.CandidateComparison
+import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentStatus
@@ -167,6 +169,22 @@ internal class ApiAuthRepository(
             require(parseUuid(receipt.interviewId) == id && parseUuid(receipt.slotId) == slot.id &&
                 Instant.parse(receipt.startAt) == slot.startAt && Instant.parse(receipt.endAt) == slot.endAt && receipt.version > 0)
         }) { bookInterview(accessToken.bearer(), id.toString(), key.toString(), BookInterviewBody(slot.id.toString())) }
+    }
+
+    override suspend fun candidateComparison(
+        accessToken: String, context: AuthContext, vacancyId: UUID, template: AssessmentTemplateRef, page: Int, query: CandidateComparisonQuery,
+    ): AuthResult<CandidateComparison> {
+        if (context.role !in setOf(UserRole.Hr, UserRole.HiringManager) || !context.canReadAssessments()) {
+            return AuthResult.Failure(AuthIssue.Forbidden)
+        }
+        if (vacancyId == UUID(0, 0) || template.id == UUID(0, 0) || template.version <= 0 ||
+            page < 1 || query.search.length > 128 || '\u0000' in query.search) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: CandidateComparisonBody? ->
+            requireNotNull(body).toComparison(vacancyId, template, page)
+        }) {
+            candidateComparison(accessToken.bearer(), vacancyId.toString(), template.id.toString(), template.version, page,
+                query.search.trim().takeIf(String::isNotEmpty), if (query.descending) "-name" else "name")
+        }
     }
 
     override suspend fun assessments(

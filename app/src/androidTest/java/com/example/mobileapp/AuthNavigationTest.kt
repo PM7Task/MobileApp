@@ -97,6 +97,9 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlan
+import com.example.mobileapp.domain.CandidateComparison
+import com.example.mobileapp.domain.CandidateComparisonQuery
+import com.example.mobileapp.domain.CandidateComparisonRow
 import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentOption
 import com.example.mobileapp.domain.AssessmentQuestionType
@@ -1453,6 +1456,31 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun comparisonShowsZeroAndMissingScoresAndOpensAssessment() {
+        val criterion = AssessmentCriterion(UUID(0, 539), "Clarity", 5)
+        val id = UUID(0, 540)
+        val original = CandidateComparisonRow(UUID(0, 541), UUID(0, 542), "First candidate", id,
+            AssessmentStatus.Reviewed, mapOf(criterion.id to 0))
+        val missing = CandidateComparisonRow(UUID(0, 543), UUID(0, 544), "Second candidate", null, null,
+            mapOf(criterion.id to null))
+        var opened: UUID? = null
+        compose.setContent {
+            com.example.mobileapp.feature.assessments.CandidateComparisonScreen(
+                load = { page, _ -> AuthResult.Success(CandidateComparison(AssessmentTemplateRef(UUID(0, 545), 2),
+                    "Case", listOf(criterion), AccountPage(listOf(original, missing), page, 20, 2))) },
+                onOpenApplication = {}, onOpenAssessment = { opened = it }, onBack = {}, onLocalPermission = {},
+            )
+        }
+        val zero = context.getString(R.string.comparison_score, 0, 5)
+        compose.onNodeWithText(zero).assertExists()
+        text(R.string.comparison_no_score).assertExists()
+        text(R.string.comparison_no_assessment).assertExists()
+        compose.onNode(hasText(context.getString(R.string.assessment_reviewed)) and hasClickAction())
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(id, opened) }
+    }
+
+    @Test
     fun candidateAnswersRequiredQuestionAndConfirmsAssessmentSubmission() {
         val id = UUID(0, 525)
         val question = UUID(0, 526)
@@ -1957,6 +1985,9 @@ class AuthNavigationTest {
             AuthResult.Success(AccountPage(emptyList<InterviewSlot>(), page, 20, 0))
         override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
             AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun candidateComparison(accessToken: String, context: AuthContext, vacancyId: UUID, template: AssessmentTemplateRef,
+            page: Int, query: CandidateComparisonQuery): AuthResult<CandidateComparison> = AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun assessments(accessToken: String, context: AuthContext, page: Int, applicationId: UUID?, status: AssessmentStatus?) =
             AuthResult.Success(AccountPage(emptyList<AssessmentSummary>(), page, 20, 0))

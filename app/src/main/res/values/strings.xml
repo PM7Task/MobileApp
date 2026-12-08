@@ -722,4 +722,11 @@
     <string name="assessment_review_date">Проверено: %1$s</string>
     <string name="assessment_answers_invalid">Проверьте обязательные ответы и выбранные варианты.</string>
     <string name="assessment_scores_invalid">Укажите балл в допустимом диапазоне для каждого критерия и добавьте комментарий.</string>
+    <string name="comparison_title">Сравнение кандидатов</string>
+    <string name="comparison_empty">По этому запросу нет кандидатов</string>
+    <string name="comparison_scroll">Прокрутите таблицу по горизонтали, чтобы увидеть все критерии.</string>
+    <string name="comparison_candidate">Кандидат</string>
+    <string name="comparison_no_assessment">Задание не назначено</string>
+    <string name="comparison_no_score">Нет оценки</string>
+    <string name="comparison_score">%1$d из %2$d</string>
 </resources>

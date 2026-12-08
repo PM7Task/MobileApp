@@ -19,6 +19,7 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
+import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.AssessmentAssignment
@@ -1512,6 +1513,43 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun candidateComparisonPinsRevisionAndDistinguishesZeroFromMissing() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val vacancy = UUID(0, 546)
+        val template = AssessmentTemplateRef(UUID(0, 547), 2)
+        val criterion = UUID(0, 548)
+        val member = UUID(0, 549)
+        val query = CandidateComparisonQuery(" Synthetic ", descending = true)
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.candidateComparison(candidate, vacancy, template, 2, query))
+        assertEquals(before, server.requestCount)
+        server.enqueue(tokens("comparison", membership = member, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(member))
+        server.takeRequest()
+        val manager = (session.state.value as SessionState.Active).account
+
+        fun response(version: Int = 2, score: String = "0") = """
+            {"vacancyId":"$vacancy","templateId":"${template.id}","templateVersion":$version,"title":"Case","criteria":[{"id":"$criterion","name":"Clarity","maxScore":5}],
+             "items":[{"applicationId":"${UUID(0,550)}","candidateId":"${UUID(0,551)}","displayName":"Synthetic one",
+              "assessmentId":"${UUID(0,552)}","assessmentStatus":"reviewed","scores":[{"criterionId":"$criterion","score":$score}]},
+             {"applicationId":"${UUID(0,553)}","candidateId":"${UUID(0,554)}","displayName":"Synthetic two",
+              "assessmentId":null,"assessmentStatus":null,"scores":[{"criterionId":"$criterion","score":null}]}],"page":2,"pageSize":20,"total":22}
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(response()))
+        val comparison = (session.candidateComparison(manager, vacancy, template, 2, query) as AuthResult.Success).value
+        assertEquals(listOf(0, null), comparison.candidates.items.map { it.scores.getValue(criterion) })
+        val sent = server.takeRequest()
+        assertEquals("/api/v1/vacancies/$vacancy/candidate-comparison?templateId=${template.id}&templateVersion=2&page=2&search=Synthetic&sort=-name", sent.path)
+        assertEquals("Bearer access-comparison", sent.getHeader("Authorization"))
+        for (invalid in listOf(response(version = 3), response(score = "6"))) {
+            server.enqueue(MockResponse().setBody(invalid))
+            assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.candidateComparison(manager, vacancy, template, 2, query))
+            server.takeRequest()
+        }
     }
 
     @Test

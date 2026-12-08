@@ -720,4 +720,11 @@
     <string name="assessment_review_date">Reviewed: %1$s</string>
     <string name="assessment_answers_invalid">Check required answers and selected options.</string>
     <string name="assessment_scores_invalid">Enter a score within the range for each criterion and add a comment.</string>
+    <string name="comparison_title">Candidate comparison</string>
+    <string name="comparison_empty">No candidates match this search</string>
+    <string name="comparison_scroll">Scroll the table horizontally to see every criterion.</string>
+    <string name="comparison_candidate">Candidate</string>
+    <string name="comparison_no_assessment">No assessment assigned</string>
+    <string name="comparison_no_score">No score</string>
+    <string name="comparison_score">%1$d of %2$d</string>
 </resources>

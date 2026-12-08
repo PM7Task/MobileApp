@@ -8,6 +8,7 @@ import com.example.mobileapp.domain.EvaluationClosure
 import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
+import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentSummary
@@ -184,6 +185,9 @@ internal class SessionManager(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot, key: UUID) =
         accountContextRequest(expected) { token -> repository.bookInterview(token, expected.context.role, id, slot, key) }
+
+    suspend fun candidateComparison(expected: Account, vacancyId: UUID, template: AssessmentTemplateRef, page: Int, query: CandidateComparisonQuery) =
+        accountContextRequest(expected) { repository.candidateComparison(it, expected.context, vacancyId, template, page, query) }
 
     suspend fun assessments(expected: Account, page: Int, applicationId: UUID?, status: AssessmentStatus?) =
         accountContextRequest(expected) { repository.assessments(it, expected.context, page, applicationId, status) }
