@@ -685,4 +685,27 @@
     <string name="assessment_template_conflict">Шаблон изменился. Проверьте последнюю версию перед редактированием.</string>
     <string name="assessment_template_check_catalog">Ответ сервера не получен. Проверьте каталог перед повторным созданием.</string>
     <string name="assessment_template_save">Сохранить шаблон</string>
+    <string name="assessments_title">Задания</string>
+    <string name="assessments_empty">Заданий пока нет</string>
+    <string name="assessment_assign">Назначить задание</string>
+    <string name="assessment_status">Статус задания</string>
+    <string name="assessment_due">Срок сдачи: %1$s</string>
+    <string name="assessment_deadline">Срок сдачи</string>
+    <string name="assessment_deadline_invalid">Укажите будущую дату и время.</string>
+    <string name="assessment_check_assignments">Ответ сервера не получен. Проверьте список заданий перед повторным назначением.</string>
+    <string name="assessment_detail">Задание</string>
+    <string name="assessment_submitted_at">Отправлено: %1$s</string>
+    <string name="assessment_cancel_reason">Причина отмены: %1$s</string>
+    <string name="assessment_cancel">Отменить задание</string>
+    <string name="assessment_reason">Причина отмены</string>
+    <string name="assessment_confirm_cancel">Подтвердить отмену</string>
+    <string name="assessment_assigned">Назначено</string>
+    <string name="assessment_submitted">Отправлено</string>
+    <string name="assessment_reviewed">Проверено</string>
+    <string name="assessment_expired">Срок истёк</string>
+    <string name="assessment_cancelled">Отменено</string>
+    <string name="assessment_all_statuses">Все статусы</string>
+    <string name="assessment_exists">По этому шаблону уже есть открытое задание для отклика.</string>
+    <string name="assessment_version_conflict">Задание изменилось. Проверьте свежие данные.</string>
+    <string name="assessment_action_unavailable">Это действие больше недоступно для задания или отклика.</string>
 </resources>

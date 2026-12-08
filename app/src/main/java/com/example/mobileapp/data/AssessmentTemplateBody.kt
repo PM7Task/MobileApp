@@ -51,10 +51,7 @@ internal class AssessmentTemplateBody(val id: String, val version: Int, val crea
         val content = draft.content
         val value = AssessmentTemplateDraft(draft.name, assessmentType(draft.type), content.instructions,
             content.questions.map { question ->
-                val type = requireNotNull(AssessmentQuestionType.entries.firstOrNull { it.wireName == question.type })
-                AssessmentQuestion(parseUuid(question.id), question.prompt, type, question.required, question.options.orEmpty().map {
-                    AssessmentOption(parseUuid(it.id), it.text)
-                })
+                question.toQuestion()
             }, content.criteria.map { AssessmentCriterion(parseUuid(it.id), it.name, it.maxScore) })
         require(value.valid)
         return AssessmentTemplate(templateRef(id, version), Instant.parse(createdAt), value)
@@ -73,4 +70,11 @@ private fun templateRef(id: String, version: Int): AssessmentTemplateRef {
     return AssessmentTemplateRef(parsed, version)
 }
 
-private fun assessmentType(wireName: String) = requireNotNull(AssessmentType.entries.firstOrNull { it.wireName == wireName })
+internal fun AssessmentQuestionBody.toQuestion(): AssessmentQuestion {
+    val questionType = requireNotNull(AssessmentQuestionType.entries.firstOrNull { it.wireName == type })
+    return AssessmentQuestion(parseUuid(id), prompt, questionType, required, options.orEmpty().map {
+        AssessmentOption(parseUuid(it.id), it.text)
+    })
+}
+
+internal fun assessmentType(wireName: String) = requireNotNull(AssessmentType.entries.firstOrNull { it.wireName == wireName })

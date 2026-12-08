@@ -97,6 +97,11 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlan
+import com.example.mobileapp.domain.AssessmentAssignment
+import com.example.mobileapp.domain.AssessmentDetails
+import com.example.mobileapp.domain.AssessmentStatus
+import com.example.mobileapp.domain.AssessmentSummary
+import com.example.mobileapp.domain.AssessmentType
 import com.example.mobileapp.domain.AssessmentCriterion
 import com.example.mobileapp.domain.AssessmentQuestion
 import com.example.mobileapp.domain.AssessmentTemplate
@@ -1443,6 +1448,41 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun assignAssessmentUsesSelectedOlderVersionAndOpensCreatedAssessment() {
+        val source = StaffApplication(UUID(0, 514), UUID(0, 515), "Vacancy", UUID(0, 516), "Candidate", null,
+            ApplicationStage.Screening, null, Instant.EPOCH, version = 1)
+        val id = UUID(0, 517)
+        val assignedId = UUID(0, 518)
+        var requested: AssessmentAssignment? = null
+        var opened: UUID? = null
+        compose.setContent {
+            com.example.mobileapp.feature.assessments.AssignAssessmentScreen(
+                loadSource = { AuthResult.Success(source) },
+                loadTemplate = { version ->
+                    AuthResult.Success(AssessmentTemplate(AssessmentTemplateRef(id, version ?: 2), Instant.EPOCH,
+                        AssessmentTemplateDraft(instructions = if (version == 1) "Earlier instructions" else "Current instructions")))
+                },
+                assign = { assignment ->
+                    requested = assignment
+                    AuthResult.Success(AssessmentSummary(assignedId, source.id, "Task", AssessmentType.Test, Instant.EPOCH,
+                        assignment.dueAt, AssessmentStatus.Assigned, 1, null))
+                },
+                onAssigned = { opened = it }, onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.templates_previous)
+        compose.onNodeWithText("Earlier instructions").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText(context.getString(R.string.assessment_assign)) and hasClickAction())
+            .assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { opened != null }
+        compose.runOnIdle {
+            assertEquals(AssessmentTemplateRef(id, 1), requested?.template)
+            assertEquals(source.id, requested?.applicationId)
+            assertEquals(assignedId, opened)
+        }
+    }
+
+    @Test
     fun assessmentTemplateHistoryIsReadOnlyAndConflictReloadsLatest() {
         val id = UUID(0, 506)
         val base = AssessmentTemplateDraft(name = "Current template", instructions = "Write an answer",
@@ -1873,6 +1913,18 @@ class AuthNavigationTest {
             AuthResult.Success(AccountPage(emptyList<InterviewSlot>(), page, 20, 0))
         override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
             AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun assessments(accessToken: String, context: AuthContext, page: Int, applicationId: UUID?, status: AssessmentStatus?) =
+            AuthResult.Success(AccountPage(emptyList<AssessmentSummary>(), page, 20, 0))
+
+        override suspend fun assessment(accessToken: String, context: AuthContext, id: UUID): AuthResult<AssessmentDetails> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun assignAssessment(accessToken: String, context: AuthContext, assignment: AssessmentAssignment): AuthResult<AssessmentSummary> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary> =
+            AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun assessmentTemplates(accessToken: String, context: AuthContext, page: Int, query: AssessmentTemplateQuery): AuthResult<AccountPage<AssessmentTemplateSummary>> =
             AuthResult.Failure(AuthIssue.Unexpected)

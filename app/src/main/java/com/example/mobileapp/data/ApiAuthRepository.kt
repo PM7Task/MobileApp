@@ -31,6 +31,12 @@ import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.OrganizationMember
+import com.example.mobileapp.domain.AssessmentAssignment
+import com.example.mobileapp.domain.AssessmentDetails
+import com.example.mobileapp.domain.AssessmentStatus
+import com.example.mobileapp.domain.AssessmentSummary
+import com.example.mobileapp.domain.canReadAssessments
+import com.example.mobileapp.domain.validAssessmentCancellation
 import com.example.mobileapp.domain.AssessmentTemplate
 import com.example.mobileapp.domain.AssessmentTemplateDraft
 import com.example.mobileapp.domain.AssessmentTemplateQuery
@@ -159,6 +165,71 @@ internal class ApiAuthRepository(
                 Instant.parse(receipt.startAt) == slot.startAt && Instant.parse(receipt.endAt) == slot.endAt && receipt.version > 0)
         }) { bookInterview(accessToken.bearer(), id.toString(), key.toString(), BookInterviewBody(slot.id.toString())) }
     }
+
+    override suspend fun assessments(
+        accessToken: String, context: AuthContext, page: Int, applicationId: UUID?, status: AssessmentStatus?,
+    ): AuthResult<AccountPage<AssessmentSummary>> {
+        if (!context.canReadAssessments()) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || applicationId == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<AssessmentSummaryBody>? ->
+            body.toAccountPage(AssessmentSummaryBody::toSummary).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.items.distinctBy(AssessmentSummary::id).size == it.items.size &&
+                    (applicationId == null || it.items.all { row -> row.applicationId == applicationId }) &&
+                    (status == null || it.items.all { row -> row.status == status }))
+            }
+        }) {
+            val bearer = accessToken.bearer()
+            if (context.role == UserRole.Candidate) candidateAssessments(bearer, page, applicationId?.toString(), status?.wireName)
+            else staffAssessments(bearer, page, applicationId?.toString(), status?.wireName)
+        }
+    }
+
+    override suspend fun assessment(accessToken: String, context: AuthContext, id: UUID): AuthResult<AssessmentDetails> {
+        if (!context.canReadAssessments()) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val bearer = accessToken.bearer()
+        return if (context.role == UserRole.Candidate) {
+            request(200, { body: CandidateAssessmentBody? ->
+                requireNotNull(body).toDetails().also { require(it.summary.id == id) }
+            }) { candidateAssessment(bearer, id.toString()) }
+        } else {
+            request(200, { body: StaffAssessmentBody? ->
+                requireNotNull(body).toDetails().also { require(it.summary.id == id) }
+            }) { staffAssessment(bearer, id.toString()) }
+        }
+    }
+
+    override suspend fun assignAssessment(accessToken: String, context: AuthContext, assignment: AssessmentAssignment): AuthResult<AssessmentSummary> {
+        if (context.role != UserRole.Hr || !context.canReadAssessments()) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!assignment.valid(Instant.now())) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val body = AssignAssessmentBody(assignment.applicationId.toString(), assignment.template.id.toString(),
+            assignment.template.version, assignment.dueAt.toString())
+        return request(201, { response: StaffAssessmentBody? ->
+            val created = requireNotNull(response).toDetails()
+            require(created.staff?.template == assignment.template && created.summary.applicationId == assignment.applicationId &&
+                created.summary.dueAt == assignment.dueAt && created.summary.version == 1 && created.summary.status == AssessmentStatus.Assigned)
+            created.summary
+        }) { assignAssessment(accessToken.bearer(), body) }.withAssessmentConflict()
+    }
+
+    override suspend fun cancelAssessment(
+        accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String,
+    ): AuthResult<AssessmentSummary> {
+        if (context.role != UserRole.Hr || !context.canReadAssessments()) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!assessment.canCancel(Instant.now()) || assessment.id == UUID(0, 0) || !reason.validAssessmentCancellation()) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        return request(200, { body: AssessmentSummaryBody? ->
+            requireNotNull(body).toSummary().also {
+                require(it.id == assessment.id && it.applicationId == assessment.applicationId &&
+                    it.version == assessment.version + 1 && it.status == AssessmentStatus.Cancelled)
+            }
+        }) { cancelAssessment(accessToken.bearer(), assessment.id.toString(), CancelAssessmentBody(assessment.version, reason.trim())) }
+            .withAssessmentConflict()
+    }
+
+    private fun AuthContext.canReadAssessments(): Boolean = role.canReadAssessments &&
+        if (role == UserRole.Candidate) organizationId == null && membershipId == null else organizationId != null && membershipId != null
 
     override suspend fun assessmentTemplates(accessToken: String, context: AuthContext, page: Int, query: AssessmentTemplateQuery): AuthResult<AccountPage<AssessmentTemplateSummary>> {
         if (!context.canReadAssessmentTemplates()) return AuthResult.Failure(AuthIssue.Forbidden)
@@ -511,6 +582,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
         409 -> when (problem?.code) {
+            "assessment_exists" -> AuthIssue.AssessmentExists
             "evaluations_missing" -> AuthIssue.EvaluationsMissing
             "evaluation_exists" -> AuthIssue.EvaluationExists
             "evaluation_incomplete" -> AuthIssue.EvaluationIncomplete
@@ -631,6 +703,15 @@ private fun <T> AuthResult<T>.withInterviewConflict(): AuthResult<T> {
     return when (failure.issue) {
         AuthIssue.Conflict -> failure.copy(issue = AuthIssue.InterviewVersionConflict)
         AuthIssue.InvalidVacancyTransition -> failure.copy(issue = AuthIssue.InterviewActionUnavailable)
+        else -> failure
+    }
+}
+
+private fun <T> AuthResult<T>.withAssessmentConflict(): AuthResult<T> {
+    val failure = this as? AuthResult.Failure ?: return this
+    return when (failure.issue) {
+        AuthIssue.Conflict -> failure.copy(issue = AuthIssue.AssessmentVersionConflict)
+        AuthIssue.InvalidVacancyTransition -> failure.copy(issue = AuthIssue.AssessmentActionUnavailable)
         else -> failure
     }
 }

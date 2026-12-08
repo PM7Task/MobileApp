@@ -19,6 +19,9 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
+import com.example.mobileapp.domain.AssessmentAssignment
+import com.example.mobileapp.domain.AssessmentStatus
+import com.example.mobileapp.domain.AssessmentTemplateRef
 import com.example.mobileapp.domain.AssessmentTemplateQuery
 import com.example.mobileapp.domain.AssessmentTemplateOrder
 import com.example.mobileapp.domain.AssessmentType
@@ -1507,6 +1510,57 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun assessmentsUseCandidateRouteAndHrPinsVersionAndCancels() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val application = UUID(0, 519)
+        val template = UUID(0, 520)
+        val id = UUID(0, 521)
+        val question = UUID(0, 522)
+        val criterion = UUID(0, 523)
+        val due = java.time.Instant.parse("2099-12-09T12:30:00Z")
+        val request = AssessmentAssignment(application, AssessmentTemplateRef(template, 2), due)
+        fun summary(status: String = "assigned", version: Int = 1) =
+            """{"id":"$id","applicationId":"$application","title":"Synthetic task","type":"test","assignedAt":"2026-12-08T04:00:00Z","dueAt":"$due","status":"$status","version":$version,"submittedAt":null}"""
+        val questions = """[{"id":"$question","prompt":"Explain","type":"freeText","required":true,"options":[]}]"""
+        val criteria = """[{"id":"$criterion","name":"Clarity","maxScore":5}]"""
+        val staff = """{"assessment":${summary()},"templateId":"$template","templateVersion":2,"instructions":"Give an example","questions":$questions,"criteria":$criteria,"cancellationReason":null}"""
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.assignAssessment(candidate, request))
+        server.enqueue(MockResponse().setBody("""{"items":[${summary()}],"page":1,"pageSize":20,"total":1}"""))
+        assertEquals(id, (session.assessments(candidate, 1, null, AssessmentStatus.Assigned) as AuthResult.Success).value.items.single().id)
+        assertEquals("/api/v1/me/assessments?page=1&status=assigned", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(staff))
+        val visible = (session.assessment(candidate, id) as AuthResult.Success).value
+        assertEquals(null, visible.staff)
+        assertEquals("Explain", visible.questions.single().prompt)
+        assertEquals("/api/v1/assessments/$id", server.takeRequest().path)
+
+        val member = UUID(0, 524)
+        server.enqueue(tokens("assign-hr", membership = member, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(member))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody("""{"items":[${summary()}],"page":1,"pageSize":20,"total":1}"""))
+        assertEquals(id, (session.assessments(hr, 1, application, null) as AuthResult.Success).value.items.single().id)
+        assertEquals("/api/v1/assessments?page=1&applicationId=$application", server.takeRequest().path)
+        server.enqueue(MockResponse().setResponseCode(201).setBody(staff))
+        val created = (session.assignAssessment(hr, request) as AuthResult.Success).value
+        val sent = server.takeRequest()
+        assertEquals("POST", sent.method)
+        assertEquals("/api/v1/assessments", sent.path)
+        assertEquals("""{"applicationId":"$application","templateId":"$template","templateVersion":2,"dueAt":"$due"}""", sent.body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.AssessmentVersionConflict), session.cancelAssessment(hr, created, "Obsolete"))
+        server.takeRequest()
+        server.enqueue(MockResponse().setBody(summary("cancelled", 2)))
+        val cancelled = (session.cancelAssessment(hr, created, " Obsolete ") as AuthResult.Success).value
+        assertEquals(AssessmentStatus.Cancelled, cancelled.status)
+        val cancel = server.takeRequest()
+        assertEquals("/api/v1/assessments/$id/cancel", cancel.path)
+        assertEquals("""{"version":1,"reason":"Obsolete"}""", cancel.body.readUtf8())
     }
 
     @Test

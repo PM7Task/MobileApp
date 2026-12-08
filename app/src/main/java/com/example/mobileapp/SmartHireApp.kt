@@ -34,6 +34,9 @@ import com.example.mobileapp.feature.account.ScheduleInterviewScreen
 import com.example.mobileapp.feature.account.InterviewSlotsRoute
 import com.example.mobileapp.feature.account.InterviewPlanScreen
 import com.example.mobileapp.domain.canReadAssessmentTemplates
+import com.example.mobileapp.domain.canReadAssessments
+import com.example.mobileapp.feature.assessments.assessmentRoutes
+import com.example.mobileapp.feature.assessments.openAssessments
 import com.example.mobileapp.feature.assessments.AssessmentTemplateCatalog
 import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
 import com.example.mobileapp.feature.account.InterviewEvaluationScreen
@@ -323,8 +326,12 @@ private fun WorkspaceNavigation(
         if (staffScope?.canReadTemplates == true && staffVacancies != null) {
             pipelineTemplateRoutes(navigation, staffScope, staffVacancies, onLocalPermission)
         }
+        assessmentRoutes(navigation, account, auth, if (staffScope?.canBrowse == true && staffApplications != null) {
+            { id -> staffApplications.detail(staffScope, id) }
+        } else null, onLocalPermission)
         if (staffScope?.canBrowse == true && staffApplications != null) {
             staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory, staffVacancies,
+                onAssessments = { id -> navigation.openAssessments(id) },
                 onScheduleInterview = { id -> navigation.open("$SCHEDULE_INTERVIEW/$id") })
             if (staffScope.role == UserRole.Hr) composable("$SCHEDULE_INTERVIEW/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
@@ -371,6 +378,7 @@ private fun WorkspaceNavigation(
                 onApplications = if (candidateApplications != null) ({ navigation.open(MY_APPLICATIONS) }) else null,
                 onStaffApplications = if (canReadStaffApplications) ({ navigation.openStaffApplications() }) else null,
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
+                onAssessments = if (account.context.role.canReadAssessments) ({ navigation.openAssessments() }) else null,
                 onAssessmentTemplates = if (account.context.role.canReadAssessmentTemplates) ({ navigation.open(ASSESSMENT_TEMPLATES) }) else null,
                 onPipelineTemplates = if (staffScope?.canReadTemplates == true && staffVacancies != null) {
                     { navigation.openPipelineTemplates() }

@@ -683,4 +683,27 @@
     <string name="assessment_template_conflict">Үлгі өзгерді. Өңдеуден бұрын соңғы нұсқаны қарап шығыңыз.</string>
     <string name="assessment_template_check_catalog">Сервер жауабы алынбады. Қайта жасамас бұрын каталогты тексеріңіз.</string>
     <string name="assessment_template_save">Үлгіні сақтау</string>
+    <string name="assessments_title">Тапсырмалар</string>
+    <string name="assessments_empty">Әзірге тапсырма жоқ</string>
+    <string name="assessment_assign">Тапсырма тағайындау</string>
+    <string name="assessment_status">Тапсырма күйі</string>
+    <string name="assessment_due">Тапсыру мерзімі: %1$s</string>
+    <string name="assessment_deadline">Тапсыру мерзімі</string>
+    <string name="assessment_deadline_invalid">Болашақ күн мен уақытты енгізіңіз.</string>
+    <string name="assessment_check_assignments">Сервер жауабы алынбады. Қайта тағайындамас бұрын тапсырмалар тізімін тексеріңіз.</string>
+    <string name="assessment_detail">Тапсырма</string>
+    <string name="assessment_submitted_at">Жіберілген уақыт: %1$s</string>
+    <string name="assessment_cancel_reason">Бас тарту себебі: %1$s</string>
+    <string name="assessment_cancel">Тапсырмадан бас тарту</string>
+    <string name="assessment_reason">Бас тарту себебі</string>
+    <string name="assessment_confirm_cancel">Бас тартуды растау</string>
+    <string name="assessment_assigned">Тағайындалды</string>
+    <string name="assessment_submitted">Жіберілді</string>
+    <string name="assessment_reviewed">Тексерілді</string>
+    <string name="assessment_expired">Мерзімі өтті</string>
+    <string name="assessment_cancelled">Бас тартылды</string>
+    <string name="assessment_all_statuses">Барлық күйлер</string>
+    <string name="assessment_exists">Бұл өтінімнің осы үлгі бойынша ашық тапсырмасы бар.</string>
+    <string name="assessment_version_conflict">Тапсырма өзгерді. Жаңартылған мәліметтерді қарап шығыңыз.</string>
+    <string name="assessment_action_unavailable">Бұл әрекет тапсырма немесе өтінім үшін енді қолжетімді емес.</string>
 </resources>

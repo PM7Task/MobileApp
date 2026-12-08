@@ -95,6 +95,27 @@ internal interface AuthApi {
     suspend fun publishInterviewSlot(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: PublishInterviewSlotBody): Response<InterviewSlotBody>
 
+    @GET("api/v1/me/assessments")
+    suspend fun candidateAssessments(@Header("Authorization") bearer: String, @Query("page") page: Int,
+        @Query("applicationId") applicationId: String?, @Query("status") status: String?): Response<AccountPageResponse<AssessmentSummaryBody>>
+
+    @GET("api/v1/assessments")
+    suspend fun staffAssessments(@Header("Authorization") bearer: String, @Query("page") page: Int,
+        @Query("applicationId") applicationId: String?, @Query("status") status: String?): Response<AccountPageResponse<AssessmentSummaryBody>>
+
+    @GET("api/v1/assessments/{id}")
+    suspend fun candidateAssessment(@Header("Authorization") bearer: String, @Path("id") id: String): Response<CandidateAssessmentBody>
+
+    @GET("api/v1/assessments/{id}")
+    suspend fun staffAssessment(@Header("Authorization") bearer: String, @Path("id") id: String): Response<StaffAssessmentBody>
+
+    @POST("api/v1/assessments")
+    suspend fun assignAssessment(@Header("Authorization") bearer: String, @Body body: AssignAssessmentBody): Response<StaffAssessmentBody>
+
+    @POST("api/v1/assessments/{id}/cancel")
+    suspend fun cancelAssessment(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: CancelAssessmentBody): Response<AssessmentSummaryBody>
+
     @GET("api/v1/templates/assessment")
     suspend fun assessmentTemplates(@Header("Authorization") bearer: String, @Query("page") page: Int,
         @Query("search") search: String?, @Query("sort") sort: String, @Query("type") type: String?): Response<AccountPageResponse<AssessmentTemplateSummaryBody>>

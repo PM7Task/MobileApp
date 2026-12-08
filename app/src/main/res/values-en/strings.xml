@@ -683,4 +683,27 @@
     <string name="assessment_template_conflict">The template changed. Review the latest version before editing.</string>
     <string name="assessment_template_check_catalog">The server response was lost. Check the catalog before creating another template.</string>
     <string name="assessment_template_save">Save template</string>
+    <string name="assessments_title">Assessments</string>
+    <string name="assessments_empty">No assessments yet</string>
+    <string name="assessment_assign">Assign assessment</string>
+    <string name="assessment_status">Assessment status</string>
+    <string name="assessment_due">Due: %1$s</string>
+    <string name="assessment_deadline">Deadline</string>
+    <string name="assessment_deadline_invalid">Enter a future date and time.</string>
+    <string name="assessment_check_assignments">The server response was lost. Check the assessment list before assigning again.</string>
+    <string name="assessment_detail">Assessment</string>
+    <string name="assessment_submitted_at">Submitted: %1$s</string>
+    <string name="assessment_cancel_reason">Cancellation reason: %1$s</string>
+    <string name="assessment_cancel">Cancel assessment</string>
+    <string name="assessment_reason">Cancellation reason</string>
+    <string name="assessment_confirm_cancel">Confirm cancellation</string>
+    <string name="assessment_assigned">Assigned</string>
+    <string name="assessment_submitted">Submitted</string>
+    <string name="assessment_reviewed">Reviewed</string>
+    <string name="assessment_expired">Expired</string>
+    <string name="assessment_cancelled">Cancelled</string>
+    <string name="assessment_all_statuses">This application already has an open assessment for this template.</string>
+    <string name="assessment_exists">The assessment changed. Review the updated details.</string>
+    <string name="assessment_version_conflict">This action is no longer available for the assessment or application.</string>
+    <string name="assessment_action_unavailable">undefined</string>
 </resources>

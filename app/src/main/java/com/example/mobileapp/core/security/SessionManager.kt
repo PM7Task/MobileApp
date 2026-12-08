@@ -5,6 +5,9 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.EvaluationClosure
+import com.example.mobileapp.domain.AssessmentAssignment
+import com.example.mobileapp.domain.AssessmentStatus
+import com.example.mobileapp.domain.AssessmentSummary
 import com.example.mobileapp.domain.AssessmentTemplateDraft
 import com.example.mobileapp.domain.AssessmentTemplateQuery
 import com.example.mobileapp.domain.AssessmentTemplateRef
@@ -178,6 +181,18 @@ internal class SessionManager(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot, key: UUID) =
         accountContextRequest(expected) { token -> repository.bookInterview(token, expected.context.role, id, slot, key) }
+
+    suspend fun assessments(expected: Account, page: Int, applicationId: UUID?, status: AssessmentStatus?) =
+        accountContextRequest(expected) { repository.assessments(it, expected.context, page, applicationId, status) }
+
+    suspend fun assessment(expected: Account, id: UUID) =
+        accountContextRequest(expected) { repository.assessment(it, expected.context, id) }
+
+    suspend fun assignAssessment(expected: Account, assignment: AssessmentAssignment) =
+        accountContextRequest(expected) { repository.assignAssessment(it, expected.context, assignment) }
+
+    suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
+        accountContextRequest(expected) { repository.cancelAssessment(it, expected.context, assessment, reason) }
 
     suspend fun assessmentTemplates(expected: Account, page: Int, query: AssessmentTemplateQuery) =
         accountContextRequest(expected) { repository.assessmentTemplates(it, expected.context, page, query) }
