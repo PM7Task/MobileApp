@@ -24,6 +24,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.OfferTerms
 import com.example.mobileapp.domain.OfferTemplate
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
@@ -101,6 +102,7 @@ internal fun OfferTemplateScreen(
     onCreated: (UUID) -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    onUse: ((OfferTemplate) -> Unit)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[OfferTemplateViewModel::class.java] }
@@ -109,7 +111,10 @@ internal fun OfferTemplateScreen(
         R.string.offer_template_detail, R.string.offer_template_save,
         R.string.offer_template_conflict, R.string.offer_template_check_catalog,
         OfferTemplateDraft::name, OfferTemplateDraft::valid,
-        renderDetails = { OfferTemplateDetails(it) },
+        renderDetails = { template ->
+            OfferTemplateDetails(template)
+            onUse?.let { select -> AuthButton(R.string.offer_use_template, !model.busy) { select(template) } }
+        },
         renderEditor = { draft, enabled, edit -> OfferTemplateEditor(draft, enabled, edit) },
     )
 }
@@ -119,22 +124,34 @@ private fun OfferTemplateDetails(template: OfferTemplate) {
     val draft = template.draft
     Text(draft.name, style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.templates_version, template.ref.version))
-    Text(stringResource(R.string.offer_template_compensation_value, draft.compensationMinor, draft.currency))
+    OfferTermsDetails(draft.terms)
+}
+
+@Composable
+internal fun OfferTermsDetails(terms: OfferTerms) {
+    Text(stringResource(R.string.offer_template_compensation_value, terms.compensationMinor, terms.currency))
     Text(stringResource(R.string.offer_template_conditions), style = MaterialTheme.typography.titleMedium)
-    Text(draft.conditions)
+    Text(terms.conditions)
 }
 
 @Composable
 private fun OfferTemplateEditor(draft: OfferTemplateDraft, enabled: Boolean, onEdit: (OfferTemplateDraft) -> Unit) {
     AuthTextField(draft.name, { onEdit(draft.copy(name = it.take(160))) }, R.string.offer_template_name, !enabled, null)
-    var compensation by remember { mutableStateOf(draft.compensationMinor.takeIf { it > 0 }?.toString().orEmpty()) }
-    val invalidCompensation = compensation.isNotEmpty() && draft.compensationMinor <= 0
+    OfferTermsFields(draft.terms, enabled) {
+        onEdit(draft.copy(compensationMinor = it.compensationMinor, currency = it.currency, conditions = it.conditions))
+    }
+}
+
+@Composable
+internal fun OfferTermsFields(terms: OfferTerms, enabled: Boolean, onEdit: (OfferTerms) -> Unit) {
+    var compensation by remember { mutableStateOf(terms.compensationMinor.takeIf { it > 0 }?.toString().orEmpty()) }
+    val invalidCompensation = compensation.isNotEmpty() && terms.compensationMinor <= 0
     OutlinedTextField(
         compensation,
         { value ->
             compensation = value
             val amount = compensation.takeIf { it.all { digit -> digit in '0'..'9' } }?.toLongOrNull()
-            onEdit(draft.copy(compensationMinor = amount ?: 0))
+            onEdit(terms.copy(compensationMinor = amount ?: 0))
         },
         Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
         label = { Text(stringResource(R.string.offer_template_compensation)) },
@@ -142,9 +159,9 @@ private fun OfferTemplateEditor(draft: OfferTemplateDraft, enabled: Boolean, onE
         supportingText = if (invalidCompensation) ({ Text(stringResource(R.string.offer_template_compensation_invalid)) }) else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
-    AuthTextField(draft.currency, { onEdit(draft.copy(currency = it.uppercase(Locale.ROOT).take(3))) },
+    AuthTextField(terms.currency, { onEdit(terms.copy(currency = it.uppercase(Locale.ROOT).take(3))) },
         R.string.offer_template_currency, !enabled, null)
-    OutlinedTextField(draft.conditions, { onEdit(draft.copy(conditions = it.take(8000))) },
+    OutlinedTextField(terms.conditions, { onEdit(terms.copy(conditions = it.take(8000))) },
         Modifier.fillMaxWidth(), enabled = enabled,
         label = { Text(stringResource(R.string.offer_template_conditions)) }, minLines = 3)
 }

@@ -129,6 +129,25 @@ internal interface AuthApi {
     suspend fun cancelAssessment(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: CancelAssessmentBody): Response<AssessmentSummaryBody>
 
+    @GET("api/v1/offers")
+    suspend fun staffOffers(@Header("Authorization") bearer: String, @Query("applicationId") applicationId: String,
+        @Query("page") page: Int, @Query("sort") sort: String): Response<AccountPageResponse<StaffOfferBody>>
+
+    @GET("api/v1/offers/{id}")
+    suspend fun staffOffer(@Header("Authorization") bearer: String, @Path("id") id: String): Response<StaffOfferBody>
+
+    @GET("api/v1/offers/{id}/versions")
+    suspend fun offerRevisions(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Query("page") page: Int): Response<AccountPageResponse<OfferRevisionBody>>
+
+    @POST("api/v1/offers")
+    suspend fun createStaffOffer(@Header("Authorization") bearer: String, @Header("Idempotency-Key") key: String,
+        @Body body: CreateStaffOfferBody): Response<StaffOfferBody>
+
+    @PATCH("api/v1/offers/{id}")
+    suspend fun updateStaffOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: UpdateStaffOfferBody): Response<StaffOfferBody>
+
     @GET("api/v1/templates/offer")
     suspend fun offerTemplates(@Header("Authorization") bearer: String, @Query("page") page: Int,
         @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<OfferTemplateSummaryBody>>

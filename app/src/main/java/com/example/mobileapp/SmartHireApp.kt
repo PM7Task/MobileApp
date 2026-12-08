@@ -42,6 +42,8 @@ import com.example.mobileapp.feature.assessments.AssessmentTemplateCatalog
 import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
 import com.example.mobileapp.feature.offers.offerTemplateRoutes
+import com.example.mobileapp.feature.offers.openStaffOffers
+import com.example.mobileapp.feature.offers.staffOfferRoutes
 import com.example.mobileapp.feature.account.InterviewEvaluationScreen
 import com.example.mobileapp.domain.canReadInterviewPlan
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
@@ -333,7 +335,9 @@ private fun WorkspaceNavigation(
             { id -> staffApplications.detail(staffScope, id) }
         } else null, onLocalPermission)
         if (staffScope?.canBrowse == true && staffApplications != null) {
+            staffOfferRoutes(navigation, account, auth, { id -> staffApplications.detail(staffScope, id) }, onLocalPermission)
             staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory, staffVacancies,
+                onOffers = navigation::openStaffOffers,
                 onAssessments = { id -> navigation.openAssessments(id) },
                 onScheduleInterview = { id -> navigation.open("$SCHEDULE_INTERVIEW/$id") })
             if (staffScope.role == UserRole.Hr) composable("$SCHEDULE_INTERVIEW/{id}") { entry ->

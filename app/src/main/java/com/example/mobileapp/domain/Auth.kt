@@ -44,7 +44,7 @@ internal enum class AuthIssue {
     InvalidInput, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
     RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy, InvalidVacancyTransition, InvalidHiringManager,
     InvalidPublicationUrl, PublicationExists, InvalidRecruiter, ApplicationExists, IdempotencyConflict,
-    RecruitingCandidateExists, InvalidPublication, MergeIdentityConflict, MergeApplicationConflict, VacancyNotOpen, InvalidPipeline, RejectionReasonRequired, AlreadyShortlisted, InvalidStageAssignee, InterviewScheduleConflict, InvalidInterviewParticipant, InterviewSlotTaken, InterviewSlotExists, InterviewVersionConflict, InterviewActionUnavailable, InvalidInterviewPlan, InvalidEvaluation, EvaluationExists, EvaluationIncomplete, EvaluationsMissing, InvalidAssessmentTemplate, AssessmentExists, AssessmentVersionConflict, AssessmentActionUnavailable, InvalidAssessmentAnswers, InvalidAssessmentScores,
+    RecruitingCandidateExists, InvalidPublication, MergeIdentityConflict, MergeApplicationConflict, VacancyNotOpen, InvalidPipeline, RejectionReasonRequired, AlreadyShortlisted, OfferExists, InvalidStageAssignee, InterviewScheduleConflict, InvalidInterviewParticipant, InterviewSlotTaken, InterviewSlotExists, InterviewVersionConflict, InterviewActionUnavailable, InvalidInterviewPlan, InvalidEvaluation, EvaluationExists, EvaluationIncomplete, EvaluationsMissing, InvalidAssessmentTemplate, AssessmentExists, AssessmentVersionConflict, AssessmentActionUnavailable, InvalidAssessmentAnswers, InvalidAssessmentScores,
 }
 
 internal enum class AuthField { Email, Password, DisplayName, MembershipId, Token }
@@ -82,6 +82,11 @@ internal interface AuthRepository {
     suspend fun submitAssessment(accessToken: String, context: AuthContext, detail: AssessmentDetails, answers: List<AssessmentAnswer>): AuthResult<AssessmentSummary>
     suspend fun reviewAssessment(accessToken: String, context: AuthContext, detail: AssessmentDetails, review: AssessmentReviewDraft): AuthResult<AssessmentSummary>
     suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary>
+    suspend fun staffOffers(accessToken: String, context: AuthContext, application: UUID, page: Int): AuthResult<AccountPage<StaffOffer>>
+    suspend fun staffOffer(accessToken: String, context: AuthContext, application: UUID, id: UUID): AuthResult<StaffOffer>
+    suspend fun offerRevisions(accessToken: String, context: AuthContext, id: UUID, page: Int): AuthResult<AccountPage<OfferRevision>>
+    suspend fun createStaffOffer(accessToken: String, context: AuthContext, command: CreateStaffOffer, key: UUID): AuthResult<StaffOffer>
+    suspend fun updateStaffOffer(accessToken: String, context: AuthContext, source: StaffOffer, changes: OfferChanges): AuthResult<StaffOffer>
     suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>>
     suspend fun offerTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<OfferTemplate>
     suspend fun saveOfferTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OfferTemplateDraft): AuthResult<OfferTemplate>

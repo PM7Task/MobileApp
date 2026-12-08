@@ -12,9 +12,8 @@ internal enum class OfferTemplateOrder(val wireName: String) {
 internal data class OfferTemplateDraft(
     val name: String = "", val compensationMinor: Long = 0, val currency: String = "", val conditions: String = "",
 ) {
-    val valid: Boolean get() = name.isNotBlank() && name.length <= 160 && '\u0000' !in name &&
-        compensationMinor > 0 && currency.matches(Regex("[A-Z]{3}")) &&
-        conditions.isNotBlank() && conditions.length <= 8000 && '\u0000' !in conditions
+    val terms: OfferTerms get() = OfferTerms(compensationMinor, currency, conditions)
+    val valid: Boolean get() = name.isNotBlank() && name.length <= 160 && '\u0000' !in name && terms.valid
 
     fun normalized(): OfferTemplateDraft = copy(name = name.trim(), conditions = conditions.trim())
 }

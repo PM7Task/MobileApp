@@ -25,6 +25,12 @@ import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentTemplateRef
+import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferChanges
+import com.example.mobileapp.domain.OfferTerms
+import com.example.mobileapp.domain.StaffOffer
+import java.time.Instant
+import java.time.LocalDate
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.VersionedTemplateRef
@@ -1667,6 +1673,87 @@ class AuthSessionTest {
         val cancel = server.takeRequest()
         assertEquals("/api/v1/assessments/$id/cancel", cancel.path)
         assertEquals("""{"version":1,"reason":"Obsolete"}""", cancel.body.readUtf8())
+    }
+
+    @Test
+    fun staffOfferDraftsUseApplicationScopeVersionAndIdempotencyKey() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val application = UUID(0, 572)
+        val id = UUID(0, 573)
+        val template = VersionedTemplateRef(UUID(0, 574), 2)
+        val key = UUID(0, 575)
+        val start = LocalDate.parse("2099-10-21")
+        val expiry = Instant.parse("2099-10-20T10:00:00.123456789Z")
+        val changes = OfferChanges(start, expiry, OfferTerms(Long.MAX_VALUE, "KZT", " Hybrid "))
+        val command = CreateStaffOffer(application, changes, template)
+        val path = "/api/v1/offers"
+        val templateJson = """{"id":"${template.id}","version":2}"""
+        val termsJson = """{"compensationMinor":${Long.MAX_VALUE},"currency":"KZT","conditions":"Hybrid"}"""
+        val compensation = termsJson.removePrefix("{").removeSuffix("}")
+        val expires = "2099-10-20T10:00:00.123456Z"
+        fun detail(version: Int, actions: String, expiresAt: String) =
+            """{"id":"$id","applicationId":"$application","version":$version,"revision":$version,"status":"draft",$compensation,"startDate":"$start","expiresAt":$expiresAt,"allowedActions":$actions,"template":$templateJson}"""
+
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.staffOffer(candidate, application, id))
+        val managerId = UUID(0, 576)
+        server.enqueue(tokens("offer-manager", membership = managerId, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(managerId))
+        server.takeRequest()
+        val manager = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody("""{"items":[${detail(1, "[]", "null")}],"page":1,"pageSize":20,"total":1}"""))
+        val listed = (session.staffOffers(manager, application, 1) as AuthResult.Success).value.items.single()
+        assertEquals(id, listed.id)
+        assertEquals(false, listed.canEditDraft)
+        assertEquals("$path?applicationId=$application&page=1&sort=-updatedAt", server.takeRequest().path)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.createStaffOffer(manager, command, key))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.updateStaffOffer(manager, listed, changes))
+
+        val hrId = UUID(0, 577)
+        server.enqueue(tokens("offer-draft-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        val body = detail(1, """["editDraft"]""", """"$expires"""")
+        server.enqueue(MockResponse().setResponseCode(201).setBody(body))
+        val created = (session.createStaffOffer(hr, command, key) as AuthResult.Success<StaffOffer>).value
+        val first = server.takeRequest()
+        assertEquals(path, first.path)
+        assertEquals("POST", first.method)
+        assertEquals(key.toString(), first.getHeader("Idempotency-Key"))
+        val firstBody = first.body.readUtf8()
+        assertEquals("""{"applicationId":"$application","startDate":"$start","expiresAt":"$expires","template":$templateJson,"terms":$termsJson}""", firstBody)
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(body))
+        assertEquals(AuthResult.Success(created), session.createStaffOffer(hr, command, key))
+        val retry = server.takeRequest()
+        assertEquals(key.toString(), retry.getHeader("Idempotency-Key"))
+        assertEquals(firstBody, retry.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"offer_exists"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.OfferExists), session.createStaffOffer(hr, command, UUID(0, 582)))
+        server.takeRequest()
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        val edit = changes.copy(terms = null, expiresAt = null)
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), session.updateStaffOffer(hr, created, edit))
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("$path/$id", patch.path)
+        assertEquals("""{"version":1,"startDate":"$start","expiresAt":null,"terms":null}""", patch.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(detail(2, """["editDraft"]""", "null")))
+        val revised = (session.updateStaffOffer(hr, created, edit) as AuthResult.Success).value
+        assertEquals(2, revised.revision)
+        assertEquals(created.terms, revised.terms)
+        server.takeRequest()
+        server.enqueue(MockResponse().setBody("""{"items":[{"revision":2,$compensation,"startDate":"$start","expiresAt":null,"createdAt":"2026-12-08T04:00:00Z","authorMembershipId":"$hrId","template":$templateJson}],"page":1,"pageSize":20,"total":2}"""))
+        val revision = (session.offerRevisions(hr, id, 1) as AuthResult.Success).value.items.single()
+        assertEquals(template, revision.template)
+        assertEquals("$path/$id/versions?page=1", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(body.replace(application.toString(), UUID(0, 578).toString())))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.staffOffer(hr, application, id))
+        assertEquals("$path/$id", server.takeRequest().path)
     }
 
     @Test

@@ -171,6 +171,7 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
     if (failure == null) return
     val label = when (failure.issue) {
         AuthIssue.InvalidInput -> R.string.auth_invalid_input
+        AuthIssue.OfferExists -> R.string.offer_exists
         AuthIssue.RegistrationFailed -> R.string.auth_registration_failed
         AuthIssue.Unauthorized -> if (signIn) R.string.auth_invalid_credentials else R.string.auth_session_expired
         AuthIssue.ContextRequired -> R.string.auth_context_required

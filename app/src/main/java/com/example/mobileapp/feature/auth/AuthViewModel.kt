@@ -15,6 +15,9 @@ import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.CandidateComparisonQuery
+import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferChanges
+import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.VersionedTemplateRef
@@ -206,6 +209,21 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
         manager.cancelAssessment(expected, assessment, reason)
+
+    suspend fun staffOffers(expected: Account, application: UUID, page: Int) =
+        manager.staffOffers(expected, application, page)
+
+    suspend fun staffOffer(expected: Account, application: UUID, id: UUID) =
+        manager.staffOffer(expected, application, id)
+
+    suspend fun offerRevisions(expected: Account, id: UUID, page: Int) =
+        manager.offerRevisions(expected, id, page)
+
+    suspend fun createStaffOffer(expected: Account, command: CreateStaffOffer, key: UUID) =
+        manager.createStaffOffer(expected, command, key)
+
+    suspend fun updateStaffOffer(expected: Account, source: StaffOffer, changes: OfferChanges) =
+        manager.updateStaffOffer(expected, source, changes)
 
     suspend fun offerTemplates(expected: Account, page: Int, search: String, order: OfferTemplateOrder) =
         manager.offerTemplates(expected, page, search, order)

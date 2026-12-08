@@ -1,0 +1,213 @@
+package com.example.mobileapp.feature.offers
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.example.mobileapp.R
+import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferChanges
+import com.example.mobileapp.domain.OfferRevision
+import com.example.mobileapp.domain.OfferStatus
+import com.example.mobileapp.domain.OfferTemplate
+import com.example.mobileapp.domain.StaffOffer
+import com.example.mobileapp.domain.VersionedTemplateRef
+import com.example.mobileapp.feature.account.DirectoryPagination
+import com.example.mobileapp.feature.applications.applicationDate
+import com.example.mobileapp.feature.auth.AuthButton
+import com.example.mobileapp.feature.auth.AuthFailure
+import com.example.mobileapp.feature.auth.AuthPage
+import com.example.mobileapp.feature.auth.AuthTextAction
+import com.example.mobileapp.feature.auth.AuthTextField
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.UUID
+
+@Composable
+internal fun StaffOfferListScreen(
+    load: suspend (Int) -> AuthResult<AccountPage<StaffOffer>>,
+    onOpen: (UUID) -> Unit, onCreate: (() -> Unit)?, onTemplate: (() -> Unit)?,
+    onBack: () -> Unit, onLocalPermission: () -> Unit,
+) = OfferPageList(R.string.offers_title, load, onBack, onLocalPermission, header = {
+    onCreate?.let { AuthButton(R.string.offer_new, onClick = it) }
+    onTemplate?.let { AuthTextAction(R.string.offer_from_template, onClick = it) }
+}) { item ->
+    Text(stringResource(offerStatusLabel(item.status)), style = MaterialTheme.typography.titleMedium)
+    OfferDates(item.startDate.toString(), item.expiresAt)
+    AuthTextAction(R.string.offer_open) { onOpen(item.id) }
+}
+
+@Composable
+internal fun StaffOfferDetailScreen(
+    load: suspend () -> AuthResult<StaffOffer>, onEdit: (() -> Unit)?, onHistory: () -> Unit,
+    onBack: () -> Unit, onLocalPermission: () -> Unit,
+) {
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val result by produceState<AuthResult<StaffOffer>?>(null, refresh) {
+        value = null
+        value = load()
+    }
+    AuthPage(R.string.offer_detail, result == null) {
+        when (val response = result) {
+            is AuthResult.Success -> {
+                val item = response.value
+                Text(stringResource(offerStatusLabel(item.status)), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.offer_revision, item.revision))
+                OfferDates(item.startDate.toString(), item.expiresAt)
+                OfferTemplateSource(item.template)
+                OfferTermsDetails(item.terms)
+                if (item.canEditDraft && onEdit != null) AuthButton(R.string.offer_edit, onClick = onEdit)
+                AuthTextAction(R.string.offer_history, onClick = onHistory)
+            }
+            is AuthResult.Failure -> {
+                AuthFailure(response, onLocalPermission)
+                AuthTextAction(R.string.auth_retry) { refresh++ }
+            }
+            null -> Unit
+        }
+        AuthTextAction(R.string.appearance_back, onClick = onBack)
+    }
+}
+
+@Composable
+internal fun OfferHistoryScreen(
+    load: suspend (Int) -> AuthResult<AccountPage<OfferRevision>>,
+    onBack: () -> Unit, onLocalPermission: () -> Unit,
+) = OfferPageList(R.string.offer_history, load, onBack, onLocalPermission) { item ->
+    Text(stringResource(R.string.offer_revision, item.revision), style = MaterialTheme.typography.titleMedium)
+    Text(applicationDate(item.createdAt))
+    OfferDates(item.startDate.toString(), item.expiresAt)
+    OfferTemplateSource(item.template)
+    OfferTermsDetails(item.terms)
+}
+
+@Composable
+private fun <T> OfferPageList(
+    @StringRes title: Int, load: suspend (Int) -> AuthResult<AccountPage<T>>,
+    onBack: () -> Unit, onLocalPermission: () -> Unit,
+    header: @Composable () -> Unit = {}, row: @Composable (T) -> Unit,
+) {
+    var page by rememberSaveable { mutableIntStateOf(1) }
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val result by produceState<AuthResult<AccountPage<T>>?>(null, page, refresh) {
+        value = null
+        value = load(page)
+    }
+    AuthPage(title, result == null) {
+        when (val response = result) {
+            is AuthResult.Success -> {
+                header()
+                if (response.value.items.isEmpty()) Text(stringResource(R.string.offer_empty))
+                response.value.items.forEach { item ->
+                    HorizontalDivider()
+                    row(item)
+                }
+                DirectoryPagination(response.value) { page = it }
+            }
+            is AuthResult.Failure -> {
+                AuthFailure(response, onLocalPermission)
+                AuthTextAction(R.string.auth_retry) { refresh++ }
+            }
+            null -> Unit
+        }
+        AuthTextAction(R.string.appearance_back, onClick = onBack)
+    }
+}
+
+@Composable
+internal fun OfferDraftScreen(
+    application: UUID, template: OfferTemplate?, existing: StaffOffer?,
+    create: (suspend (CreateStaffOffer, UUID) -> AuthResult<StaffOffer>)?,
+    update: (suspend (StaffOffer, OfferChanges) -> AuthResult<StaffOffer>)?,
+    onSaved: (UUID) -> Unit, onBack: () -> Unit, onLocalPermission: () -> Unit,
+    onReload: () -> Unit = onBack,
+) {
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val model = remember(owner) { ViewModelProvider(owner)[OfferDraftViewModel::class.java] }
+    LaunchedEffect(model) { model.initialize(existing, template) }
+    LaunchedEffect(model.saved) { model.saved?.let(onSaved) }
+    BackHandler(model.busy) {}
+
+    val editable = model.canEditFields
+    val now = Instant.now()
+    val changesValid = model.changes()?.validAt(now) == true
+    AuthPage(if (existing == null) R.string.offer_new else R.string.offer_edit, model.busy) {
+        AuthFailure(model.failure, onLocalPermission)
+        if (template != null) Text(stringResource(R.string.offer_template_selected, template.draft.name, template.ref.version))
+        OfferTemplateSource(existing?.template)
+        AuthTextField(model.startDate, { model.startDate = it }, R.string.offer_start_input, !editable, null)
+        if (model.startDate.isNotBlank() && parseOfferDate(model.startDate)?.let { it >= now.atOffset(ZoneOffset.UTC).toLocalDate() } != true) {
+            Text(stringResource(R.string.offer_start_invalid), color = MaterialTheme.colorScheme.error)
+        }
+        AuthTextField(model.expiresAt, { model.expiresAt = it }, R.string.offer_expiry_input, !editable, null)
+        if (model.expiresAt.isNotBlank() && parseOfferExpiry(model.expiresAt)?.let { it > now } != true) {
+            Text(stringResource(R.string.offer_expiry_invalid), color = MaterialTheme.colorScheme.error)
+        } else if (model.expiresAt.isBlank() && editable) {
+            Text(stringResource(R.string.offer_expiry_example, "2026-12-31T18:00:00Z"))
+        }
+        if (template != null || existing != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(model.useEnteredTerms, { model.useEnteredTerms = it }, enabled = editable)
+                Text(stringResource(R.string.offer_override_terms))
+            }
+        }
+        if (model.useEnteredTerms) OfferTermsFields(model.terms, editable) { model.terms = it }
+        else OfferTermsDetails(model.terms)
+
+        when {
+            model.needsReload -> AuthButton(R.string.offer_reload, onClick = onReload)
+            model.hasPendingCreate && create != null -> {
+                Text(stringResource(R.string.offer_retry_same))
+                AuthButton(R.string.auth_retry, !model.busy) { model.create(application, template, create) }
+            }
+            create != null -> AuthButton(R.string.offer_save, editable && changesValid) { model.create(application, template, create) }
+            existing != null && update != null ->
+                AuthButton(R.string.offer_save, editable && changesValid) { model.update(existing, update) }
+        }
+        AuthTextAction(R.string.appearance_back, !model.busy, onBack)
+    }
+}
+
+@Composable
+private fun OfferDates(startDate: String, expiresAt: Instant?) {
+    Text(stringResource(R.string.offer_start_value, startDate))
+    if (expiresAt != null) Text(stringResource(R.string.offer_expiry_value, applicationDate(expiresAt)))
+}
+
+@Composable
+private fun OfferTemplateSource(ref: VersionedTemplateRef?) {
+    if (ref != null) Text(stringResource(R.string.offer_template_source, ref.id.toString(), ref.version))
+}
+
+@StringRes
+private fun offerStatusLabel(status: OfferStatus) = when (status) {
+    OfferStatus.Draft -> R.string.offer_status_draft
+    OfferStatus.PendingApproval -> R.string.offer_status_pending
+    OfferStatus.Approved -> R.string.offer_status_approved
+    OfferStatus.Sent -> R.string.offer_status_sent
+    OfferStatus.Accepted -> R.string.offer_status_accepted
+    OfferStatus.Declined -> R.string.offer_status_declined
+    OfferStatus.Expired -> R.string.offer_status_expired
+    OfferStatus.Withdrawn -> R.string.offer_status_withdrawn
+}

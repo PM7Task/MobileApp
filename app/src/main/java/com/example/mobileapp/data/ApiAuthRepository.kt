@@ -37,6 +37,12 @@ import com.example.mobileapp.domain.validFor
 import com.example.mobileapp.domain.CandidateComparison
 import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.OfferTemplate
+import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferChanges
+import com.example.mobileapp.domain.OfferRevision
+import com.example.mobileapp.domain.StaffOffer
+import com.example.mobileapp.domain.OfferStatus
+import com.example.mobileapp.domain.canReadStaffOffers
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateSummary
@@ -299,6 +305,70 @@ internal class ApiAuthRepository(
 
     private fun AuthContext.canReadAssessments(): Boolean = role.canReadAssessments &&
         if (role == UserRole.Candidate) organizationId == null && membershipId == null else organizationId != null && membershipId != null
+
+    override suspend fun staffOffers(accessToken: String, context: AuthContext, application: UUID, page: Int): AuthResult<AccountPage<StaffOffer>> {
+        if (!context.canReadStaffOffers) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (application == UUID(0, 0) || page < 1) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<StaffOfferBody>? ->
+            body.toAccountPage(StaffOfferBody::toOffer).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.all { offer -> offer.applicationId == application } &&
+                    it.items.distinctBy(StaffOffer::id).size == it.items.size)
+            }
+        }) { staffOffers(accessToken.bearer(), application.toString(), page, "-updatedAt") }
+    }
+
+    override suspend fun staffOffer(accessToken: String, context: AuthContext, application: UUID, id: UUID): AuthResult<StaffOffer> {
+        if (!context.canReadStaffOffers) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (application == UUID(0, 0) || id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: StaffOfferBody? ->
+            requireNotNull(body).toOffer().also { require(it.id == id && it.applicationId == application) }
+        }) { staffOffer(accessToken.bearer(), id.toString()) }
+    }
+
+    override suspend fun offerRevisions(accessToken: String, context: AuthContext, id: UUID, page: Int): AuthResult<AccountPage<OfferRevision>> {
+        if (!context.canReadStaffOffers) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || page < 1) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<OfferRevisionBody>? ->
+            body.toAccountPage(OfferRevisionBody::toRevision).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.zipWithNext().all { (newer, older) -> newer.revision > older.revision })
+            }
+        }) { offerRevisions(accessToken.bearer(), id.toString(), page) }
+    }
+
+    override suspend fun createStaffOffer(accessToken: String, context: AuthContext, command: CreateStaffOffer, key: UUID): AuthResult<StaffOffer> {
+        if (!context.canReadStaffOffers || context.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (key == UUID(0, 0) || !command.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val normalized = command.copy(changes = command.changes.normalized())
+        return request(201, { body: StaffOfferBody? ->
+            requireNotNull(body).toOffer().also {
+                require(it.applicationId == command.applicationId && it.version == 1 && it.revision == 1 &&
+                    it.template == command.template && it.status == OfferStatus.Draft && it.canEditDraft &&
+                    it.matches(normalized.changes))
+            }
+        }) { createStaffOffer(accessToken.bearer(), key.toString(), normalized.toOfferBody()) }
+    }
+
+    override suspend fun updateStaffOffer(accessToken: String, context: AuthContext, source: StaffOffer, changes: OfferChanges): AuthResult<StaffOffer> {
+        if (!context.canReadStaffOffers || context.role != UserRole.Hr || !source.canEditDraft || source.status != OfferStatus.Draft) {
+            return AuthResult.Failure(AuthIssue.Forbidden)
+        }
+        if (!changes.valid || source.id == UUID(0, 0) || source.revision !in 1..source.version || source.version == Int.MAX_VALUE) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        val normalized = changes.normalized()
+        return request(200, { body: StaffOfferBody? ->
+            requireNotNull(body).toOffer().also {
+                require(it.id == source.id && it.applicationId == source.applicationId && it.version == source.version + 1 &&
+                    it.revision == source.revision + 1 && it.template == source.template && it.status == OfferStatus.Draft &&
+                    it.terms == (normalized.terms ?: source.terms) && it.matches(normalized))
+            }
+        }) { updateStaffOffer(accessToken.bearer(), source.id.toString(), normalized.toOfferBody(source.version)) }
+    }
+
+    private fun StaffOffer.matches(changes: OfferChanges) =
+        startDate == changes.startDate && expiresAt == changes.expiresAt && (changes.terms == null || terms == changes.terms)
 
     override suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>> {
         if (!context.canReadOfferTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
@@ -705,6 +775,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
             "slot_exists" -> AuthIssue.InterviewSlotExists
             "schedule_conflict" -> AuthIssue.InterviewScheduleConflict
             "already_shortlisted" -> AuthIssue.AlreadyShortlisted
+            "offer_exists" -> AuthIssue.OfferExists
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition
             "publication_exists" -> AuthIssue.PublicationExists
             "application_exists" -> AuthIssue.ApplicationExists

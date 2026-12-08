@@ -1,0 +1,58 @@
+package com.example.mobileapp.domain
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+
+internal val AuthContext.canReadStaffOffers: Boolean
+    get() = organizationId != null && membershipId != null && (role == UserRole.Hr || role == UserRole.HiringManager)
+
+internal enum class OfferStatus(val wireName: String) {
+    Draft("draft"), PendingApproval("pendingApproval"), Approved("approved"), Sent("sent"),
+    Accepted("accepted"), Declined("declined"), Expired("expired"), Withdrawn("withdrawn"),
+}
+
+internal data class OfferTerms(val compensationMinor: Long = 0, val currency: String = "", val conditions: String = "") {
+    val valid: Boolean
+        get() = compensationMinor > 0 && currency.matches(currencyCode) &&
+            conditions.isNotBlank() && conditions.length <= 8000 && '\u0000' !in conditions
+
+    fun normalized() = copy(conditions = conditions.trim())
+
+    private companion object {
+        val currencyCode = Regex("[A-Z]{3}")
+    }
+}
+
+internal data class OfferChanges(val startDate: LocalDate, val expiresAt: Instant?, val terms: OfferTerms?) {
+    val valid: Boolean get() = startDate.year in 1..9999 && (terms == null || terms.valid) &&
+        (expiresAt == null || expiresAt >= earliestExpiry && expiresAt < expiryLimit)
+
+    fun validAt(now: Instant): Boolean = valid && startDate >= now.atOffset(ZoneOffset.UTC).toLocalDate() &&
+        (expiresAt == null || expiresAt > now)
+
+    fun normalized() = copy(expiresAt = expiresAt?.truncatedTo(ChronoUnit.MICROS), terms = terms?.normalized())
+
+    private companion object {
+        val earliestExpiry: Instant = Instant.parse("0001-01-01T00:00:00Z")
+        val expiryLimit: Instant = Instant.parse("+10000-01-01T00:00:00Z")
+    }
+}
+
+internal data class CreateStaffOffer(val applicationId: UUID, val changes: OfferChanges, val template: VersionedTemplateRef?) {
+    val valid: Boolean get() = applicationId != UUID(0, 0) && changes.valid && (template != null || changes.terms != null) &&
+        (template == null || template.id != UUID(0, 0) && template.version > 0)
+}
+
+internal data class StaffOffer(
+    val id: UUID, val applicationId: UUID, val version: Int, val revision: Int,
+    val status: OfferStatus, val terms: OfferTerms, val startDate: LocalDate, val expiresAt: Instant?,
+    val template: VersionedTemplateRef?, val canEditDraft: Boolean,
+)
+
+internal data class OfferRevision(
+    val revision: Int, val terms: OfferTerms, val startDate: LocalDate, val expiresAt: Instant?,
+    val createdAt: Instant, val authorMembershipId: UUID, val template: VersionedTemplateRef?,
+)

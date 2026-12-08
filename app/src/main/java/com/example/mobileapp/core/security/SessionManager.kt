@@ -9,6 +9,9 @@ import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.CandidateComparisonQuery
+import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferChanges
+import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.VersionedTemplateRef
@@ -209,6 +212,21 @@ internal class SessionManager(
 
     suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
         accountContextRequest(expected) { repository.cancelAssessment(it, expected.context, assessment, reason) }
+
+    suspend fun staffOffers(expected: Account, application: UUID, page: Int) =
+        accountContextRequest(expected) { repository.staffOffers(it, expected.context, application, page) }
+
+    suspend fun staffOffer(expected: Account, application: UUID, id: UUID) =
+        accountContextRequest(expected) { repository.staffOffer(it, expected.context, application, id) }
+
+    suspend fun offerRevisions(expected: Account, id: UUID, page: Int) =
+        accountContextRequest(expected) { repository.offerRevisions(it, expected.context, id, page) }
+
+    suspend fun createStaffOffer(expected: Account, command: CreateStaffOffer, key: UUID) =
+        accountContextRequest(expected) { repository.createStaffOffer(it, expected.context, command, key) }
+
+    suspend fun updateStaffOffer(expected: Account, source: StaffOffer, changes: OfferChanges) =
+        accountContextRequest(expected) { repository.updateStaffOffer(it, expected.context, source, changes) }
 
     suspend fun offerTemplates(expected: Account, page: Int, search: String, order: OfferTemplateOrder) =
         accountContextRequest(expected) { repository.offerTemplates(it, expected.context, page, search, order) }

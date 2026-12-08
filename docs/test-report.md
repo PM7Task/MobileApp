@@ -321,3 +321,10 @@ JVM покрывает формат восьми операций авториз
 - После доработки поля компенсации повторены сборка, 87 JVM-тестов, lint и целевой запуск `connectedDebugAndroidTest` с `-Pandroid.testInstrumentationRunnerArguments.class=com.example.mobileapp.AuthNavigationTest#offerTemplateHistoryAndEditorGuardArchiveAndInvalidCompensation`. Итог lint — 0 ошибок и 33 предупреждения.
 - MockWebServer проверил точные запросы каталога, исторической редакции, создания, изменения и архивации. Сумма `Long.MAX_VALUE` проходит без округления. Ролевые и локально невалидные операции останавливаются до запроса. Compose проверил историю без действий редактирования, блокировку сохранения при переполнении и архивацию актуальной версии.
 - Проверка с живым API BLOCKED. Локальный API недоступен, DNS-имя Tailscale не разрешилось.
+
+## Черновики офферов · 2026-12-08
+
+- Команда `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` запустила 60 Compose и instrumentation сценариев на Android 17. 59 прошли. В новом тесте проверка отключённого поля искала действие редактирования. Lint выявил два вызова API 34 при minSdk 26.
+- После исправлений та же команда с `-Pandroid.testInstrumentationRunnerArguments.class=com.example.mobileapp.AuthNavigationTest#offerDraftRetryKeepsSelectedRevisionAndTheOriginalCreateKey` прошла. Финальный результат включает сборку APK, 88 JVM-тестов, целевой Compose-тест и lint с 0 ошибок и 33 предупреждениями.
+- MockWebServer проверил контекст сотрудника, совпадение отклика и оффера, точные тела создания и изменения, идемпотентный повтор, дубликат оффера, конфликт версии и чтение истории. Compose проверил выбор версии шаблона, сохранение тела и ключа при повторе и блокировку полей между попытками.
+- Проверка с живым API BLOCKED. Локальные порты не приняли соединения. DNS-имя Tailscale не разрешилось.

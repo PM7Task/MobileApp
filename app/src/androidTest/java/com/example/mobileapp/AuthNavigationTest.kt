@@ -112,6 +112,10 @@ import com.example.mobileapp.domain.AssessmentType
 import com.example.mobileapp.domain.AssessmentCriterion
 import com.example.mobileapp.domain.AssessmentQuestion
 import com.example.mobileapp.domain.AssessmentTemplate
+import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferChanges
+import com.example.mobileapp.domain.OfferRevision
+import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplate
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
@@ -188,6 +192,8 @@ import com.example.mobileapp.feature.auth.AuthViewModel
 import com.example.mobileapp.feature.settings.AppearanceViewModel
 import com.example.mobileapp.feature.status.ServiceStatusViewModel
 import java.time.Instant
+import com.example.mobileapp.domain.OfferStatus
+import com.example.mobileapp.feature.offers.OfferDraftScreen
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -1560,6 +1566,42 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun offerDraftRetryKeepsSelectedRevisionAndTheOriginalCreateKey() {
+        val application = UUID(0, 579)
+        val offer = UUID(0, 580)
+        val template = OfferTemplate(VersionedTemplateRef(UUID(0, 581), 3), Instant.EPOCH,
+            OfferTemplateDraft("Engineer offer", 100000, "KZT", "Hybrid work"))
+        val attempts = mutableListOf<Pair<CreateStaffOffer, UUID>>()
+        var saved: UUID? = null
+        compose.setContent {
+            OfferDraftScreen(
+                application, template, existing = null,
+                create = { command, key ->
+                    attempts += command to key
+                    if (attempts.size == 1) AuthResult.Failure(AuthIssue.Network)
+                    else AuthResult.Success(StaffOffer(offer, application, 1, 1, OfferStatus.Draft, template.draft.terms,
+                        command.changes.startDate, command.changes.expiresAt, template.ref, canEditDraft = true))
+                },
+                update = null, onSaved = { saved = it }, onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.offer_save).performScrollTo().assertIsNotEnabled()
+        val start = compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.offer_start_input)))
+        start.performScrollTo().performTextReplacement("2099-05-31")
+        text(R.string.offer_save).performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.offer_retry_same).performScrollTo().assertIsDisplayed()
+        text(R.string.offer_start_input).assertIsNotEnabled()
+        text(R.string.auth_retry).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle {
+            assertEquals(offer, saved)
+            assertEquals(2, attempts.size)
+            assertEquals(attempts[0], attempts[1])
+            assertEquals(template.ref, attempts[0].first.template)
+            assertEquals(null, attempts[0].first.changes.terms)
+        }
+    }
+
+    @Test
     fun offerTemplateHistoryAndEditorGuardArchiveAndInvalidCompensation() {
         val id = UUID(0, 543)
         val draft = OfferTemplateDraft("Current offer", 250000, "KZT", "Hybrid work")
@@ -2046,6 +2088,21 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun staffOffers(accessToken: String, context: AuthContext, application: UUID, page: Int): AuthResult<AccountPage<StaffOffer>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun staffOffer(accessToken: String, context: AuthContext, application: UUID, id: UUID): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun offerRevisions(accessToken: String, context: AuthContext, id: UUID, page: Int): AuthResult<AccountPage<OfferRevision>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun createStaffOffer(accessToken: String, context: AuthContext, command: CreateStaffOffer, key: UUID): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun updateStaffOffer(accessToken: String, context: AuthContext, source: StaffOffer, changes: OfferChanges): AuthResult<StaffOffer> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>> =
