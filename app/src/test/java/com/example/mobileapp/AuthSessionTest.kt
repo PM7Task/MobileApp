@@ -19,6 +19,9 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
+import com.example.mobileapp.domain.AssessmentTemplateQuery
+import com.example.mobileapp.domain.AssessmentTemplateOrder
+import com.example.mobileapp.domain.AssessmentType
 import com.example.mobileapp.domain.EvaluationDraft
 import com.example.mobileapp.domain.EvaluationClosure
 import com.example.mobileapp.domain.EvaluationDecision
@@ -1504,6 +1507,56 @@ class AuthSessionTest {
         val zone = java.time.ZoneId.of("Europe/Berlin")
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-03-29 02:30", zone))
         assertEquals(null, com.example.mobileapp.feature.account.interviewLocalTime("2026-10-25 02:30", zone))
+    }
+
+    @Test
+    fun assessmentTemplatesUsePublishedFiltersAndRequireAdminForWrites() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 509)
+        val question = UUID(0, 510)
+        val criterion = UUID(0, 511)
+        val query = AssessmentTemplateQuery(" sample ", AssessmentTemplateOrder.Name, AssessmentType.Test)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.assessmentTemplates(candidate, 1, query))
+        val hrId = UUID(0, 512)
+        server.enqueue(tokens("assessment-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody("""{"items":[{"id":"$id","name":"Sample","type":"test","version":4,"updatedAt":"2026-12-08T04:00:00Z"}],"page":2,"pageSize":20,"total":21}"""))
+        assertEquals(id, (session.assessmentTemplates(hr, 2, query) as AuthResult.Success).value.items.single().ref.id)
+        assertEquals("/api/v1/templates/assessment?page=2&search=sample&sort=name&type=test", server.takeRequest().path)
+
+        val draft = """{"name":"Sample","type":"test","content":{"instructions":"Write an answer","questions":[{"id":"$question","prompt":"Explain","type":"freeText","required":true,"options":[]}],"criteria":[{"id":"$criterion","name":"Clarity","maxScore":5}]}}"""
+        fun detail(version: Int) = """{"id":"$id","version":$version,"createdAt":"2026-12-08T04:00:00Z","draft":$draft}"""
+        server.enqueue(MockResponse().setBody(detail(4)))
+        val template = (session.assessmentTemplate(hr, id, 4) as AuthResult.Success).value
+        assertEquals("/api/v1/templates/assessment/$id?version=4", server.takeRequest().path)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.saveAssessmentTemplate(hr, template.ref, template.draft))
+        val adminId = UUID(0, 513)
+        server.enqueue(tokens("assessment-admin", membership = adminId, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(adminId))
+        server.takeRequest()
+        val admin = (session.state.value as SessionState.Active).account
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidAssessmentTemplate),
+            session.saveAssessmentTemplate(admin, null, template.draft.copy(criteria = emptyList())))
+        assertEquals(before, server.requestCount)
+        server.enqueue(MockResponse().setResponseCode(201).setBody(detail(1)))
+        assertEquals(1, (session.saveAssessmentTemplate(admin, null, template.draft) as AuthResult.Success).value.ref.version)
+        val create = server.takeRequest()
+        assertEquals("POST", create.method)
+        assertEquals(draft, create.body.readUtf8())
+        server.enqueue(MockResponse().setBody(detail(5)))
+        val latest = (session.saveAssessmentTemplate(admin, template.ref, template.draft) as AuthResult.Success).value
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("""{"version":4,"draft":$draft}""", patch.body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.archiveAssessmentTemplate(admin, latest.ref))
+        val archive = server.takeRequest()
+        assertEquals("DELETE", archive.method)
+        assertEquals("/api/v1/templates/assessment/$id?version=5", archive.path)
     }
 
     @Test

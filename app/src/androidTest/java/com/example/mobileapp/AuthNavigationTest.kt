@@ -97,6 +97,13 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewAction
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlan
+import com.example.mobileapp.domain.AssessmentCriterion
+import com.example.mobileapp.domain.AssessmentQuestion
+import com.example.mobileapp.domain.AssessmentTemplate
+import com.example.mobileapp.domain.AssessmentTemplateDraft
+import com.example.mobileapp.domain.AssessmentTemplateQuery
+import com.example.mobileapp.domain.AssessmentTemplateRef
+import com.example.mobileapp.domain.AssessmentTemplateSummary
 import com.example.mobileapp.domain.EvaluationRound
 import com.example.mobileapp.domain.EvaluationClosure
 import com.example.mobileapp.domain.EvaluationDecision
@@ -1436,6 +1443,46 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun assessmentTemplateHistoryIsReadOnlyAndConflictReloadsLatest() {
+        val id = UUID(0, 506)
+        val base = AssessmentTemplateDraft(name = "Current template", instructions = "Write an answer",
+            questions = listOf(AssessmentQuestion(UUID(0, 507), "Question")),
+            criteria = listOf(AssessmentCriterion(UUID(0, 508), "Clarity", 5)))
+        var current = AssessmentTemplate(AssessmentTemplateRef(id, 2), Instant.EPOCH, base)
+        val requested = mutableListOf<Int?>()
+        val writes = mutableListOf<AssessmentTemplateRef?>()
+        compose.setContent {
+            com.example.mobileapp.feature.assessments.AssessmentTemplateScreen(
+                load = { version ->
+                    requested += version
+                    AuthResult.Success(if (version == null) current else current.copy(
+                        ref = AssessmentTemplateRef(id, version), draft = base.copy(name = "Old template")))
+                },
+                save = { ref, _ ->
+                    writes += ref
+                    current = current.copy(ref = AssessmentTemplateRef(id, 3), draft = base.copy(name = "Updated remotely"))
+                    AuthResult.Failure(AuthIssue.Conflict)
+                },
+                archive = { AuthResult.Success(Unit) },
+                onCreated = {}, onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.templates_previous)
+        compose.onNodeWithText("Old template").performScrollTo().assertIsDisplayed()
+        text(R.string.templates_edit).assertDoesNotExist()
+        text(R.string.templates_archive).assertDoesNotExist()
+        click(R.string.templates_latest)
+        click(R.string.templates_edit)
+        text(R.string.assessment_template_save).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.assessment_template_conflict).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Updated remotely").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf(null, 1, null, null), requested)
+            assertEquals(listOf(AssessmentTemplateRef(id, 2)), writes)
+        }
+    }
+
+    @Test
     fun interviewerNeedsReasonToCorrectLockedEvaluation() {
         val id = UUID(0, 501)
         val member = UUID(0, 502)
@@ -1826,6 +1873,18 @@ class AuthNavigationTest {
             AuthResult.Success(AccountPage(emptyList<InterviewSlot>(), page, 20, 0))
         override suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID) =
             AuthResult.Failure(AuthIssue.Forbidden)
+
+        override suspend fun assessmentTemplates(accessToken: String, context: AuthContext, page: Int, query: AssessmentTemplateQuery): AuthResult<AccountPage<AssessmentTemplateSummary>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun assessmentTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<AssessmentTemplate> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun saveAssessmentTemplate(accessToken: String, context: AuthContext, ref: AssessmentTemplateRef?, draft: AssessmentTemplateDraft): AuthResult<AssessmentTemplate> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun archiveAssessmentTemplate(accessToken: String, context: AuthContext, ref: AssessmentTemplateRef): AuthResult<Unit> =
+            AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun closeEvaluationRound(accessToken: String, context: AuthContext, round: EvaluationRound, closure: EvaluationClosure): AuthResult<EvaluationRound> =
             AuthResult.Failure(AuthIssue.Unexpected)

@@ -5,6 +5,9 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.EvaluationClosure
+import com.example.mobileapp.domain.AssessmentTemplateDraft
+import com.example.mobileapp.domain.AssessmentTemplateQuery
+import com.example.mobileapp.domain.AssessmentTemplateRef
 import com.example.mobileapp.domain.EvaluationDraft
 import com.example.mobileapp.domain.EvaluationRound
 import com.example.mobileapp.domain.InterviewEvaluation
@@ -175,6 +178,18 @@ internal class SessionManager(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot, key: UUID) =
         accountContextRequest(expected) { token -> repository.bookInterview(token, expected.context.role, id, slot, key) }
+
+    suspend fun assessmentTemplates(expected: Account, page: Int, query: AssessmentTemplateQuery) =
+        accountContextRequest(expected) { repository.assessmentTemplates(it, expected.context, page, query) }
+
+    suspend fun assessmentTemplate(expected: Account, id: UUID, version: Int?) =
+        accountContextRequest(expected) { repository.assessmentTemplate(it, expected.context, id, version) }
+
+    suspend fun saveAssessmentTemplate(expected: Account, ref: AssessmentTemplateRef?, draft: AssessmentTemplateDraft) =
+        accountContextRequest(expected) { repository.saveAssessmentTemplate(it, expected.context, ref, draft) }
+
+    suspend fun archiveAssessmentTemplate(expected: Account, ref: AssessmentTemplateRef) =
+        accountContextRequest(expected) { repository.archiveAssessmentTemplate(it, expected.context, ref) }
 
     suspend fun closeEvaluationRound(expected: Account, round: EvaluationRound, closure: EvaluationClosure) =
         accountContextRequest(expected) { repository.closeEvaluationRound(it, expected.context, round, closure) }

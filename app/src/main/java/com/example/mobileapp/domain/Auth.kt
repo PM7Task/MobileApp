@@ -44,7 +44,7 @@ internal enum class AuthIssue {
     InvalidInput, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
     RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy, InvalidVacancyTransition, InvalidHiringManager,
     InvalidPublicationUrl, PublicationExists, InvalidRecruiter, ApplicationExists, IdempotencyConflict,
-    RecruitingCandidateExists, InvalidPublication, MergeIdentityConflict, MergeApplicationConflict, VacancyNotOpen, InvalidPipeline, RejectionReasonRequired, AlreadyShortlisted, InvalidStageAssignee, InterviewScheduleConflict, InvalidInterviewParticipant, InterviewSlotTaken, InterviewSlotExists, InterviewVersionConflict, InterviewActionUnavailable, InvalidInterviewPlan, InvalidEvaluation, EvaluationExists, EvaluationIncomplete, EvaluationsMissing,
+    RecruitingCandidateExists, InvalidPublication, MergeIdentityConflict, MergeApplicationConflict, VacancyNotOpen, InvalidPipeline, RejectionReasonRequired, AlreadyShortlisted, InvalidStageAssignee, InterviewScheduleConflict, InvalidInterviewParticipant, InterviewSlotTaken, InterviewSlotExists, InterviewVersionConflict, InterviewActionUnavailable, InvalidInterviewPlan, InvalidEvaluation, EvaluationExists, EvaluationIncomplete, EvaluationsMissing, InvalidAssessmentTemplate,
 }
 
 internal enum class AuthField { Email, Password, DisplayName, MembershipId, Token }
@@ -74,6 +74,10 @@ internal interface AuthRepository {
     suspend fun interviews(accessToken: String, role: UserRole, page: Int, window: InterviewWindow): AuthResult<AccountPage<Interview>>
     suspend fun interviewSlots(accessToken: String, role: UserRole, id: UUID, page: Int): AuthResult<AccountPage<InterviewSlot>>
     suspend fun bookInterview(accessToken: String, role: UserRole, id: UUID, slot: InterviewSlot, key: UUID): AuthResult<Unit>
+    suspend fun assessmentTemplates(accessToken: String, context: AuthContext, page: Int, query: AssessmentTemplateQuery): AuthResult<AccountPage<AssessmentTemplateSummary>>
+    suspend fun assessmentTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<AssessmentTemplate>
+    suspend fun saveAssessmentTemplate(accessToken: String, context: AuthContext, ref: AssessmentTemplateRef?, draft: AssessmentTemplateDraft): AuthResult<AssessmentTemplate>
+    suspend fun archiveAssessmentTemplate(accessToken: String, context: AuthContext, ref: AssessmentTemplateRef): AuthResult<Unit>
     suspend fun closeEvaluationRound(accessToken: String, context: AuthContext, round: EvaluationRound, closure: EvaluationClosure): AuthResult<EvaluationRound>
     suspend fun evaluationRound(accessToken: String, context: AuthContext, id: UUID): AuthResult<EvaluationRound>
     suspend fun saveEvaluation(accessToken: String, context: AuthContext, id: UUID, previous: InterviewEvaluation?, draft: EvaluationDraft, revisionReason: String? = null): AuthResult<InterviewEvaluation>

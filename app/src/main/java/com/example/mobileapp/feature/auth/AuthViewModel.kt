@@ -11,6 +11,9 @@ import com.example.mobileapp.domain.Interview
 import com.example.mobileapp.domain.InterviewChange
 import com.example.mobileapp.domain.InterviewPlanDraft
 import com.example.mobileapp.domain.EvaluationClosure
+import com.example.mobileapp.domain.AssessmentTemplateDraft
+import com.example.mobileapp.domain.AssessmentTemplateQuery
+import com.example.mobileapp.domain.AssessmentTemplateRef
 import com.example.mobileapp.domain.EvaluationDraft
 import com.example.mobileapp.domain.EvaluationRound
 import com.example.mobileapp.domain.InterviewEvaluation
@@ -172,6 +175,18 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun bookInterview(expected: Account, id: UUID, slot: InterviewSlot) =
         bookingAttempts.bookInterview(manager, expected, id, slot)
+
+    suspend fun assessmentTemplates(expected: Account, page: Int, query: AssessmentTemplateQuery) =
+        manager.assessmentTemplates(expected, page, query)
+
+    suspend fun assessmentTemplate(expected: Account, id: UUID, version: Int?) =
+        manager.assessmentTemplate(expected, id, version)
+
+    suspend fun saveAssessmentTemplate(expected: Account, ref: AssessmentTemplateRef?, draft: AssessmentTemplateDraft) =
+        manager.saveAssessmentTemplate(expected, ref, draft)
+
+    suspend fun archiveAssessmentTemplate(expected: Account, ref: AssessmentTemplateRef) =
+        manager.archiveAssessmentTemplate(expected, ref)
 
     suspend fun closeEvaluationRound(expected: Account, round: EvaluationRound, closure: EvaluationClosure) =
         manager.closeEvaluationRound(expected, round, closure)

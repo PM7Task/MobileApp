@@ -31,6 +31,12 @@ import com.example.mobileapp.domain.CandidateDetails
 import com.example.mobileapp.domain.Membership
 import com.example.mobileapp.domain.Organization
 import com.example.mobileapp.domain.OrganizationMember
+import com.example.mobileapp.domain.AssessmentTemplate
+import com.example.mobileapp.domain.AssessmentTemplateDraft
+import com.example.mobileapp.domain.AssessmentTemplateQuery
+import com.example.mobileapp.domain.AssessmentTemplateRef
+import com.example.mobileapp.domain.AssessmentTemplateSummary
+import com.example.mobileapp.domain.canReadAssessmentTemplates
 import com.example.mobileapp.domain.AuthContext
 import com.example.mobileapp.domain.AuthField
 import com.example.mobileapp.domain.AuthIssue
@@ -153,6 +159,56 @@ internal class ApiAuthRepository(
                 Instant.parse(receipt.startAt) == slot.startAt && Instant.parse(receipt.endAt) == slot.endAt && receipt.version > 0)
         }) { bookInterview(accessToken.bearer(), id.toString(), key.toString(), BookInterviewBody(slot.id.toString())) }
     }
+
+    override suspend fun assessmentTemplates(accessToken: String, context: AuthContext, page: Int, query: AssessmentTemplateQuery): AuthResult<AccountPage<AssessmentTemplateSummary>> {
+        if (!context.canReadAssessmentTemplates()) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || query.search.length > 128 || '\u0000' in query.search) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<AssessmentTemplateSummaryBody>? ->
+            body.toAccountPage(AssessmentTemplateSummaryBody::toSummary).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy { item -> item.ref.id }.size == it.items.size &&
+                    (query.type == null || it.items.all { item -> item.type == query.type }))
+            }
+        }) {
+            assessmentTemplates(accessToken.bearer(), page, query.search.trim().takeIf(String::isNotEmpty), query.order.wireName, query.type?.wireName)
+        }
+    }
+
+    override suspend fun assessmentTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<AssessmentTemplate> {
+        if (!context.canReadAssessmentTemplates()) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || version != null && version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AssessmentTemplateBody? ->
+            requireNotNull(body).toTemplate().also { require(it.ref.id == id && (version == null || it.ref.version == version)) }
+        }) { assessmentTemplate(accessToken.bearer(), id.toString(), version) }
+    }
+
+    override suspend fun saveAssessmentTemplate(
+        accessToken: String, context: AuthContext, ref: AssessmentTemplateRef?, draft: AssessmentTemplateDraft,
+    ): AuthResult<AssessmentTemplate> {
+        if (context.role != UserRole.Admin || !context.canReadAssessmentTemplates()) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!draft.valid || ref != null && (ref.id == UUID(0, 0) || ref.version !in 1 until Int.MAX_VALUE)) {
+            return AuthResult.Failure(AuthIssue.InvalidAssessmentTemplate)
+        }
+        val normalized = draft.normalized()
+        val body = normalized.toAssessmentBody()
+        return request(if (ref == null) 201 else 200, { response: AssessmentTemplateBody? ->
+            requireNotNull(response).toTemplate().also {
+                require((ref == null || it.ref.id == ref.id) && it.ref.version == (ref?.version ?: 0) + 1 &&
+                    it.draft == normalized)
+            }
+        }) {
+            if (ref == null) createAssessmentTemplate(accessToken.bearer(), body)
+            else updateAssessmentTemplate(accessToken.bearer(), ref.id.toString(), UpdateAssessmentTemplateBody(ref.version, body))
+        }
+    }
+
+    override suspend fun archiveAssessmentTemplate(accessToken: String, context: AuthContext, ref: AssessmentTemplateRef): AuthResult<Unit> {
+        if (context.role != UserRole.Admin || !context.canReadAssessmentTemplates()) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (ref.id == UUID(0, 0) || ref.version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(204, { _: Unit? -> Unit }) { archiveAssessmentTemplate(accessToken.bearer(), ref.id.toString(), ref.version) }
+    }
+
+    private fun AuthContext.canReadAssessmentTemplates() = organizationId != null && membershipId != null && role.canReadAssessmentTemplates
 
     override suspend fun closeEvaluationRound(
         accessToken: String, context: AuthContext, round: EvaluationRound, closure: EvaluationClosure,
@@ -438,6 +494,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         400 -> when (problem?.code) {
             "registration_failed" -> AuthIssue.RegistrationFailed
             "invalid_participant" -> AuthIssue.InvalidInterviewParticipant
+            "invalid_assessment_template" -> AuthIssue.InvalidAssessmentTemplate
             "invalid_evaluation" -> AuthIssue.InvalidEvaluation
             "invalid_plan" -> AuthIssue.InvalidInterviewPlan
             "invalid_assignee" -> AuthIssue.InvalidStageAssignee

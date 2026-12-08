@@ -33,6 +33,9 @@ import com.example.mobileapp.feature.account.InterviewDetails
 import com.example.mobileapp.feature.account.ScheduleInterviewScreen
 import com.example.mobileapp.feature.account.InterviewSlotsRoute
 import com.example.mobileapp.feature.account.InterviewPlanScreen
+import com.example.mobileapp.domain.canReadAssessmentTemplates
+import com.example.mobileapp.feature.assessments.AssessmentTemplateCatalog
+import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
 import com.example.mobileapp.feature.account.InterviewEvaluationScreen
 import com.example.mobileapp.domain.canReadInterviewPlan
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
@@ -106,6 +109,9 @@ private const val INTERVIEWS = "account-interviews"
 private const val INTERVIEW = "account-interview"
 private const val INTERVIEW_SLOTS = "interview-slots"
 private const val INTERVIEW_PLAN = "interview-plan"
+private const val ASSESSMENT_TEMPLATES = "assessment-templates"
+private const val ASSESSMENT_TEMPLATE = "assessment-template"
+private const val ASSESSMENT_TEMPLATE_CREATE = "assessment-template-create"
 private const val INTERVIEW_EVALUATIONS = "interview-evaluations"
 private const val SCHEDULE_INTERVIEW = "schedule-interview"
 
@@ -365,6 +371,7 @@ private fun WorkspaceNavigation(
                 onApplications = if (candidateApplications != null) ({ navigation.open(MY_APPLICATIONS) }) else null,
                 onStaffApplications = if (canReadStaffApplications) ({ navigation.openStaffApplications() }) else null,
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
+                onAssessmentTemplates = if (account.context.role.canReadAssessmentTemplates) ({ navigation.open(ASSESSMENT_TEMPLATES) }) else null,
                 onPipelineTemplates = if (staffScope?.canReadTemplates == true && staffVacancies != null) {
                     { navigation.openPipelineTemplates() }
                 } else null,
@@ -443,6 +450,36 @@ private fun WorkspaceNavigation(
                     publish = if (staffScope?.role == UserRole.Hr) ({ start, end -> auth.publishInterviewSlot(account, id, start, end) }) else null,
                     onBack = { navigation.popBackStack() },
                     onLocalPermission = onLocalPermission,
+                )
+            }
+        }
+        if (account.context.role.canReadAssessmentTemplates) {
+            val canWrite = account.context.role == UserRole.Admin
+            composable(ASSESSMENT_TEMPLATES) {
+                AssessmentTemplateCatalog(
+                    load = { page, query -> auth.assessmentTemplates(account, page, query) },
+                    onOpen = { navigation.open("$ASSESSMENT_TEMPLATE/$it") },
+                    onCreate = if (canWrite) ({ navigation.open(ASSESSMENT_TEMPLATE_CREATE) }) else null,
+                    onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
+                )
+            }
+            composable("$ASSESSMENT_TEMPLATE/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+                if (id != null) AssessmentTemplateScreen(
+                    load = { version -> auth.assessmentTemplate(account, id, version) },
+                    save = if (canWrite) ({ ref, draft -> auth.saveAssessmentTemplate(account, ref, draft) }) else null,
+                    archive = if (canWrite) ({ ref -> auth.archiveAssessmentTemplate(account, ref) }) else null,
+                    onCreated = {}, onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
+                )
+            }
+            if (canWrite) composable(ASSESSMENT_TEMPLATE_CREATE) {
+                AssessmentTemplateScreen(
+                    load = null, save = { ref, draft -> auth.saveAssessmentTemplate(account, ref, draft) }, archive = null,
+                    onCreated = {
+                        navigation.popBackStack()
+                        navigation.open("$ASSESSMENT_TEMPLATE/$it")
+                    },
+                    onBack = { navigation.popBackStack() }, onLocalPermission = onLocalPermission,
                 )
             }
         }

@@ -95,6 +95,25 @@ internal interface AuthApi {
     suspend fun publishInterviewSlot(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: PublishInterviewSlotBody): Response<InterviewSlotBody>
 
+    @GET("api/v1/templates/assessment")
+    suspend fun assessmentTemplates(@Header("Authorization") bearer: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("sort") sort: String, @Query("type") type: String?): Response<AccountPageResponse<AssessmentTemplateSummaryBody>>
+
+    @GET("api/v1/templates/assessment/{id}")
+    suspend fun assessmentTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Query("version") version: Int?): Response<AssessmentTemplateBody>
+
+    @POST("api/v1/templates/assessment")
+    suspend fun createAssessmentTemplate(@Header("Authorization") bearer: String, @Body body: AssessmentTemplateDraftBody): Response<AssessmentTemplateBody>
+
+    @PATCH("api/v1/templates/assessment/{id}")
+    suspend fun updateAssessmentTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: UpdateAssessmentTemplateBody): Response<AssessmentTemplateBody>
+
+    @DELETE("api/v1/templates/assessment/{id}")
+    suspend fun archiveAssessmentTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Query("version") version: Int): Response<Unit>
+
     @POST("api/v1/interviews/{id}/close-evaluation-round")
     suspend fun closeEvaluationRound(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: CloseEvaluationRoundBody): Response<EvaluationRoundBody>
