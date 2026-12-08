@@ -9,6 +9,9 @@ import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.CandidateComparisonQuery
+import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.OfferTemplateOrder
+import com.example.mobileapp.domain.VersionedTemplateRef
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentSummary
@@ -206,6 +209,18 @@ internal class SessionManager(
 
     suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
         accountContextRequest(expected) { repository.cancelAssessment(it, expected.context, assessment, reason) }
+
+    suspend fun offerTemplates(expected: Account, page: Int, search: String, order: OfferTemplateOrder) =
+        accountContextRequest(expected) { repository.offerTemplates(it, expected.context, page, search, order) }
+
+    suspend fun offerTemplate(expected: Account, id: UUID, version: Int?) =
+        accountContextRequest(expected) { repository.offerTemplate(it, expected.context, id, version) }
+
+    suspend fun saveOfferTemplate(expected: Account, ref: VersionedTemplateRef?, draft: OfferTemplateDraft) =
+        accountContextRequest(expected) { repository.saveOfferTemplate(it, expected.context, ref, draft) }
+
+    suspend fun archiveOfferTemplate(expected: Account, ref: VersionedTemplateRef) =
+        accountContextRequest(expected) { repository.archiveOfferTemplate(it, expected.context, ref) }
 
     suspend fun assessmentTemplates(expected: Account, page: Int, query: AssessmentTemplateQuery) =
         accountContextRequest(expected) { repository.assessmentTemplates(it, expected.context, page, query) }

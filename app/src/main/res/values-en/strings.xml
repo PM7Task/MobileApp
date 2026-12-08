@@ -727,4 +727,15 @@
     <string name="comparison_no_assessment">No assessment assigned</string>
     <string name="comparison_no_score">No score</string>
     <string name="comparison_score">%1$d of %2$d</string>
+    <string name="offer_templates_title">Offer templates</string>
+    <string name="offer_template_detail">Offer template</string>
+    <string name="offer_template_save">Save offer template</string>
+    <string name="offer_template_conflict">The template version changed. Review the latest data.</string>
+    <string name="offer_template_check_catalog">Refresh the catalog to check whether the template was created.</string>
+    <string name="offer_template_name">Template name</string>
+    <string name="offer_template_compensation">Compensation in minor units</string>
+    <string name="offer_template_compensation_value">%1$d %2$s in minor units</string>
+    <string name="offer_template_currency">Currency code, 3 letters</string>
+    <string name="offer_template_conditions">Offer terms</string>
+    <string name="offer_template_compensation_invalid">Enter a whole number from 1 to 9223372036854775807</string>
 </resources>

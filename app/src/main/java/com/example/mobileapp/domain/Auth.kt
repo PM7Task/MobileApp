@@ -82,6 +82,10 @@ internal interface AuthRepository {
     suspend fun submitAssessment(accessToken: String, context: AuthContext, detail: AssessmentDetails, answers: List<AssessmentAnswer>): AuthResult<AssessmentSummary>
     suspend fun reviewAssessment(accessToken: String, context: AuthContext, detail: AssessmentDetails, review: AssessmentReviewDraft): AuthResult<AssessmentSummary>
     suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary>
+    suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>>
+    suspend fun offerTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<OfferTemplate>
+    suspend fun saveOfferTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OfferTemplateDraft): AuthResult<OfferTemplate>
+    suspend fun archiveOfferTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit>
     suspend fun assessmentTemplates(accessToken: String, context: AuthContext, page: Int, query: AssessmentTemplateQuery): AuthResult<AccountPage<AssessmentTemplateSummary>>
     suspend fun assessmentTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<AssessmentTemplate>
     suspend fun saveAssessmentTemplate(accessToken: String, context: AuthContext, ref: AssessmentTemplateRef?, draft: AssessmentTemplateDraft): AuthResult<AssessmentTemplate>

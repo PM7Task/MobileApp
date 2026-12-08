@@ -25,6 +25,9 @@ import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentTemplateRef
+import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.OfferTemplateOrder
+import com.example.mobileapp.domain.VersionedTemplateRef
 import com.example.mobileapp.domain.AssessmentTemplateQuery
 import com.example.mobileapp.domain.AssessmentTemplateOrder
 import com.example.mobileapp.domain.AssessmentType
@@ -1664,6 +1667,66 @@ class AuthSessionTest {
         val cancel = server.takeRequest()
         assertEquals("/api/v1/assessments/$id/cancel", cancel.path)
         assertEquals("""{"version":1,"reason":"Obsolete"}""", cancel.body.readUtf8())
+    }
+
+    @Test
+    fun offerTemplatesUsePublishedPathsAndPreserveInt64Compensation() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val path = "/api/v1/templates/offer"
+        val id = UUID(0, 540)
+        val order = OfferTemplateOrder.NameDescending
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.offerTemplates(candidate, 1, "", order))
+        val hrId = UUID(0, 541)
+        server.enqueue(tokens("offer-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody("""{"items":[{"id":"$id","name":"Engineer","version":2,"updatedAt":"2026-12-08T04:00:00Z"}],"page":2,"pageSize":20,"total":21}"""))
+        val page = (session.offerTemplates(hr, 2, " engineer ", order) as AuthResult.Success).value
+        assertEquals(VersionedTemplateRef(id, 2), page.items.single().ref)
+        assertEquals("$path?page=2&search=engineer&sort=-name", server.takeRequest().path)
+
+        val draft = OfferTemplateDraft("Engineer", Long.MAX_VALUE, "KZT", "Hybrid")
+        val draftJson = """{"name":"Engineer","compensationMinor":${Long.MAX_VALUE},"currency":"KZT","conditions":"Hybrid"}"""
+        fun detail(version: Int) = """{"id":"$id","version":$version,"createdAt":"2026-12-08T04:00:00Z","draft":$draftJson}"""
+        server.enqueue(MockResponse().setBody(detail(1)))
+        val historical = (session.offerTemplate(hr, id, 1) as AuthResult.Success).value
+        assertEquals("$path/$id?version=1", server.takeRequest().path)
+        assertEquals(draft, historical.draft)
+        val beforeHr = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.saveOfferTemplate(hr, historical.ref, draft))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.archiveOfferTemplate(hr, historical.ref))
+        assertEquals(beforeHr, server.requestCount)
+
+        val adminId = UUID(0, 542)
+        server.enqueue(tokens("offer-admin", membership = adminId, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(adminId))
+        server.takeRequest()
+        val admin = (session.state.value as SessionState.Active).account
+        val beforeAdmin = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.saveOfferTemplate(admin, null, draft.copy(compensationMinor = 0)))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.saveOfferTemplate(admin, null, draft.copy(currency = "kzt")))
+        assertEquals(beforeAdmin, server.requestCount)
+        server.enqueue(MockResponse().setResponseCode(201).setBody(detail(1)))
+        val created = (session.saveOfferTemplate(admin, null, draft.copy(name = " Engineer ", conditions = " Hybrid ")) as AuthResult.Success).value
+        val post = server.takeRequest()
+        assertEquals("POST", post.method)
+        assertEquals(path, post.path)
+        assertEquals(draftJson, post.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(detail(2)))
+        val latest = (session.saveOfferTemplate(admin, created.ref, draft) as AuthResult.Success).value
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("$path/$id", patch.path)
+        assertEquals("""{"version":1,"draft":$draftJson}""", patch.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.archiveOfferTemplate(admin, latest.ref))
+        val archive = server.takeRequest()
+        assertEquals("DELETE", archive.method)
+        assertEquals("$path/$id?version=2", archive.path)
     }
 
     @Test

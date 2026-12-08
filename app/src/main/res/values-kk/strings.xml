@@ -727,4 +727,15 @@
     <string name="comparison_no_assessment">Тапсырма тағайындалмаған</string>
     <string name="comparison_no_score">Баға жоқ</string>
     <string name="comparison_score">%2$d ішінен %1$d</string>
+    <string name="offer_templates_title">Жұмыс ұсынысының үлгілері</string>
+    <string name="offer_template_detail">Жұмыс ұсынысының үлгісі</string>
+    <string name="offer_template_save">Ұсыныс үлгісін сақтау</string>
+    <string name="offer_template_conflict">Үлгі нұсқасы өзгерді. Соңғы деректерді тексеріңіз.</string>
+    <string name="offer_template_check_catalog">Үлгінің жасалғанын тексеру үшін тізімді жаңартыңыз.</string>
+    <string name="offer_template_name">Үлгі атауы</string>
+    <string name="offer_template_compensation">Ең кіші бірліктердегі өтемақы</string>
+    <string name="offer_template_compensation_value">%1$d %2$s ең кіші бірлікпен</string>
+    <string name="offer_template_currency">Валюта коды, 3 әріп</string>
+    <string name="offer_template_conditions">Ұсыныс шарттары</string>
+    <string name="offer_template_compensation_invalid">1 мен 9223372036854775807 аралығындағы бүтін санды енгізіңіз</string>
 </resources>

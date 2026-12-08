@@ -1,15 +1,12 @@
 package com.example.mobileapp.feature.assessments
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,9 +35,9 @@ import com.example.mobileapp.domain.AssessmentTemplateQuery
 import com.example.mobileapp.domain.AssessmentTemplateRef
 import com.example.mobileapp.domain.AssessmentTemplateSummary
 import com.example.mobileapp.domain.AssessmentType
-import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.feature.account.DirectoryPagination
+import com.example.mobileapp.feature.account.VersionedTemplateScreen
 import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthPage
@@ -118,48 +115,13 @@ internal fun AssessmentTemplateScreen(
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[AssessmentTemplateViewModel::class.java] }
-    LaunchedEffect(model) { model.initialize(load) }
-    LaunchedEffect(model.createdId, model.archived) {
-        model.createdId?.let(onCreated)
-        if (model.archived) onBack()
-    }
-    var confirmArchive by remember { mutableStateOf(false) }
-    val template = model.details
-    val draft = model.draft
-    val enabled = !model.busy && !model.createUnconfirmed
-    BackHandler(model.busy) {}
-
-    AuthPage(if (load == null) R.string.templates_create else R.string.assessment_template_detail, model.busy) {
-        if (model.failure?.issue == AuthIssue.Conflict) Text(stringResource(R.string.assessment_template_conflict))
-        else AuthFailure(model.failure, onLocalPermission)
-        if (model.createUnconfirmed) Text(stringResource(R.string.assessment_template_check_catalog))
-        if (draft != null && save != null) {
-            AssessmentTemplateEditor(draft, enabled, model::update)
-            AuthButton(R.string.assessment_template_save, enabled && draft.valid) { model.save(save, load) }
-            if (load != null) AuthTextAction(R.string.auth_cancel, enabled, model::cancelEdit)
-        } else if (template != null && load != null) {
-            AssessmentTemplateDetails(template)
-            if (model.selectedVersion == null) {
-                if (save != null) AuthTextAction(R.string.templates_edit, enabled, model::edit)
-                if (archive != null) AuthTextAction(R.string.templates_archive, enabled) { confirmArchive = true }
-            }
-            if (template.ref.version > 1) AuthTextAction(R.string.templates_previous, enabled) { model.load(template.ref.version - 1, load) }
-        }
-        if (load != null && (model.selectedVersion != null || model.failure != null)) {
-            AuthTextAction(R.string.templates_latest, enabled) { model.load(null, load) }
-        }
-        AuthTextAction(R.string.appearance_back, !model.busy, onBack)
-    }
-
-    if (confirmArchive && template != null && archive != null && load != null) AlertDialog(
-        onDismissRequest = { confirmArchive = false },
-        title = { Text(stringResource(R.string.templates_archive)) },
-        text = { Text(stringResource(R.string.templates_archive_confirm, template.draft.name)) },
-        dismissButton = { AuthTextAction(R.string.auth_cancel) { confirmArchive = false } },
-        confirmButton = { AuthTextAction(R.string.staff_confirm, !model.busy) {
-            confirmArchive = false
-            model.archive(archive, load)
-        } },
+    VersionedTemplateScreen(
+        model, load, save, archive, onCreated, onBack, onLocalPermission,
+        R.string.assessment_template_detail, R.string.assessment_template_save,
+        R.string.assessment_template_conflict, R.string.assessment_template_check_catalog,
+        AssessmentTemplateDraft::name, AssessmentTemplateDraft::valid,
+        renderDetails = { AssessmentTemplateDetails(it) },
+        renderEditor = { draft, enabled, edit -> AssessmentTemplateEditor(draft, enabled, edit) },
     )
 }
 

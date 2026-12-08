@@ -15,6 +15,9 @@ import com.example.mobileapp.domain.AssessmentAnswer
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.CandidateComparisonQuery
+import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.OfferTemplateOrder
+import com.example.mobileapp.domain.VersionedTemplateRef
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentSummary
@@ -203,6 +206,18 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
         manager.cancelAssessment(expected, assessment, reason)
+
+    suspend fun offerTemplates(expected: Account, page: Int, search: String, order: OfferTemplateOrder) =
+        manager.offerTemplates(expected, page, search, order)
+
+    suspend fun offerTemplate(expected: Account, id: UUID, version: Int?) =
+        manager.offerTemplate(expected, id, version)
+
+    suspend fun saveOfferTemplate(expected: Account, ref: VersionedTemplateRef?, draft: OfferTemplateDraft) =
+        manager.saveOfferTemplate(expected, ref, draft)
+
+    suspend fun archiveOfferTemplate(expected: Account, ref: VersionedTemplateRef) =
+        manager.archiveOfferTemplate(expected, ref)
 
     suspend fun assessmentTemplates(expected: Account, page: Int, query: AssessmentTemplateQuery) =
         manager.assessmentTemplates(expected, page, query)

@@ -34,11 +34,14 @@ import com.example.mobileapp.feature.account.ScheduleInterviewScreen
 import com.example.mobileapp.feature.account.InterviewSlotsRoute
 import com.example.mobileapp.feature.account.InterviewPlanScreen
 import com.example.mobileapp.domain.canReadAssessmentTemplates
+import com.example.mobileapp.domain.canReadOfferTemplates
 import com.example.mobileapp.domain.canReadAssessments
 import com.example.mobileapp.feature.assessments.assessmentRoutes
 import com.example.mobileapp.feature.assessments.openAssessments
 import com.example.mobileapp.feature.assessments.AssessmentTemplateCatalog
 import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
+import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
+import com.example.mobileapp.feature.offers.offerTemplateRoutes
 import com.example.mobileapp.feature.account.InterviewEvaluationScreen
 import com.example.mobileapp.domain.canReadInterviewPlan
 import com.example.mobileapp.domain.MANAGE_ORGANIZATION
@@ -380,6 +383,7 @@ private fun WorkspaceNavigation(
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
                 onAssessments = if (account.context.role.canReadAssessments) ({ navigation.openAssessments() }) else null,
                 onAssessmentTemplates = if (account.context.role.canReadAssessmentTemplates) ({ navigation.open(ASSESSMENT_TEMPLATES) }) else null,
+                onOfferTemplates = if (account.context.canReadOfferTemplates) ({ navigation.open(OFFER_TEMPLATES) }) else null,
                 onPipelineTemplates = if (staffScope?.canReadTemplates == true && staffVacancies != null) {
                     { navigation.openPipelineTemplates() }
                 } else null,
@@ -461,6 +465,7 @@ private fun WorkspaceNavigation(
                 )
             }
         }
+        offerTemplateRoutes(navigation, account, auth, onLocalPermission)
         if (account.context.role.canReadAssessmentTemplates) {
             val canWrite = account.context.role == UserRole.Admin
             composable(ASSESSMENT_TEMPLATES) {

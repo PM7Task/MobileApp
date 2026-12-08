@@ -112,6 +112,11 @@ import com.example.mobileapp.domain.AssessmentType
 import com.example.mobileapp.domain.AssessmentCriterion
 import com.example.mobileapp.domain.AssessmentQuestion
 import com.example.mobileapp.domain.AssessmentTemplate
+import com.example.mobileapp.domain.OfferTemplate
+import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.OfferTemplateOrder
+import com.example.mobileapp.domain.OfferTemplateSummary
+import com.example.mobileapp.domain.VersionedTemplateRef
 import com.example.mobileapp.domain.AssessmentTemplateDraft
 import com.example.mobileapp.domain.AssessmentTemplateQuery
 import com.example.mobileapp.domain.AssessmentTemplateRef
@@ -1555,6 +1560,42 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun offerTemplateHistoryAndEditorGuardArchiveAndInvalidCompensation() {
+        val id = UUID(0, 543)
+        val draft = OfferTemplateDraft("Current offer", 250000, "KZT", "Hybrid work")
+        val archived = mutableListOf<VersionedTemplateRef>()
+        compose.setContent {
+            com.example.mobileapp.feature.offers.OfferTemplateScreen(
+                load = { version -> AuthResult.Success(OfferTemplate(
+                    VersionedTemplateRef(id, version ?: 2), Instant.EPOCH,
+                    if (version == null) draft else draft.copy(name = "Previous offer"),
+                )) },
+                save = { _, _ -> AuthResult.Failure(AuthIssue.Unexpected) },
+                archive = { ref ->
+                    archived += ref
+                    AuthResult.Success(Unit)
+                },
+                onCreated = {}, onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.templates_previous).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Previous offer").performScrollTo().assertIsDisplayed()
+        text(R.string.templates_edit).assertDoesNotExist()
+        text(R.string.templates_archive).assertDoesNotExist()
+        text(R.string.templates_latest).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Current offer").performScrollTo().assertIsDisplayed()
+        text(R.string.templates_edit).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.offer_template_compensation)))
+            .performScrollTo().performTextReplacement("9223372036854775808")
+        text(R.string.offer_template_save).performScrollTo().assertIsNotEnabled()
+        text(R.string.offer_template_compensation_invalid).performScrollTo().assertIsDisplayed()
+        text(R.string.auth_cancel).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.templates_archive).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.staff_confirm).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(listOf(VersionedTemplateRef(id, 2)), archived) }
+    }
+
+    @Test
     fun assessmentTemplateHistoryIsReadOnlyAndConflictReloadsLatest() {
         val id = UUID(0, 506)
         val base = AssessmentTemplateDraft(name = "Current template", instructions = "Write an answer",
@@ -2005,6 +2046,18 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun offerTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<OfferTemplate> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun saveOfferTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OfferTemplateDraft): AuthResult<OfferTemplate> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun archiveOfferTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun assessmentTemplates(accessToken: String, context: AuthContext, page: Int, query: AssessmentTemplateQuery): AuthResult<AccountPage<AssessmentTemplateSummary>> =

@@ -36,6 +36,12 @@ import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.validFor
 import com.example.mobileapp.domain.CandidateComparison
 import com.example.mobileapp.domain.CandidateComparisonQuery
+import com.example.mobileapp.domain.OfferTemplate
+import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.OfferTemplateOrder
+import com.example.mobileapp.domain.OfferTemplateSummary
+import com.example.mobileapp.domain.VersionedTemplateRef
+import com.example.mobileapp.domain.canReadOfferTemplates
 import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentStatus
@@ -293,6 +299,50 @@ internal class ApiAuthRepository(
 
     private fun AuthContext.canReadAssessments(): Boolean = role.canReadAssessments &&
         if (role == UserRole.Candidate) organizationId == null && membershipId == null else organizationId != null && membershipId != null
+
+    override suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>> {
+        if (!context.canReadOfferTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || search.length > 128 || '\u0000' in search) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<OfferTemplateSummaryBody>? ->
+            body.toAccountPage(OfferTemplateSummaryBody::toSummary).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy { item -> item.ref.id }.size == it.items.size)
+            }
+        }) { offerTemplates(accessToken.bearer(), page, search.trim().takeIf(String::isNotEmpty), order.wireName) }
+    }
+
+    override suspend fun offerTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<OfferTemplate> {
+        if (!context.canReadOfferTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || version != null && version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: OfferTemplateBody? ->
+            requireNotNull(body).toTemplate().also { require(it.ref.id == id && (version == null || it.ref.version == version)) }
+        }) { offerTemplate(accessToken.bearer(), id.toString(), version) }
+    }
+
+    override suspend fun saveOfferTemplate(
+        accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OfferTemplateDraft,
+    ): AuthResult<OfferTemplate> {
+        if (context.role != UserRole.Admin || !context.canReadOfferTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!draft.valid || ref != null && (ref.id == UUID(0, 0) || ref.version !in 1 until Int.MAX_VALUE)) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        val normalized = draft.normalized()
+        val body = normalized.toOfferBody()
+        return request(if (ref == null) 201 else 200, { response: OfferTemplateBody? ->
+            requireNotNull(response).toTemplate().also {
+                require((ref == null || it.ref.id == ref.id) && it.ref.version == (ref?.version ?: 0) + 1 && it.draft == normalized)
+            }
+        }) {
+            if (ref == null) createOfferTemplate(accessToken.bearer(), body)
+            else updateOfferTemplate(accessToken.bearer(), ref.id.toString(), UpdateOfferTemplateBody(ref.version, body))
+        }
+    }
+
+    override suspend fun archiveOfferTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit> {
+        if (context.role != UserRole.Admin || !context.canReadOfferTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (ref.id == UUID(0, 0) || ref.version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(204, { _: Unit? -> Unit }) { archiveOfferTemplate(accessToken.bearer(), ref.id.toString(), ref.version) }
+    }
 
     override suspend fun assessmentTemplates(accessToken: String, context: AuthContext, page: Int, query: AssessmentTemplateQuery): AuthResult<AccountPage<AssessmentTemplateSummary>> {
         if (!context.canReadAssessmentTemplates()) return AuthResult.Failure(AuthIssue.Forbidden)

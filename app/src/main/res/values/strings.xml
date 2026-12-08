@@ -729,4 +729,15 @@
     <string name="comparison_no_assessment">Задание не назначено</string>
     <string name="comparison_no_score">Нет оценки</string>
     <string name="comparison_score">%1$d из %2$d</string>
+    <string name="offer_templates_title">Шаблоны офферов</string>
+    <string name="offer_template_detail">Шаблон оффера</string>
+    <string name="offer_template_save">Сохранить шаблон оффера</string>
+    <string name="offer_template_conflict">Версия шаблона изменилась. Проверьте актуальные данные.</string>
+    <string name="offer_template_check_catalog">Обновите каталог, чтобы проверить, создался ли шаблон.</string>
+    <string name="offer_template_name">Название шаблона</string>
+    <string name="offer_template_compensation">Компенсация в минимальных единицах</string>
+    <string name="offer_template_compensation_value">%1$d %2$s в минимальных единицах</string>
+    <string name="offer_template_currency">Код валюты, 3 буквы</string>
+    <string name="offer_template_conditions">Условия оффера</string>
+    <string name="offer_template_compensation_invalid">Введите целое число от 1 до 9223372036854775807</string>
 </resources>

@@ -63,14 +63,14 @@ internal data class AssessmentTemplateDraft(
     )
 }
 
-internal data class AssessmentTemplateRef(val id: UUID, val version: Int)
+internal typealias AssessmentTemplateRef = VersionedTemplateRef
 
 internal data class AssessmentTemplateSummary(
     val ref: AssessmentTemplateRef, val name: String, val type: AssessmentType, val updatedAt: Instant,
 )
 
 internal data class AssessmentTemplate(
-    val ref: AssessmentTemplateRef, val createdAt: Instant, val draft: AssessmentTemplateDraft,
-)
+    override val ref: AssessmentTemplateRef, val createdAt: Instant, override val draft: AssessmentTemplateDraft,
+) : VersionedTemplate<AssessmentTemplateDraft>
 
 private fun String.validTemplateText(maximum: Int) = isNotBlank() && length <= maximum && '\u0000' !in this
