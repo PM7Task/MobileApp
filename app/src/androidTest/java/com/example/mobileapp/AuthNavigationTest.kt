@@ -114,6 +114,8 @@ import com.example.mobileapp.domain.AssessmentQuestion
 import com.example.mobileapp.domain.AssessmentTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.CandidateOffer
+import com.example.mobileapp.domain.CandidateOfferQuery
+import com.example.mobileapp.domain.CandidateOfferOrder
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
@@ -198,6 +200,7 @@ import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.feature.offers.OfferDraftScreen
 import com.example.mobileapp.feature.offers.StaffOfferDetailScreen
 import com.example.mobileapp.feature.offers.CandidateOfferDetailScreen
+import com.example.mobileapp.feature.offers.CandidateOffersScreen
 import java.time.LocalDate
 import com.example.mobileapp.domain.OfferTerms
 import java.util.UUID
@@ -1572,6 +1575,38 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun candidateOfferFiltersResetPageAndOpenTheSelectedCard() {
+        val sent = CandidateOffer(UUID(0, 630), UUID(0, 631), 4, 1, OfferStatus.Sent,
+            OfferTerms(700000, "KZT", "Hybrid"), LocalDate.parse("2099-10-21"), null, Instant.EPOCH)
+        val expired = sent.copy(id = UUID(0, 632), status = OfferStatus.Expired, terms = OfferTerms(800000, "KZT", "Remote"))
+        val queries = mutableListOf<Pair<Int, CandidateOfferQuery>>()
+        var opened: UUID? = null
+        compose.setContent {
+            CandidateOffersScreen(
+                load = { page, query ->
+                    queries += page to query
+                    if (query.status == OfferStatus.Expired) AuthResult.Success(AccountPage(listOf(expired), page, 1, 1))
+                    else AuthResult.Success(AccountPage(listOf(sent), page, 1, 2))
+                },
+                onOffer = { opened = it }, onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.auth_next_page).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.auth_previous_page).performScrollTo().assertIsDisplayed()
+        text(R.string.candidate_offer_all_status).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.offer_status_expired).performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.auth_previous_page).assertDoesNotExist()
+        text(R.string.vacancies_recent).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.vacancies_oldest).performSemanticsAction(SemanticsActions.OnClick)
+        val compensation = context.getString(R.string.offer_template_compensation_value, 800000L, "KZT")
+        compose.onNodeWithText(compensation).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle {
+            assertEquals(1 to CandidateOfferQuery(OfferStatus.Expired, CandidateOfferOrder.Oldest), queries.last())
+            assertEquals(expired.id, opened)
+        }
+    }
+
+    @Test
     fun deliveredCandidateOfferRefreshesStatusAndOpensItsOwnApplication() {
         val application = UUID(0, 627)
         val offer = CandidateOffer(UUID(0, 626), application, 4, 1, OfferStatus.Sent,
@@ -2154,7 +2189,7 @@ class AuthNavigationTest {
         override suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
-        override suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?): AuthResult<AccountPage<CandidateOffer>> =
+        override suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?, query: CandidateOfferQuery): AuthResult<AccountPage<CandidateOffer>> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun candidateOffer(accessToken: String, context: AuthContext, id: UUID): AuthResult<CandidateOffer> =

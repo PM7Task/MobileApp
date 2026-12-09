@@ -39,6 +39,7 @@ import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.OfferTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.CandidateOffer
+import com.example.mobileapp.domain.CandidateOfferQuery
 import com.example.mobileapp.domain.canReadCandidateOffers
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.validOfferReturnReason
@@ -357,16 +358,19 @@ internal class ApiAuthRepository(
         }) { sendOffer(accessToken.bearer(), source.id.toString(), OfferApprovalRequestBody(source.version)) }
     }
 
-    override suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?): AuthResult<AccountPage<CandidateOffer>> {
+    override suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?, query: CandidateOfferQuery): AuthResult<AccountPage<CandidateOffer>> {
         if (!context.canReadCandidateOffers) return AuthResult.Failure(AuthIssue.Forbidden)
         if (page < 1 || application == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
         return request(200, { body: AccountPageResponse<CandidateOfferBody>? ->
             body.toAccountPage(CandidateOfferBody::toOffer).also {
                 require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
-                    (application == null || it.items.all { offer -> offer.applicationId == application }) &&
+                    it.items.all { offer ->
+                        (application == null || offer.applicationId == application) &&
+                            (query.status == null || offer.status == query.status)
+                    } &&
                     it.items.distinctBy(CandidateOffer::id).size == it.items.size)
             }
-        }) { candidateOffers(accessToken.bearer(), page, application?.toString()) }
+        }) { candidateOffers(accessToken.bearer(), page, application?.toString(), query.status?.wireName, query.order.wireName) }
     }
 
     override suspend fun candidateOffer(accessToken: String, context: AuthContext, id: UUID): AuthResult<CandidateOffer> {

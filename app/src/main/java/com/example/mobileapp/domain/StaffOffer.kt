@@ -75,6 +75,14 @@ internal data class StaffOffer(
 internal val AuthContext.canReadCandidateOffers: Boolean
     get() = role == UserRole.Candidate && organizationId == null && membershipId == null
 
+internal enum class CandidateOfferOrder(val wireName: String) {
+    Recent("-updatedAt"), Oldest("updatedAt"),
+}
+
+internal data class CandidateOfferQuery(
+    val status: OfferStatus? = null, val order: CandidateOfferOrder = CandidateOfferOrder.Recent,
+)
+
 internal data class CandidateOffer(
     val id: UUID, val applicationId: UUID, val version: Int, val revision: Int, val status: OfferStatus,
     val terms: OfferTerms, val startDate: LocalDate, val expiresAt: Instant?, val sentAt: Instant,

@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -18,6 +20,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.CandidateOfferOrder
+import com.example.mobileapp.domain.CandidateOfferQuery
+import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.canReadCandidateOffers
@@ -27,6 +33,8 @@ import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthPage
 import com.example.mobileapp.feature.auth.AuthTextAction
 import com.example.mobileapp.feature.auth.AuthViewModel
+import com.example.mobileapp.feature.vacancies.ListingCard
+import com.example.mobileapp.feature.vacancies.StaffPicker
 import java.util.UUID
 
 private const val LIST = "candidate-offers"
@@ -48,14 +56,11 @@ internal fun NavGraphBuilder.candidateOfferRoutes(
     })) { entry ->
         val raw = entry.arguments?.getString("applicationId")
         val application = raw?.let { runCatching { parseUuid(it) }.getOrNull() }
-        if (raw == null || application != null) OfferPageList(
-            R.string.my_offers, { page -> auth.candidateOffers(account, page, application) }, back, onLocalPermission,
-        ) { offer ->
-            Text(stringResource(offerStatusLabel(offer.status)), style = MaterialTheme.typography.titleMedium)
-            OfferDates(offer.startDate.toString(), offer.expiresAt)
-            OfferSentAt(offer.sentAt)
-            AuthTextAction(R.string.offer_open) { navigation.navigate("$DETAIL/${offer.id}") { launchSingleTop = true } }
-        }
+        if (raw == null || application != null) CandidateOffersScreen(
+            load = { page, query -> auth.candidateOffers(account, page, application, query) },
+            onOffer = { navigation.navigate("$DETAIL/$it") { launchSingleTop = true } },
+            onBack = back, onLocalPermission = onLocalPermission,
+        )
     }
     composable("$DETAIL/{id}") { entry ->
         val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
@@ -64,6 +69,34 @@ internal fun NavGraphBuilder.candidateOfferRoutes(
             onApplication = if (canOpenApplication) navigation::openApplication else null,
             onBack = back, onLocalPermission = onLocalPermission,
         )
+    }
+}
+
+@Composable
+internal fun CandidateOffersScreen(
+    load: suspend (Int, CandidateOfferQuery) -> AuthResult<AccountPage<CandidateOffer>>,
+    onOffer: (UUID) -> Unit, onBack: () -> Unit, onLocalPermission: () -> Unit,
+) {
+    var status by rememberSaveable { mutableStateOf<OfferStatus?>(null) }
+    var order by rememberSaveable { mutableStateOf(CandidateOfferOrder.Recent) }
+    val query = CandidateOfferQuery(status, order)
+    OfferPageList(
+        R.string.my_offers, { page -> load(page, query) }, onBack, onLocalPermission, criteria = query,
+        controls = {
+            StaffPicker(R.string.candidate_offer_status, status, listOf(null, OfferStatus.Sent, OfferStatus.Expired),
+                { it?.let(::offerStatusLabel) ?: R.string.candidate_offer_all_status }) { status = it }
+            StaffPicker(R.string.vacancies_order, order, CandidateOfferOrder.entries,
+                { if (it == CandidateOfferOrder.Recent) R.string.vacancies_recent else R.string.vacancies_oldest }) { order = it }
+        },
+    ) { offer ->
+        ListingCard(
+            stringResource(offerStatusLabel(offer.status)),
+            stringResource(R.string.offer_template_compensation_value, offer.terms.compensationMinor, offer.terms.currency),
+            { onOffer(offer.id) },
+        ) {
+            OfferDates(offer.startDate.toString(), offer.expiresAt)
+            OfferSentAt(offer.sentAt)
+        }
     }
 }
 

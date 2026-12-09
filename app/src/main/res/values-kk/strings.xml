@@ -786,4 +786,6 @@
     <string name="offer_send_confirm">%1$d-нұсқаны кандидаттың жеке кабинетіне жібересіз бе?</string>
     <string name="offer_sent_at">%1$s жіберілді</string>
     <string name="offer_open_application">Өтінімді ашу</string>
+    <string name="candidate_offer_status">Ұсыныс күйі</string>
+    <string name="candidate_offer_all_status">Барлық күйлер</string>
 </resources>

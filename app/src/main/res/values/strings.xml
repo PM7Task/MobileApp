@@ -788,4 +788,6 @@
     <string name="offer_send_confirm">Отправить редакцию %1$d в личный кабинет кандидата?</string>
     <string name="offer_sent_at">Отправлен %1$s</string>
     <string name="offer_open_application">Открыть отклик</string>
+    <string name="candidate_offer_status">Статус оффера</string>
+    <string name="candidate_offer_all_status">Все статусы</string>
 </resources>

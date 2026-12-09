@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -158,16 +159,18 @@ private fun approvalButtonLabel(action: OfferApprovalAction) = when (action) {
 internal fun <T> OfferPageList(
     @StringRes title: Int, load: suspend (Int) -> AuthResult<AccountPage<T>>,
     onBack: () -> Unit, onLocalPermission: () -> Unit,
-    header: @Composable () -> Unit = {}, row: @Composable (T) -> Unit,
+    header: @Composable () -> Unit = {}, criteria: Any? = null,
+    controls: @Composable () -> Unit = {}, row: @Composable (T) -> Unit,
 ) {
-    var page by rememberSaveable { mutableIntStateOf(1) }
+    var page by rememberSaveable(criteria) { mutableIntStateOf(1) }
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
-    val result by produceState<AuthResult<AccountPage<T>>?>(null, page, refresh) {
-        value = null
-        value = load(page)
+    val result = key(criteria, page, refresh) {
+        val response by produceState<AuthResult<AccountPage<T>>?>(null) { value = load(page) }
+        response
     }
     AuthPage(title, result == null) {
+        controls()
         when (val response = result) {
             is AuthResult.Success -> {
                 header()

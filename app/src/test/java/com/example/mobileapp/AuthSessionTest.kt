@@ -27,6 +27,8 @@ import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentTemplateRef
 import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.OfferApprovalAction
+import com.example.mobileapp.domain.CandidateOfferOrder
+import com.example.mobileapp.domain.CandidateOfferQuery
 import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferTerms
@@ -1724,9 +1726,13 @@ class AuthSessionTest {
         assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.sendOffer(restored, approved))
         val candidateJson = """{"id":"$id","applicationId":"$application","version":4,"revision":1,"status":"expired",$terms,"sentAt":"$sentAt","allowedActions":[]}"""
         server.enqueue(MockResponse().setBody("""{"items":[$candidateJson],"page":2,"pageSize":20,"total":21}"""))
-        val page = (session.candidateOffers(restored, 2, application) as AuthResult.Success).value
+        val query = CandidateOfferQuery(OfferStatus.Expired, CandidateOfferOrder.Oldest)
+        val page = (session.candidateOffers(restored, 2, application, query) as AuthResult.Success).value
         assertEquals(OfferStatus.Expired, page.items.single().status)
-        assertEquals("/api/v1/me/offers?page=2&applicationId=$application", server.takeRequest().path)
+        assertEquals("/api/v1/me/offers?page=2&applicationId=$application&status=expired&sort=updatedAt", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody("""{"items":[${candidateJson.replace("expired", "sent")}],"page":2,"pageSize":20,"total":21}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.candidateOffers(restored, 2, application, query))
+        server.takeRequest()
         server.enqueue(MockResponse().setBody(candidateJson.replace("expired", "sent")))
         assertEquals(OfferStatus.Sent, (session.candidateOffer(restored, id) as AuthResult.Success).value.status)
         assertEquals(path, server.takeRequest().path)

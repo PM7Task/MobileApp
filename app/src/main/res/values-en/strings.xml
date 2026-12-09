@@ -786,4 +786,6 @@
     <string name="offer_send_confirm">Send revision %1$d to the candidate account?</string>
     <string name="offer_sent_at">Sent on %1$s</string>
     <string name="offer_open_application">Open application</string>
+    <string name="candidate_offer_status">Offer status</string>
+    <string name="candidate_offer_all_status">All statuses</string>
 </resources>

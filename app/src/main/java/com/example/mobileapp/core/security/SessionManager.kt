@@ -10,6 +10,7 @@ import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.CandidateOfferQuery
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.StaffOffer
@@ -220,8 +221,8 @@ internal class SessionManager(
     suspend fun sendOffer(expected: Account, source: StaffOffer) =
         accountContextRequest(expected) { repository.sendOffer(it, expected.context, source) }
 
-    suspend fun candidateOffers(expected: Account, page: Int, application: UUID?) =
-        accountContextRequest(expected) { repository.candidateOffers(it, expected.context, page, application) }
+    suspend fun candidateOffers(expected: Account, page: Int, application: UUID?, query: CandidateOfferQuery = CandidateOfferQuery()) =
+        accountContextRequest(expected) { repository.candidateOffers(it, expected.context, page, application, query) }
 
     suspend fun candidateOffer(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.candidateOffer(it, expected.context, id) }

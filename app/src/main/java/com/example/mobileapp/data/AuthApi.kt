@@ -147,7 +147,8 @@ internal interface AuthApi {
 
     @GET("api/v1/me/offers")
     suspend fun candidateOffers(@Header("Authorization") bearer: String, @Query("page") page: Int,
-        @Query("applicationId") application: String?): Response<AccountPageResponse<CandidateOfferBody>>
+        @Query("applicationId") application: String?, @Query("status") status: String?,
+        @Query("sort") sort: String): Response<AccountPageResponse<CandidateOfferBody>>
 
     @GET("api/v1/offers/{id}")
     suspend fun candidateOffer(@Header("Authorization") bearer: String, @Path("id") id: String): Response<CandidateOfferBody>
