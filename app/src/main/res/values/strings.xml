@@ -773,4 +773,14 @@
     <string name="offer_status_withdrawn">Отозван</string>
     <string name="offer_start_invalid">Укажите сегодняшнюю или будущую дату в формате ГГГГ-ММ-ДД</string>
     <string name="offer_expiry_invalid">Укажите будущий срок действия с датой и временем UTC</string>
+    <string name="offer_approval_submit">Передать на согласование</string>
+    <string name="offer_approval_approve">Одобрить оффер</string>
+    <string name="offer_approval_return">Вернуть на доработку</string>
+    <string name="offer_return_reason">Причина возврата</string>
+    <string name="offer_approval_confirm_revision">Подтвердите действие для редакции %1$d.</string>
+    <string name="offer_approval_conflict">Оффер изменился. Проверьте актуальное состояние перед новым действием.</string>
+    <string name="offer_approval_unavailable">Действие недоступно для текущего состояния или срока оффера.</string>
+    <string name="offer_event_submitted">Передан на согласование %1$s</string>
+    <string name="offer_event_approved">Одобрен %1$s</string>
+    <string name="offer_event_returned">Возвращён на доработку %1$s</string>
 </resources>

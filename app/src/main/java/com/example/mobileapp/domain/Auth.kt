@@ -82,6 +82,7 @@ internal interface AuthRepository {
     suspend fun submitAssessment(accessToken: String, context: AuthContext, detail: AssessmentDetails, answers: List<AssessmentAnswer>): AuthResult<AssessmentSummary>
     suspend fun reviewAssessment(accessToken: String, context: AuthContext, detail: AssessmentDetails, review: AssessmentReviewDraft): AuthResult<AssessmentSummary>
     suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary>
+    suspend fun changeOfferApproval(accessToken: String, context: AuthContext, source: StaffOffer, action: OfferApprovalAction, reason: String?): AuthResult<StaffOffer>
     suspend fun staffOffers(accessToken: String, context: AuthContext, application: UUID, page: Int): AuthResult<AccountPage<StaffOffer>>
     suspend fun staffOffer(accessToken: String, context: AuthContext, application: UUID, id: UUID): AuthResult<StaffOffer>
     suspend fun offerRevisions(accessToken: String, context: AuthContext, id: UUID, page: Int): AuthResult<AccountPage<OfferRevision>>

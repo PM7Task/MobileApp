@@ -129,6 +129,18 @@ internal interface AuthApi {
     suspend fun cancelAssessment(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: CancelAssessmentBody): Response<AssessmentSummaryBody>
 
+    @POST("api/v1/offers/{id}/submit")
+    suspend fun submitOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: OfferApprovalRequestBody): Response<StaffOfferBody>
+
+    @POST("api/v1/offers/{id}/approve")
+    suspend fun approveOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: OfferApprovalRequestBody): Response<StaffOfferBody>
+
+    @POST("api/v1/offers/{id}/reject-approval")
+    suspend fun returnOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: OfferReturnRequestBody): Response<StaffOfferBody>
+
     @GET("api/v1/offers")
     suspend fun staffOffers(@Header("Authorization") bearer: String, @Query("applicationId") applicationId: String,
         @Query("page") page: Int, @Query("sort") sort: String): Response<AccountPageResponse<StaffOfferBody>>

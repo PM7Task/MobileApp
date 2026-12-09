@@ -3,6 +3,7 @@ package com.example.mobileapp.feature.offers
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +24,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.OfferApproval
+import com.example.mobileapp.domain.OfferApprovalAction
+import com.example.mobileapp.domain.MAX_OFFER_RETURN_REASON
+import com.example.mobileapp.domain.validOfferReturnReason
 import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
@@ -60,33 +66,51 @@ internal fun StaffOfferListScreen(
 internal fun StaffOfferDetailScreen(
     load: suspend () -> AuthResult<StaffOffer>, onEdit: (() -> Unit)?, onHistory: () -> Unit,
     onBack: () -> Unit, onLocalPermission: () -> Unit,
+    allowed: Set<OfferApprovalAction>,
+    change: suspend (StaffOffer, OfferApprovalAction, String?) -> AuthResult<StaffOffer>,
 ) {
-    var refresh by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
-    val result by produceState<AuthResult<StaffOffer>?>(null, refresh) {
-        value = null
-        value = load()
-    }
-    AuthPage(R.string.offer_detail, result == null) {
-        when (val response = result) {
-            is AuthResult.Success -> {
-                val item = response.value
-                Text(stringResource(offerStatusLabel(item.status)), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.offer_revision, item.revision))
-                OfferDates(item.startDate.toString(), item.expiresAt)
-                OfferTemplateSource(item.template)
-                OfferTermsDetails(item.terms)
-                if (item.canEditDraft && onEdit != null) AuthButton(R.string.offer_edit, onClick = onEdit)
-                AuthTextAction(R.string.offer_history, onClick = onHistory)
-            }
-            is AuthResult.Failure -> {
-                AuthFailure(response, onLocalPermission)
-                AuthTextAction(R.string.auth_retry) { refresh++ }
-            }
-            null -> Unit
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val model = remember(owner) { ViewModelProvider(owner)[OfferApprovalViewModel::class.java] }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refresh(load) }
+    BackHandler(model.busy) {}
+    AuthPage(R.string.offer_detail, model.busy) {
+        when (model.failure?.issue) {
+            AuthIssue.Conflict -> Text(stringResource(R.string.offer_approval_conflict))
+            AuthIssue.InvalidVacancyTransition -> Text(stringResource(R.string.offer_approval_unavailable))
+            else -> AuthFailure(model.failure, onLocalPermission)
         }
-        AuthTextAction(R.string.appearance_back, onClick = onBack)
+        val item = model.offer
+        if (item != null) {
+            Text(stringResource(offerStatusLabel(item.status)), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.offer_revision, item.revision))
+            OfferDates(item.startDate.toString(), item.expiresAt)
+            OfferTemplateSource(item.template)
+            OfferTermsDetails(item.terms)
+            item.lastApproval?.let { OfferApprovalDetails(it) }
+            if (item.canEditDraft && onEdit != null) AuthButton(R.string.offer_edit, !model.busy, onEdit)
+            OfferApprovalAction.entries.filter { it in allowed && it in item.approvalActions }.forEach { action ->
+                AuthButton(approvalButtonLabel(action), !model.busy) { model.select(action) }
+            }
+            AuthTextAction(R.string.offer_history, !model.busy, onHistory)
+        } else if (model.failure != null) AuthTextAction(R.string.auth_retry, !model.busy) { model.refresh(load) }
+        AuthTextAction(R.string.appearance_back, !model.busy, onBack)
     }
+    val source = model.offer
+    val action = model.pending
+    if (source != null && action != null) AlertDialog(
+        onDismissRequest = { model.select(null) },
+        title = { Text(stringResource(approvalButtonLabel(action))) },
+        text = {
+            if (action == OfferApprovalAction.Return) AuthTextField(
+                model.reason, { model.reason = it.take(MAX_OFFER_RETURN_REASON) }, R.string.offer_return_reason, model.busy, null,
+            ) else Text(stringResource(R.string.offer_approval_confirm_revision, source.revision))
+        },
+        dismissButton = { AuthTextAction(R.string.auth_cancel) { model.select(null) } },
+        confirmButton = {
+            val valid = action != OfferApprovalAction.Return || validOfferReturnReason(model.reason)
+            AuthTextAction(R.string.staff_confirm, valid && !model.busy) { model.confirm(allowed, change, load) }
+        },
+    )
 }
 
 @Composable
@@ -99,6 +123,25 @@ internal fun OfferHistoryScreen(
     OfferDates(item.startDate.toString(), item.expiresAt)
     OfferTemplateSource(item.template)
     OfferTermsDetails(item.terms)
+    item.approvals.forEach { OfferApprovalDetails(it) }
+}
+
+@Composable
+private fun OfferApprovalDetails(approval: OfferApproval) {
+    val label = when (approval.action) {
+        OfferApprovalAction.Submit -> R.string.offer_event_submitted
+        OfferApprovalAction.Approve -> R.string.offer_event_approved
+        OfferApprovalAction.Return -> R.string.offer_event_returned
+    }
+    Text(stringResource(label, applicationDate(approval.occurredAt)))
+    approval.reason?.let { Text(it) }
+}
+
+@StringRes
+private fun approvalButtonLabel(action: OfferApprovalAction) = when (action) {
+    OfferApprovalAction.Submit -> R.string.offer_approval_submit
+    OfferApprovalAction.Approve -> R.string.offer_approval_approve
+    OfferApprovalAction.Return -> R.string.offer_approval_return
 }
 
 @Composable

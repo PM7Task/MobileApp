@@ -10,6 +10,7 @@ import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
@@ -212,6 +213,9 @@ internal class SessionManager(
 
     suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
         accountContextRequest(expected) { repository.cancelAssessment(it, expected.context, assessment, reason) }
+
+    suspend fun changeOfferApproval(expected: Account, source: StaffOffer, action: OfferApprovalAction, reason: String?) =
+        accountContextRequest(expected) { repository.changeOfferApproval(it, expected.context, source, action, reason) }
 
     suspend fun staffOffers(expected: Account, application: UUID, page: Int) =
         accountContextRequest(expected) { repository.staffOffers(it, expected.context, application, page) }

@@ -113,6 +113,7 @@ import com.example.mobileapp.domain.AssessmentCriterion
 import com.example.mobileapp.domain.AssessmentQuestion
 import com.example.mobileapp.domain.AssessmentTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
 import com.example.mobileapp.domain.StaffOffer
@@ -194,6 +195,9 @@ import com.example.mobileapp.feature.status.ServiceStatusViewModel
 import java.time.Instant
 import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.feature.offers.OfferDraftScreen
+import com.example.mobileapp.feature.offers.StaffOfferDetailScreen
+import java.time.LocalDate
+import com.example.mobileapp.domain.OfferTerms
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -1566,6 +1570,38 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun offerReturnRequiresReasonAndConflictReloadsBeforeAnotherDecision() {
+        val id = UUID(0, 605)
+        val actions = setOf(OfferApprovalAction.Approve, OfferApprovalAction.Return)
+        val input = StaffOffer(id, UUID(0, 606), 2, 1, OfferStatus.PendingApproval,
+            OfferTerms(100000, "KZT", "Hybrid"), LocalDate.parse("2099-10-11"),
+            null, null, false, actions)
+        var current = input
+        val writes = mutableListOf<Triple<Int, OfferApprovalAction, String?>>()
+        compose.setContent {
+            StaffOfferDetailScreen(
+                load = { AuthResult.Success(current) }, onEdit = null,
+                onHistory = {}, onBack = {}, onLocalPermission = {}, allowed = actions,
+                change = { offer, action, reason ->
+                    writes += Triple(offer.version, action, reason)
+                    current = input.copy(version = 3, status = OfferStatus.Approved, approvalActions = emptySet())
+                    AuthResult.Failure(AuthIssue.Conflict)
+                },
+            )
+        }
+        text(R.string.offer_approval_return).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.staff_confirm).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.offer_return_reason)))
+            .performTextReplacement(" Clarify dates ")
+        text(R.string.staff_confirm).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.offer_approval_conflict).performScrollTo().assertIsDisplayed()
+        text(R.string.offer_status_approved).performScrollTo().assertIsDisplayed()
+        text(R.string.offer_approval_return).assertDoesNotExist()
+        text(R.string.offer_approval_approve).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(Triple(2, OfferApprovalAction.Return, "Clarify dates")), writes) }
+    }
+
+    @Test
     fun offerDraftRetryKeepsSelectedRevisionAndTheOriginalCreateKey() {
         val application = UUID(0, 579)
         val offer = UUID(0, 580)
@@ -2088,6 +2124,9 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun changeOfferApproval(accessToken: String, context: AuthContext, source: StaffOffer, action: OfferApprovalAction, reason: String?): AuthResult<StaffOffer> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun staffOffers(accessToken: String, context: AuthContext, application: UUID, page: Int): AuthResult<AccountPage<StaffOffer>> =

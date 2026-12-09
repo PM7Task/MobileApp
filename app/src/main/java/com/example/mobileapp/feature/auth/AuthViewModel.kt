@@ -16,6 +16,7 @@ import com.example.mobileapp.domain.AssessmentDetails
 import com.example.mobileapp.domain.AssessmentReviewDraft
 import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
@@ -209,6 +210,9 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun cancelAssessment(expected: Account, assessment: AssessmentSummary, reason: String) =
         manager.cancelAssessment(expected, assessment, reason)
+
+    suspend fun changeOfferApproval(expected: Account, source: StaffOffer, action: OfferApprovalAction, reason: String?) =
+        manager.changeOfferApproval(expected, source, action, reason)
 
     suspend fun staffOffers(expected: Account, application: UUID, page: Int) =
         manager.staffOffers(expected, application, page)

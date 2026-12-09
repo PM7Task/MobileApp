@@ -26,6 +26,8 @@ import com.example.mobileapp.domain.AssessmentAssignment
 import com.example.mobileapp.domain.AssessmentStatus
 import com.example.mobileapp.domain.AssessmentTemplateRef
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferApprovalAction
+import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferTerms
 import com.example.mobileapp.domain.StaffOffer
@@ -1673,6 +1675,67 @@ class AuthSessionTest {
         val cancel = server.takeRequest()
         assertEquals("/api/v1/assessments/$id/cancel", cancel.path)
         assertEquals("""{"version":1,"reason":"Obsolete"}""", cancel.body.readUtf8())
+    }
+
+    @Test
+    fun staffOfferApprovalFollowsServerActionsAndPreservesRevisionHistory() = runTest {
+        val session = login()
+        val application = UUID(0, 601)
+        val id = UUID(0, 602)
+        val hrId = UUID(0, 603)
+        val managerId = UUID(0, 604)
+        val path = "/api/v1/offers/$id"
+        val terms = """"compensationMinor":123000,"currency":"KZT","conditions":"Hybrid","startDate":"2099-10-21","expiresAt":null,"template":null"""
+        fun event(version: Int, action: String, author: UUID, reason: String = "null") =
+            """{"version":$version,"revision":1,"action":"$action","authorMembershipId":"$author","occurredAt":"2026-12-09T09:00:00Z","reason":$reason}"""
+        fun detail(version: Int, status: String, actions: String, approval: String = "null") =
+            """{"id":"$id","applicationId":"$application","version":$version,"revision":1,"status":"$status",$terms,"allowedActions":$actions,"lastApproval":$approval}"""
+
+        server.enqueue(tokens("approval-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody(detail(1, "draft", """["editDraft","submit"]""")))
+        val draft = (session.staffOffer(hr, application, id) as AuthResult.Success).value
+        server.takeRequest()
+        assertEquals(setOf(OfferApprovalAction.Submit), draft.approvalActions)
+        val submitted = event(2, "submitted", hrId)
+        server.enqueue(MockResponse().setBody(detail(2, "pendingApproval", "[]", submitted)))
+        val pending = (session.changeOfferApproval(hr, draft, OfferApprovalAction.Submit, null) as AuthResult.Success).value
+        val submit = server.takeRequest()
+        assertEquals("POST", submit.method)
+        assertEquals("$path/submit", submit.path)
+        assertEquals("""{"version":1}""", submit.body.readUtf8())
+        assertEquals(1, pending.revision)
+
+        server.enqueue(tokens("approval-manager", membership = managerId, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(managerId))
+        server.takeRequest()
+        val manager = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.changeOfferApproval(manager, draft, OfferApprovalAction.Submit, null))
+        val decisions = """["approve","rejectApproval"]"""
+        server.enqueue(MockResponse().setBody(detail(2, "pendingApproval", decisions, submitted)))
+        val forReview = (session.staffOffer(manager, application, id) as AuthResult.Success).value
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput),
+            session.changeOfferApproval(manager, forReview, OfferApprovalAction.Return, " "))
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict),
+            session.changeOfferApproval(manager, forReview, OfferApprovalAction.Approve, null))
+        assertEquals("$path/approve", server.takeRequest().path)
+
+        val returned = event(3, "rejected", managerId, """"Clarify terms"""")
+        server.enqueue(MockResponse().setBody(detail(3, "draft", "[]", returned)))
+        val result = (session.changeOfferApproval(manager, forReview, OfferApprovalAction.Return, " Clarify terms ") as AuthResult.Success).value
+        val request = server.takeRequest()
+        assertEquals("$path/reject-approval", request.path)
+        assertEquals("""{"version":2,"reason":"Clarify terms"}""", request.body.readUtf8())
+        assertEquals(OfferStatus.Draft, result.status)
+        assertEquals("Clarify terms", result.lastApproval?.reason)
+        server.enqueue(MockResponse().setBody("""{"items":[{"revision":1,$terms,"createdAt":"2026-12-09T08:00:00Z","authorMembershipId":"$hrId","approvals":[$submitted,$returned]}],"page":1,"pageSize":20,"total":1}"""))
+        val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
+        assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
+        assertEquals("$path/versions?page=1", server.takeRequest().path)
     }
 
     @Test

@@ -1,6 +1,9 @@
 package com.example.mobileapp.data
 
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferApproval
+import com.example.mobileapp.domain.OfferApprovalAction
+import com.example.mobileapp.domain.validOfferReturnReason
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
 import com.example.mobileapp.domain.OfferStatus
@@ -31,17 +34,39 @@ internal class CreateStaffOfferBody(
 internal class UpdateStaffOfferBody(val version: Int, val startDate: String, val expiresAt: String?, val terms: OfferTermsBody?)
 
 @Serializable
+internal class OfferApprovalRequestBody(val version: Int)
+
+@Serializable
+internal class OfferReturnRequestBody(val version: Int, val reason: String)
+
+@Serializable
+internal class OfferApprovalBody(
+    val version: Int, val revision: Int, val action: String, val authorMembershipId: String,
+    val occurredAt: String, val reason: String?,
+) {
+    fun toApproval(): OfferApproval {
+        val parsed = requireNotNull(OfferApprovalAction.entries.firstOrNull { it.event == action })
+        require(revision in 1..version)
+        require(if (parsed == OfferApprovalAction.Return) reason != null && validOfferReturnReason(reason) else reason == null)
+        return OfferApproval(version, revision, parsed, offerId(authorMembershipId), Instant.parse(occurredAt), reason)
+    }
+}
+
+@Serializable
 internal class StaffOfferBody(
     val id: String, val applicationId: String, val version: Int, val revision: Int, val status: String,
     val compensationMinor: Long, val currency: String, val conditions: String, val startDate: String, val expiresAt: String?,
-    val allowedActions: List<String>, val template: OfferTemplateReferenceBody?,
+    val allowedActions: List<String>, val template: OfferTemplateReferenceBody?, val lastApproval: OfferApprovalBody? = null,
 ) {
     fun toOffer(): StaffOffer {
         val state = requireNotNull(OfferStatus.entries.firstOrNull { it.wireName == status })
         require(revision in 1..version && ("editDraft" !in allowedActions || state == OfferStatus.Draft))
+        val approval = lastApproval?.toApproval()
+        require(approval == null || approval.version == version && approval.revision == revision && approval.action.to == state)
+        val actions = OfferApprovalAction.entries.filter { it.allowedAction in allowedActions && it.from == state }.toSet()
         return StaffOffer(offerId(id), offerId(applicationId), version, revision, state,
             offerTerms(compensationMinor, currency, conditions), LocalDate.parse(startDate), expiresAt?.let(Instant::parse),
-            template?.toRef(), "editDraft" in allowedActions)
+            template?.toRef(), "editDraft" in allowedActions, actions, approval)
     }
 }
 
@@ -49,11 +74,14 @@ internal class StaffOfferBody(
 internal class OfferRevisionBody(
     val revision: Int, val compensationMinor: Long, val currency: String, val conditions: String, val startDate: String,
     val expiresAt: String?, val createdAt: String, val authorMembershipId: String, val template: OfferTemplateReferenceBody?,
+    val approvals: List<OfferApprovalBody> = emptyList(),
 ) {
     fun toRevision(): OfferRevision {
         require(revision > 0)
+        val history = approvals.map(OfferApprovalBody::toApproval)
+        require(history.all { it.revision == revision } && history.zipWithNext().all { (earlier, later) -> earlier.version < later.version })
         return OfferRevision(revision, offerTerms(compensationMinor, currency, conditions), LocalDate.parse(startDate),
-            expiresAt?.let(Instant::parse), Instant.parse(createdAt), offerId(authorMembershipId), template?.toRef())
+            expiresAt?.let(Instant::parse), Instant.parse(createdAt), offerId(authorMembershipId), template?.toRef(), history)
     }
 }
 

@@ -18,6 +18,7 @@ import com.example.mobileapp.R
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferTemplate
 import com.example.mobileapp.domain.StaffApplication
 import com.example.mobileapp.domain.UserRole
@@ -68,6 +69,8 @@ internal fun NavGraphBuilder.staffOfferRoutes(
             onEdit = if (isHr) ({ navigation.openOfferRoute("$EDIT/$application/$id") }) else null,
             onHistory = { navigation.openOfferRoute("$HISTORY/$id") },
             onBack = back, onLocalPermission = onLocalPermission,
+            allowed = OfferApprovalAction.entries.filter { it.role == account.context.role }.toSet(),
+            change = { offer, action, reason -> auth.changeOfferApproval(account, offer, action, reason) },
         )
     }
     composable("$HISTORY/{id}") { entry ->

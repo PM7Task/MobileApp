@@ -771,4 +771,14 @@
     <string name="offer_status_withdrawn">Кері қайтарылды</string>
     <string name="offer_start_invalid">Бүгінгі немесе алдағы күнді ЖЖЖЖ-АА-КК пішімінде енгізіңіз</string>
     <string name="offer_expiry_invalid">Алдағы жарамдылық мерзімін UTC күні мен уақытымен енгізіңіз</string>
+    <string name="offer_approval_submit">Келісуге жіберу</string>
+    <string name="offer_approval_approve">Ұсынысты мақұлдау</string>
+    <string name="offer_approval_return">Түзетуге қайтару</string>
+    <string name="offer_return_reason">Қайтару себебі</string>
+    <string name="offer_approval_confirm_revision">%1$d-нұсқа үшін әрекетті растаңыз.</string>
+    <string name="offer_approval_conflict">Ұсыныс өзгерді. Жаңа әрекеттен бұрын ағымдағы күйін тексеріңіз.</string>
+    <string name="offer_approval_unavailable">Ұсыныстың ағымдағы күйінде немесе мерзімінде бұл әрекет қолжетімсіз.</string>
+    <string name="offer_event_submitted">%1$s келісуге жіберілді</string>
+    <string name="offer_event_approved">%1$s мақұлданды</string>
+    <string name="offer_event_returned">%1$s түзетуге қайтарылды</string>
 </resources>

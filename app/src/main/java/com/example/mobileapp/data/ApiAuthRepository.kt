@@ -38,6 +38,8 @@ import com.example.mobileapp.domain.CandidateComparison
 import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.OfferTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.OfferApprovalAction
+import com.example.mobileapp.domain.validOfferReturnReason
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
 import com.example.mobileapp.domain.StaffOffer
@@ -305,6 +307,36 @@ internal class ApiAuthRepository(
 
     private fun AuthContext.canReadAssessments(): Boolean = role.canReadAssessments &&
         if (role == UserRole.Candidate) organizationId == null && membershipId == null else organizationId != null && membershipId != null
+
+    override suspend fun changeOfferApproval(
+        accessToken: String, context: AuthContext, source: StaffOffer, action: OfferApprovalAction, reason: String?,
+    ): AuthResult<StaffOffer> {
+        if (!context.canReadStaffOffers || context.role != action.role || action !in source.approvalActions || source.status != action.from) {
+            return AuthResult.Failure(AuthIssue.Forbidden)
+        }
+        if (source.id == UUID(0, 0) || source.version !in 1 until Int.MAX_VALUE || source.revision !in 1..source.version ||
+            if (action == OfferApprovalAction.Return) reason == null || !validOfferReturnReason(reason) else reason != null
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val normalizedReason = reason?.trim()
+        return request(200, { body: StaffOfferBody? ->
+            requireNotNull(body).toOffer().also {
+                val decision = requireNotNull(it.lastApproval)
+                require(it.id == source.id && it.applicationId == source.applicationId && it.version == source.version + 1 &&
+                    it.revision == source.revision && it.status == action.to && it.template == source.template &&
+                    it.matches(OfferChanges(source.startDate, source.expiresAt, source.terms)) &&
+                    decision.action == action && decision.authorMembershipId == context.membershipId && decision.reason == normalizedReason)
+            }
+        }) {
+            val bearer = accessToken.bearer()
+            val id = source.id.toString()
+            val version = OfferApprovalRequestBody(source.version)
+            when (action) {
+                OfferApprovalAction.Submit -> submitOffer(bearer, id, version)
+                OfferApprovalAction.Approve -> approveOffer(bearer, id, version)
+                OfferApprovalAction.Return -> returnOffer(bearer, id, OfferReturnRequestBody(source.version, requireNotNull(normalizedReason)))
+            }
+        }
+    }
 
     override suspend fun staffOffers(accessToken: String, context: AuthContext, application: UUID, page: Int): AuthResult<AccountPage<StaffOffer>> {
         if (!context.canReadStaffOffers) return AuthResult.Failure(AuthIssue.Forbidden)

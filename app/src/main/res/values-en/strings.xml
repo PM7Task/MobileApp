@@ -771,4 +771,14 @@
     <string name="offer_status_withdrawn">Withdrawn</string>
     <string name="offer_start_invalid">Enter today or a future date in YYYY-MM-DD format</string>
     <string name="offer_expiry_invalid">Enter a future expiry as a UTC date and time</string>
+    <string name="offer_approval_submit">Submit for approval</string>
+    <string name="offer_approval_approve">Approve offer</string>
+    <string name="offer_approval_return">Return for revision</string>
+    <string name="offer_return_reason">Reason for return</string>
+    <string name="offer_approval_confirm_revision">Confirm the action for revision %1$d.</string>
+    <string name="offer_approval_conflict">The offer changed. Review its current state before taking another action.</string>
+    <string name="offer_approval_unavailable">This action is unavailable for the current offer status or dates.</string>
+    <string name="offer_event_submitted">Submitted for approval on %1$s</string>
+    <string name="offer_event_approved">Approved on %1$s</string>
+    <string name="offer_event_returned">Returned for revision on %1$s</string>
 </resources>
