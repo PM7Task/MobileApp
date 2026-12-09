@@ -71,6 +71,7 @@ internal fun NavGraphBuilder.staffOfferRoutes(
             onBack = back, onLocalPermission = onLocalPermission,
             allowed = OfferApprovalAction.entries.filter { it.role == account.context.role }.toSet(),
             change = { offer, action, reason -> auth.changeOfferApproval(account, offer, action, reason) },
+            send = if (isHr) ({ offer -> auth.sendOffer(account, offer) }) else null,
         )
     }
     composable("$HISTORY/{id}") { entry ->

@@ -217,6 +217,15 @@ internal class SessionManager(
     suspend fun changeOfferApproval(expected: Account, source: StaffOffer, action: OfferApprovalAction, reason: String?) =
         accountContextRequest(expected) { repository.changeOfferApproval(it, expected.context, source, action, reason) }
 
+    suspend fun sendOffer(expected: Account, source: StaffOffer) =
+        accountContextRequest(expected) { repository.sendOffer(it, expected.context, source) }
+
+    suspend fun candidateOffers(expected: Account, page: Int, application: UUID?) =
+        accountContextRequest(expected) { repository.candidateOffers(it, expected.context, page, application) }
+
+    suspend fun candidateOffer(expected: Account, id: UUID) =
+        accountContextRequest(expected) { repository.candidateOffer(it, expected.context, id) }
+
     suspend fun staffOffers(expected: Account, application: UUID, page: Int) =
         accountContextRequest(expected) { repository.staffOffers(it, expected.context, application, page) }
 

@@ -126,6 +126,7 @@ internal fun ApplicationDetailsScreen(
     onHistory: () -> Unit,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    onOffers: (() -> Unit)? = null,
 ) {
     var revision by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf(false) }
@@ -153,6 +154,7 @@ internal fun ApplicationDetailsScreen(
             ApplicationReason(item.statusReason)
             Text(applicationDate(item.updatedAt))
             AuthButton(R.string.applications_history, !working, onHistory)
+            onOffers?.let { AuthTextAction(R.string.offers_title, !working, it) }
             if (item.canWithdraw && !stale) AuthTextAction(R.string.applications_withdraw, !working) { confirm = true }
         }
         AuthTextAction(R.string.staff_reload, !working && result != null) { revision++ }

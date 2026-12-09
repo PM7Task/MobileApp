@@ -781,4 +781,9 @@
     <string name="offer_event_submitted">Submitted for approval on %1$s</string>
     <string name="offer_event_approved">Approved on %1$s</string>
     <string name="offer_event_returned">Returned for revision on %1$s</string>
+    <string name="my_offers">My offers</string>
+    <string name="offer_send">Send to candidate</string>
+    <string name="offer_send_confirm">Send revision %1$d to the candidate account?</string>
+    <string name="offer_sent_at">Sent on %1$s</string>
+    <string name="offer_open_application">Open application</string>
 </resources>

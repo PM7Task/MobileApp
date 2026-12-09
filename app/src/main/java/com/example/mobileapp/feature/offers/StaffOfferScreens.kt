@@ -68,6 +68,7 @@ internal fun StaffOfferDetailScreen(
     onBack: () -> Unit, onLocalPermission: () -> Unit,
     allowed: Set<OfferApprovalAction>,
     change: suspend (StaffOffer, OfferApprovalAction, String?) -> AuthResult<StaffOffer>,
+    send: (suspend (StaffOffer) -> AuthResult<StaffOffer>)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[OfferApprovalViewModel::class.java] }
@@ -86,17 +87,26 @@ internal fun StaffOfferDetailScreen(
             OfferDates(item.startDate.toString(), item.expiresAt)
             OfferTemplateSource(item.template)
             OfferTermsDetails(item.terms)
+            item.sentAt?.let { OfferSentAt(it) }
             item.lastApproval?.let { OfferApprovalDetails(it) }
             if (item.canEditDraft && onEdit != null) AuthButton(R.string.offer_edit, !model.busy, onEdit)
             OfferApprovalAction.entries.filter { it in allowed && it in item.approvalActions }.forEach { action ->
                 AuthButton(approvalButtonLabel(action), !model.busy) { model.select(action) }
             }
+            if (send != null && item.canSend) AuthButton(R.string.offer_send, !model.busy) { model.selectSend(true) }
             AuthTextAction(R.string.offer_history, !model.busy, onHistory)
         } else if (model.failure != null) AuthTextAction(R.string.auth_retry, !model.busy) { model.refresh(load) }
         AuthTextAction(R.string.appearance_back, !model.busy, onBack)
     }
     val source = model.offer
     val action = model.pending
+    if (source != null && send != null && model.pendingSend) AlertDialog(
+        onDismissRequest = { model.selectSend(false) },
+        title = { Text(stringResource(R.string.offer_send)) },
+        text = { Text(stringResource(R.string.offer_send_confirm, source.revision)) },
+        dismissButton = { AuthTextAction(R.string.auth_cancel) { model.selectSend(false) } },
+        confirmButton = { AuthTextAction(R.string.staff_confirm, !model.busy) { model.confirmSend(send, load) } },
+    )
     if (source != null && action != null) AlertDialog(
         onDismissRequest = { model.select(null) },
         title = { Text(stringResource(approvalButtonLabel(action))) },
@@ -145,7 +155,7 @@ private fun approvalButtonLabel(action: OfferApprovalAction) = when (action) {
 }
 
 @Composable
-private fun <T> OfferPageList(
+internal fun <T> OfferPageList(
     @StringRes title: Int, load: suspend (Int) -> AuthResult<AccountPage<T>>,
     onBack: () -> Unit, onLocalPermission: () -> Unit,
     header: @Composable () -> Unit = {}, row: @Composable (T) -> Unit,
@@ -233,9 +243,14 @@ internal fun OfferDraftScreen(
 }
 
 @Composable
-private fun OfferDates(startDate: String, expiresAt: Instant?) {
+internal fun OfferDates(startDate: String, expiresAt: Instant?) {
     Text(stringResource(R.string.offer_start_value, startDate))
     if (expiresAt != null) Text(stringResource(R.string.offer_expiry_value, applicationDate(expiresAt)))
+}
+
+@Composable
+internal fun OfferSentAt(sentAt: Instant) {
+    Text(stringResource(R.string.offer_sent_at, applicationDate(sentAt)))
 }
 
 @Composable
@@ -244,7 +259,7 @@ private fun OfferTemplateSource(ref: VersionedTemplateRef?) {
 }
 
 @StringRes
-private fun offerStatusLabel(status: OfferStatus) = when (status) {
+internal fun offerStatusLabel(status: OfferStatus) = when (status) {
     OfferStatus.Draft -> R.string.offer_status_draft
     OfferStatus.PendingApproval -> R.string.offer_status_pending
     OfferStatus.Approved -> R.string.offer_status_approved

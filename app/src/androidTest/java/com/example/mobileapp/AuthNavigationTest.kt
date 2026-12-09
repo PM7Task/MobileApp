@@ -113,6 +113,7 @@ import com.example.mobileapp.domain.AssessmentCriterion
 import com.example.mobileapp.domain.AssessmentQuestion
 import com.example.mobileapp.domain.AssessmentTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
@@ -196,6 +197,7 @@ import java.time.Instant
 import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.feature.offers.OfferDraftScreen
 import com.example.mobileapp.feature.offers.StaffOfferDetailScreen
+import com.example.mobileapp.feature.offers.CandidateOfferDetailScreen
 import java.time.LocalDate
 import com.example.mobileapp.domain.OfferTerms
 import java.util.UUID
@@ -1570,6 +1572,26 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun deliveredCandidateOfferRefreshesStatusAndOpensItsOwnApplication() {
+        val application = UUID(0, 627)
+        val offer = CandidateOffer(UUID(0, 626), application, 4, 1, OfferStatus.Sent,
+            OfferTerms(700000, "KZT", "Hybrid"), LocalDate.parse("2099-10-21"), null, Instant.EPOCH)
+        var latest = offer
+        var opened: UUID? = null
+        compose.setContent {
+            CandidateOfferDetailScreen(load = { AuthResult.Success(latest) }, onApplication = { opened = it },
+                onBack = {}, onLocalPermission = {})
+        }
+        text(R.string.offer_status_sent).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { latest = offer.copy(status = OfferStatus.Expired) }
+        text(R.string.staff_reload).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.offer_status_expired).performScrollTo().assertIsDisplayed()
+        text(R.string.offer_history).assertDoesNotExist()
+        text(R.string.offer_open_application).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(application, opened) }
+    }
+
+    @Test
     fun offerReturnRequiresReasonAndConflictReloadsBeforeAnotherDecision() {
         val id = UUID(0, 605)
         val actions = setOf(OfferApprovalAction.Approve, OfferApprovalAction.Return)
@@ -2127,6 +2149,15 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun changeOfferApproval(accessToken: String, context: AuthContext, source: StaffOffer, action: OfferApprovalAction, reason: String?): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?): AuthResult<AccountPage<CandidateOffer>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun candidateOffer(accessToken: String, context: AuthContext, id: UUID): AuthResult<CandidateOffer> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun staffOffers(accessToken: String, context: AuthContext, application: UUID, page: Int): AuthResult<AccountPage<StaffOffer>> =

@@ -214,6 +214,15 @@ internal class AuthViewModel @Inject constructor(
     suspend fun changeOfferApproval(expected: Account, source: StaffOffer, action: OfferApprovalAction, reason: String?) =
         manager.changeOfferApproval(expected, source, action, reason)
 
+    suspend fun sendOffer(expected: Account, source: StaffOffer) =
+        manager.sendOffer(expected, source)
+
+    suspend fun candidateOffers(expected: Account, page: Int, application: UUID?) =
+        manager.candidateOffers(expected, page, application)
+
+    suspend fun candidateOffer(expected: Account, id: UUID) =
+        manager.candidateOffer(expected, id)
+
     suspend fun staffOffers(expected: Account, application: UUID, page: Int) =
         manager.staffOffers(expected, application, page)
 

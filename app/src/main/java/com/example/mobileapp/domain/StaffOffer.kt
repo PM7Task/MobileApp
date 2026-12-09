@@ -69,6 +69,15 @@ internal data class StaffOffer(
     val status: OfferStatus, val terms: OfferTerms, val startDate: LocalDate, val expiresAt: Instant?,
     val template: VersionedTemplateRef?, val canEditDraft: Boolean,
     val approvalActions: Set<OfferApprovalAction> = emptySet(), val lastApproval: OfferApproval? = null,
+    val canSend: Boolean = false, val sentAt: Instant? = null,
+)
+
+internal val AuthContext.canReadCandidateOffers: Boolean
+    get() = role == UserRole.Candidate && organizationId == null && membershipId == null
+
+internal data class CandidateOffer(
+    val id: UUID, val applicationId: UUID, val version: Int, val revision: Int, val status: OfferStatus,
+    val terms: OfferTerms, val startDate: LocalDate, val expiresAt: Instant?, val sentAt: Instant,
 )
 
 internal data class OfferRevision(

@@ -1,5 +1,6 @@
 package com.example.mobileapp.data
 
+import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.OfferApproval
 import com.example.mobileapp.domain.OfferApprovalAction
@@ -57,16 +58,35 @@ internal class StaffOfferBody(
     val id: String, val applicationId: String, val version: Int, val revision: Int, val status: String,
     val compensationMinor: Long, val currency: String, val conditions: String, val startDate: String, val expiresAt: String?,
     val allowedActions: List<String>, val template: OfferTemplateReferenceBody?, val lastApproval: OfferApprovalBody? = null,
+    val sentAt: String? = null,
 ) {
     fun toOffer(): StaffOffer {
         val state = requireNotNull(OfferStatus.entries.firstOrNull { it.wireName == status })
         require(revision in 1..version && ("editDraft" !in allowedActions || state == OfferStatus.Draft))
         val approval = lastApproval?.toApproval()
-        require(approval == null || approval.version == version && approval.revision == revision && approval.action.to == state)
+        require(approval == null || approval.version <= version && approval.revision == revision &&
+            (approval.version < version || approval.action.to == state))
         val actions = OfferApprovalAction.entries.filter { it.allowedAction in allowedActions && it.from == state }.toSet()
         return StaffOffer(offerId(id), offerId(applicationId), version, revision, state,
             offerTerms(compensationMinor, currency, conditions), LocalDate.parse(startDate), expiresAt?.let(Instant::parse),
-            template?.toRef(), "editDraft" in allowedActions, actions, approval)
+            template?.toRef(), "editDraft" in allowedActions, actions, approval,
+            state == OfferStatus.Approved && "send" in allowedActions, sentAt?.let(Instant::parse))
+    }
+}
+
+@Serializable
+internal class CandidateOfferBody(
+    val id: String, val applicationId: String, val version: Int, val revision: Int, val status: String,
+    val compensationMinor: Long, val currency: String, val conditions: String, val startDate: String,
+    val expiresAt: String?, val sentAt: String,
+) {
+    fun toOffer(): CandidateOffer {
+        val state = requireNotNull(OfferStatus.entries.firstOrNull { it.wireName == status })
+        require(state == OfferStatus.Sent || state == OfferStatus.Expired)
+        require(revision in 1..version)
+        return CandidateOffer(offerId(id), offerId(applicationId), version, revision, state,
+            offerTerms(compensationMinor, currency, conditions), LocalDate.parse(startDate),
+            expiresAt?.let(Instant::parse), Instant.parse(sentAt))
     }
 }
 

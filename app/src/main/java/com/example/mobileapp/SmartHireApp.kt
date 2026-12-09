@@ -41,6 +41,8 @@ import com.example.mobileapp.feature.assessments.openAssessments
 import com.example.mobileapp.feature.assessments.AssessmentTemplateCatalog
 import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
+import com.example.mobileapp.feature.offers.candidateOfferRoutes
+import com.example.mobileapp.feature.offers.openCandidateOffers
 import com.example.mobileapp.feature.offers.offerTemplateRoutes
 import com.example.mobileapp.feature.offers.openStaffOffers
 import com.example.mobileapp.feature.offers.staffOfferRoutes
@@ -360,7 +362,9 @@ private fun WorkspaceNavigation(
                 loadVacancies = staffVacancies?.let { model -> { page -> model.list(staffScope, StaffVacancyQuery(), page) } },
             )
         }
-        if (candidateApplications != null) applicationRoutes(navigation, account.user.id, candidateApplications, onLocalPermission)
+        candidateOfferRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
+        if (candidateApplications != null) applicationRoutes(navigation, account.user.id, candidateApplications, onLocalPermission,
+            onOffers = if (account.context.role == UserRole.Candidate) navigation::openCandidateOffers else null)
         composable(home) {
             WorkspaceScreen(
                 (profileResult as? AuthResult.Success)?.value?.account ?: account, ui,
@@ -385,6 +389,7 @@ private fun WorkspaceNavigation(
                 onApplications = if (candidateApplications != null) ({ navigation.open(MY_APPLICATIONS) }) else null,
                 onStaffApplications = if (canReadStaffApplications) ({ navigation.openStaffApplications() }) else null,
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
+                onCandidateOffers = if (account.context.role == UserRole.Candidate) ({ navigation.openCandidateOffers() }) else null,
                 onAssessments = if (account.context.role.canReadAssessments) ({ navigation.openAssessments() }) else null,
                 onAssessmentTemplates = if (account.context.role.canReadAssessmentTemplates) ({ navigation.open(ASSESSMENT_TEMPLATES) }) else null,
                 onOfferTemplates = if (account.context.canReadOfferTemplates) ({ navigation.open(OFFER_TEMPLATES) }) else null,

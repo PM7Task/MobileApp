@@ -38,6 +38,8 @@ import com.example.mobileapp.domain.CandidateComparison
 import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.OfferTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.CandidateOffer
+import com.example.mobileapp.domain.canReadCandidateOffers
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.validOfferReturnReason
 import com.example.mobileapp.domain.OfferChanges
@@ -336,6 +338,43 @@ internal class ApiAuthRepository(
                 OfferApprovalAction.Return -> returnOffer(bearer, id, OfferReturnRequestBody(source.version, requireNotNull(normalizedReason)))
             }
         }
+    }
+
+    override suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer> {
+        if (!context.canReadStaffOffers || context.role != UserRole.Hr || !source.canSend || source.status != OfferStatus.Approved) {
+            return AuthResult.Failure(AuthIssue.Forbidden)
+        }
+        if (source.id == UUID(0, 0) || source.version !in 1 until Int.MAX_VALUE || source.revision !in 1..source.version) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        return request(200, { body: StaffOfferBody? ->
+            requireNotNull(body).toOffer().also {
+                require(it.id == source.id && it.applicationId == source.applicationId && it.version == source.version + 1 &&
+                    it.revision == source.revision && it.status == OfferStatus.Sent && it.template == source.template &&
+                    it.sentAt != null && it.lastApproval == source.lastApproval &&
+                    it.matches(OfferChanges(source.startDate, source.expiresAt, source.terms)))
+            }
+        }) { sendOffer(accessToken.bearer(), source.id.toString(), OfferApprovalRequestBody(source.version)) }
+    }
+
+    override suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?): AuthResult<AccountPage<CandidateOffer>> {
+        if (!context.canReadCandidateOffers) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || application == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<CandidateOfferBody>? ->
+            body.toAccountPage(CandidateOfferBody::toOffer).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    (application == null || it.items.all { offer -> offer.applicationId == application }) &&
+                    it.items.distinctBy(CandidateOffer::id).size == it.items.size)
+            }
+        }) { candidateOffers(accessToken.bearer(), page, application?.toString()) }
+    }
+
+    override suspend fun candidateOffer(accessToken: String, context: AuthContext, id: UUID): AuthResult<CandidateOffer> {
+        if (!context.canReadCandidateOffers) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: CandidateOfferBody? ->
+            requireNotNull(body).toOffer().also { require(it.id == id) }
+        }) { candidateOffer(accessToken.bearer(), id.toString()) }
     }
 
     override suspend fun staffOffers(accessToken: String, context: AuthContext, application: UUID, page: Int): AuthResult<AccountPage<StaffOffer>> {

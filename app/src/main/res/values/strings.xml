@@ -783,4 +783,9 @@
     <string name="offer_event_submitted">Передан на согласование %1$s</string>
     <string name="offer_event_approved">Одобрен %1$s</string>
     <string name="offer_event_returned">Возвращён на доработку %1$s</string>
+    <string name="my_offers">Мои офферы</string>
+    <string name="offer_send">Отправить кандидату</string>
+    <string name="offer_send_confirm">Отправить редакцию %1$d в личный кабинет кандидата?</string>
+    <string name="offer_sent_at">Отправлен %1$s</string>
+    <string name="offer_open_application">Открыть отклик</string>
 </resources>

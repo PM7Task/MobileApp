@@ -781,4 +781,9 @@
     <string name="offer_event_submitted">%1$s келісуге жіберілді</string>
     <string name="offer_event_approved">%1$s мақұлданды</string>
     <string name="offer_event_returned">%1$s түзетуге қайтарылды</string>
+    <string name="my_offers">Менің ұсыныстарым</string>
+    <string name="offer_send">Кандидатқа жіберу</string>
+    <string name="offer_send_confirm">%1$d-нұсқаны кандидаттың жеке кабинетіне жібересіз бе?</string>
+    <string name="offer_sent_at">%1$s жіберілді</string>
+    <string name="offer_open_application">Өтінімді ашу</string>
 </resources>

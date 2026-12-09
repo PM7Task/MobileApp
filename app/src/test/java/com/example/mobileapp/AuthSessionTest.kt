@@ -1678,6 +1678,63 @@ class AuthSessionTest {
     }
 
     @Test
+    fun approvedOfferDeliveryRetainsApprovalAndCandidateReadsOnlyDeliveredOffers() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val application = UUID(0, 622)
+        val id = UUID(0, 623)
+        val hrId = UUID(0, 624)
+        val managerId = UUID(0, 625)
+        val path = "/api/v1/offers/$id"
+        val sentAt = "2026-12-09T10:00:00Z"
+        val terms = """"compensationMinor":700000,"currency":"KZT","conditions":"Hybrid","startDate":"2099-10-21","expiresAt":null"""
+        val approval = """{"version":3,"revision":1,"action":"approved","authorMembershipId":"$managerId","occurredAt":"2026-12-09T09:00:00Z","reason":null}"""
+        fun detail(version: Int, status: String, actions: String, delivery: String) =
+            """{"id":"$id","applicationId":"$application","version":$version,"revision":1,"status":"$status",$terms,"allowedActions":$actions,"sentAt":$delivery,"template":null,"lastApproval":$approval}"""
+
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(AuthResult.Failure(AuthIssue.NotFound), session.candidateOffer(candidate, id))
+        assertEquals(path, server.takeRequest().path)
+
+        server.enqueue(tokens("send-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.candidateOffers(hr, 1, null))
+        server.enqueue(MockResponse().setBody(detail(3, "approved", """["send"]""", "null")))
+        val approved = (session.staffOffer(hr, application, id) as AuthResult.Success).value
+        assertEquals(true, approved.canSend)
+        server.takeRequest()
+
+        val delivered = detail(4, "sent", "[]", """"$sentAt"""")
+        server.enqueue(MockResponse().setBody(delivered))
+        val sent = (session.sendOffer(hr, approved) as AuthResult.Success).value
+        val receipt = server.takeRequest()
+        assertEquals("$path/send", receipt.path)
+        assertEquals("POST", receipt.method)
+        assertEquals("""{"version":3}""", receipt.body.readUtf8())
+        assertEquals(approved.lastApproval, sent.lastApproval)
+        assertEquals(Instant.parse(sentAt), sent.sentAt)
+        assertEquals(false, sent.canSend)
+
+        server.enqueue(tokens("send-candidate"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(null))
+        server.takeRequest()
+        val restored = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.sendOffer(restored, approved))
+        val candidateJson = """{"id":"$id","applicationId":"$application","version":4,"revision":1,"status":"expired",$terms,"sentAt":"$sentAt","allowedActions":[]}"""
+        server.enqueue(MockResponse().setBody("""{"items":[$candidateJson],"page":2,"pageSize":20,"total":21}"""))
+        val page = (session.candidateOffers(restored, 2, application) as AuthResult.Success).value
+        assertEquals(OfferStatus.Expired, page.items.single().status)
+        assertEquals("/api/v1/me/offers?page=2&applicationId=$application", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(candidateJson.replace("expired", "sent")))
+        assertEquals(OfferStatus.Sent, (session.candidateOffer(restored, id) as AuthResult.Success).value.status)
+        assertEquals(path, server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(candidateJson.replace("expired", "approved")))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.candidateOffer(restored, id))
+    }
+
+    @Test
     fun staffOfferApprovalFollowsServerActionsAndPreservesRevisionHistory() = runTest {
         val session = login()
         val application = UUID(0, 601)
