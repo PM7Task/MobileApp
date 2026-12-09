@@ -798,4 +798,20 @@
     <string name="offer_response_retry_action">Повторить отправку ответа</string>
     <string name="offer_onboarding_planned">Адаптация запланирована</string>
     <string name="offer_response_at">Ответ получен %1$s</string>
+    <string name="resumes_title">Мои резюме</string>
+    <string name="resume_detail">Резюме</string>
+    <string name="resume_formats">PDF, DOCX, JPEG или PNG до 10 МиБ.</string>
+    <string name="resume_choose_upload">Выбрать и загрузить резюме</string>
+    <string name="resume_reading">Читаем выбранный файл</string>
+    <string name="resume_progress">Передача файла %1$d%%</string>
+    <string name="resume_cancel_upload">Отменить загрузку</string>
+    <string name="resume_uploaded">Резюме загружено и ожидает проверки</string>
+    <string name="resume_upload_unconfirmed">Загрузка не подтверждена. Проверьте список перед повтором.</string>
+    <string name="resume_empty">Резюме пока нет</string>
+    <string name="resume_open">Сведения о файле</string>
+    <string name="resume_size">Размер %1$d Б</string>
+    <string name="resume_scan_pending">Ожидает проверки</string>
+    <string name="resume_file_too_large">Размер файла превышает 10 МиБ.</string>
+    <string name="resume_file_unsupported">Сервер или приложение отклонили формат файла. Выберите PDF, DOCX, JPEG или PNG.</string>
+    <string name="resume_file_unreadable">Не удалось прочитать выбранный файл.</string>
 </resources>

@@ -33,6 +33,7 @@ import com.example.mobileapp.feature.account.InterviewDetails
 import com.example.mobileapp.feature.account.ScheduleInterviewScreen
 import com.example.mobileapp.feature.account.InterviewSlotsRoute
 import com.example.mobileapp.feature.account.InterviewPlanScreen
+import com.example.mobileapp.domain.canManageResumes
 import com.example.mobileapp.domain.canReadAssessmentTemplates
 import com.example.mobileapp.domain.canReadOfferTemplates
 import com.example.mobileapp.domain.canReadAssessments
@@ -43,6 +44,8 @@ import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
 import com.example.mobileapp.feature.offers.candidateOfferRoutes
 import com.example.mobileapp.feature.offers.openCandidateOffers
+import com.example.mobileapp.feature.documents.RESUMES
+import com.example.mobileapp.feature.documents.resumeRoutes
 import com.example.mobileapp.feature.offers.offerTemplateRoutes
 import com.example.mobileapp.feature.offers.openStaffOffers
 import com.example.mobileapp.feature.offers.staffOfferRoutes
@@ -323,9 +326,16 @@ private fun WorkspaceNavigation(
     NavHost(navigation, startDestination = home) {
         accountRoutes(
             navigation, { profileResult }, { reloadProfile++ }, auth, onLocalPermission,
+            onResumes = if (account.context.canManageResumes) ({ navigation.open(RESUMES) }) else null,
             onTransferToRecruiter = if (staffScope?.role == UserRole.Admin && staffVacancies != null) {
                 { recruiterId -> navigation.open("$ADMIN_RECRUITER_TRANSFER/$recruiterId") }
             } else null,
+        )
+        resumeRoutes(
+            navigation, account, onLocalPermission,
+            { page -> auth.resumeDocuments(account, page) },
+            { id -> auth.resumeDocument(account, id) },
+            { file, progress -> auth.uploadResume(account, file, progress) },
         )
         val canReadStaffApplications = staffScope?.canBrowse == true && staffApplications != null
         val canReadDirectory = staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null

@@ -13,6 +13,7 @@ import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.OfferResponseInput
 import com.example.mobileapp.domain.CandidateOfferQuery
+import com.example.mobileapp.domain.ResumeUpload
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.StaffOffer
@@ -219,6 +220,15 @@ internal class SessionManager(
 
     suspend fun changeOfferApproval(expected: Account, source: StaffOffer, action: OfferApprovalAction, reason: String?) =
         accountContextRequest(expected) { repository.changeOfferApproval(it, expected.context, source, action, reason) }
+
+    suspend fun resumeDocuments(expected: Account, page: Int) =
+        accountContextRequest(expected) { repository.resumeDocuments(it, expected.context, page) }
+
+    suspend fun resumeDocument(expected: Account, id: UUID) =
+        accountContextRequest(expected) { repository.resumeDocument(it, expected.context, id) }
+
+    suspend fun uploadResume(expected: Account, file: ResumeUpload, onProgress: (Int) -> Unit) =
+        accountContextRequest(expected) { repository.uploadResume(it, expected.context, expected.user.id, file, onProgress) }
 
     suspend fun sendOffer(expected: Account, source: StaffOffer) =
         accountContextRequest(expected) { repository.sendOffer(it, expected.context, source) }

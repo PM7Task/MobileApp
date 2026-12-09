@@ -38,6 +38,7 @@ internal fun NavGraphBuilder.accountRoutes(
     auth: AuthViewModel,
     onLocalPermission: () -> Unit,
     onTransferToRecruiter: ((UUID) -> Unit)? = null,
+    onResumes: (() -> Unit)? = null,
 ) {
     val goBack = { navigation.popBackStack(); Unit }
     composable(PROFILE) {
@@ -45,6 +46,7 @@ internal fun NavGraphBuilder.accountRoutes(
             profileResult(), onReload, goBack, onLocalPermission,
             onUpdate = auth::updateProfile,
             onUpdateCandidate = auth::updateCandidateDetails,
+            onResumes = onResumes,
             onPreferences = { navigation.navigate(PREFERENCES) { launchSingleTop = true } },
             onConsentHistory = { navigation.navigate(CONSENTS) { launchSingleTop = true } },
         )

@@ -50,6 +50,7 @@ internal fun AccountProfileScreen(
     onPreferences: (() -> Unit)? = null,
     onConsentHistory: (() -> Unit)? = null,
     onUpdateCandidate: (suspend (CandidateDetails) -> AuthResult<AccountProfile>)? = null,
+    onResumes: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
@@ -106,6 +107,7 @@ internal fun AccountProfileScreen(
                 if (candidateDetails != null && onUpdateCandidate != null && UPDATE_CANDIDATE_DETAILS in profile.value.allowedActions) {
                     CandidateDetailsSection(candidateDetails, !saving && !editing, onUpdateCandidate, onRetry, onLocalPermission)
                 }
+                onResumes?.let { AuthButton(R.string.resumes_title, !saving, it) }
                 if (READ_PREFERENCES in profile.value.allowedActions && onPreferences != null) {
                     AuthButton(R.string.profile_preferences, !saving, onPreferences)
                 }

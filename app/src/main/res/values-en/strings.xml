@@ -796,4 +796,20 @@
     <string name="offer_response_retry_action">Retry response</string>
     <string name="offer_onboarding_planned">Onboarding is planned</string>
     <string name="offer_response_at">Response received on %1$s</string>
+    <string name="resumes_title">My resumes</string>
+    <string name="resume_detail">Resume</string>
+    <string name="resume_formats">PDF, DOCX, JPEG or PNG up to 10 MiB.</string>
+    <string name="resume_choose_upload">Choose and upload resume</string>
+    <string name="resume_reading">Reading selected file</string>
+    <string name="resume_progress">Transferring file %1$d%%</string>
+    <string name="resume_cancel_upload">Cancel upload</string>
+    <string name="resume_uploaded">Resume uploaded and awaiting scan</string>
+    <string name="resume_upload_unconfirmed">Upload is unconfirmed. Check the list before trying again.</string>
+    <string name="resume_empty">No resumes yet</string>
+    <string name="resume_open">File details</string>
+    <string name="resume_size">Size %1$d B</string>
+    <string name="resume_scan_pending">Awaiting scan</string>
+    <string name="resume_file_too_large">The file exceeds 10 MiB.</string>
+    <string name="resume_file_unsupported">The file format was rejected. Choose PDF, DOCX, JPEG or PNG.</string>
+    <string name="resume_file_unreadable">Could not read the selected file.</string>
 </resources>

@@ -19,6 +19,7 @@ import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.OfferResponseInput
 import com.example.mobileapp.domain.CandidateOfferQuery
+import com.example.mobileapp.domain.ResumeUpload
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.StaffOffer
@@ -216,6 +217,15 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun changeOfferApproval(expected: Account, source: StaffOffer, action: OfferApprovalAction, reason: String?) =
         manager.changeOfferApproval(expected, source, action, reason)
+
+    suspend fun resumeDocuments(expected: Account, page: Int) =
+        manager.resumeDocuments(expected, page)
+
+    suspend fun resumeDocument(expected: Account, id: UUID) =
+        manager.resumeDocument(expected, id)
+
+    suspend fun uploadResume(expected: Account, file: ResumeUpload, onProgress: (Int) -> Unit) =
+        manager.uploadResume(expected, file, onProgress)
 
     suspend fun sendOffer(expected: Account, source: StaffOffer) =
         manager.sendOffer(expected, source)

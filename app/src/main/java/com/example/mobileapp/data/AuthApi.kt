@@ -5,6 +5,10 @@ import kotlinx.serialization.json.JsonElement
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import retrofit2.http.Multipart
+import retrofit2.http.Part
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
@@ -140,6 +144,17 @@ internal interface AuthApi {
     @POST("api/v1/offers/{id}/reject-approval")
     suspend fun returnOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: OfferReturnRequestBody): Response<StaffOfferBody>
+
+    @GET("api/v1/me/documents")
+    suspend fun resumeDocuments(@Header("Authorization") bearer: String, @Query("page") page: Int): Response<AccountPageResponse<ResumeDocumentBody>>
+
+    @GET("api/v1/documents/{id}")
+    suspend fun resumeDocument(@Header("Authorization") bearer: String, @Path("id") id: String): Response<ResumeDocumentBody>
+
+    @Multipart
+    @POST("api/v1/documents")
+    suspend fun uploadResume(@Header("Authorization") bearer: String, @Part file: MultipartBody.Part,
+        @Part("purpose") purpose: RequestBody, @Part("ownerId") owner: RequestBody): Response<ResumeDocumentBody>
 
     @POST("api/v1/offers/{id}/send")
     suspend fun sendOffer(@Header("Authorization") bearer: String, @Path("id") id: String,

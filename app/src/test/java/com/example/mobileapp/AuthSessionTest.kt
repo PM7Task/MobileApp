@@ -30,6 +30,8 @@ import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.CandidateOfferOrder
 import com.example.mobileapp.domain.CandidateOfferQuery
 import com.example.mobileapp.domain.OfferDecision
+import com.example.mobileapp.domain.DocumentScanStatus
+import com.example.mobileapp.domain.ResumeUpload
 import com.example.mobileapp.domain.OfferResponseInput
 import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.domain.OfferChanges
@@ -1679,6 +1681,56 @@ class AuthSessionTest {
         val cancel = server.takeRequest()
         assertEquals("/api/v1/assessments/$id/cancel", cancel.path)
         assertEquals("""{"version":1,"reason":"Obsolete"}""", cancel.body.readUtf8())
+    }
+
+    @Test
+    fun candidateResumeUploadUsesOwnOwnerAndDocumentRoutes() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 710)
+        val bytes = "%PDF-1.7\nSynthetic resume".encodeToByteArray()
+        val file = ResumeUpload("resume.pdf", bytes)
+        val metadata = """{"id":"$id","fileName":"resume.pdf","mediaType":"application/pdf","size":${bytes.size},"scanStatus":"pending","createdAt":"2026-12-09T12:00:00Z","purpose":"resume"}"""
+        val progress = mutableListOf<Int>()
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(metadata))
+        val uploaded = (session.uploadResume(candidate, file) { progress += it } as AuthResult.Success).value
+        assertEquals(DocumentScanStatus.Pending, uploaded.scanStatus)
+        assertEquals(bytes.size.toLong(), uploaded.size)
+        assertEquals(100, progress.last())
+        val post = server.takeRequest()
+        assertEquals("/api/v1/documents", post.path)
+        assertEquals("POST", post.method)
+        val form = post.body.readUtf8()
+        assertTrue(form.contains("""name="file"; filename="resume.pdf""""))
+        assertTrue(form.contains("Content-Type: application/pdf"))
+        assertTrue(form.contains("%PDF-1.7"))
+        assertTrue(form.contains("""name="purpose"""") && form.contains("\r\nresume\r\n"))
+        assertTrue(form.contains("""name="ownerId"""") && form.contains(candidate.user.id.toString()))
+
+        server.enqueue(MockResponse().setBody("""{"items":[$metadata],"page":2,"pageSize":20,"total":21}"""))
+        assertEquals(uploaded, (session.resumeDocuments(candidate, 2) as AuthResult.Success).value.items.single())
+        assertEquals("/api/v1/me/documents?page=2", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(metadata))
+        assertEquals(AuthResult.Success(uploaded), session.resumeDocument(candidate, id))
+        assertEquals("/api/v1/documents/$id", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(415))
+        assertEquals(AuthResult.Failure(AuthIssue.ResumeUnsupported), session.uploadResume(candidate, file) {})
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(413))
+        assertEquals(AuthResult.Failure(AuthIssue.ResumeTooLarge), session.uploadResume(candidate, file) {})
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.ResumeUnsupported), session.uploadResume(candidate, ResumeUpload("../resume.pdf", bytes)) {})
+
+        val staffId = UUID(0, 711)
+        server.enqueue(tokens("resume-hr", membership = staffId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(staffId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.resumeDocuments(hr, 1))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.uploadResume(hr, file) {})
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.resumeDocument(candidate, id))
     }
 
     @Test

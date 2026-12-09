@@ -796,4 +796,20 @@
     <string name="offer_response_retry_action">Жауапты қайта жіберу</string>
     <string name="offer_onboarding_planned">Бейімдеу жоспарланды</string>
     <string name="offer_response_at">Жауап %1$s алынды</string>
+    <string name="resumes_title">Менің түйіндемелерім</string>
+    <string name="resume_detail">Түйіндеме</string>
+    <string name="resume_formats">10 МиБ-қа дейінгі PDF, DOCX, JPEG немесе PNG.</string>
+    <string name="resume_choose_upload">Түйіндемені таңдау және жүктеу</string>
+    <string name="resume_reading">Таңдалған файл оқылуда</string>
+    <string name="resume_progress">Файл жіберілуде %1$d%%</string>
+    <string name="resume_cancel_upload">Жүктеуден бас тарту</string>
+    <string name="resume_uploaded">Түйіндеме жүктелді және тексеруді күтуде</string>
+    <string name="resume_upload_unconfirmed">Жүктеу расталмады. Қайталамас бұрын тізімді тексеріңіз.</string>
+    <string name="resume_empty">Әзірге түйіндеме жоқ</string>
+    <string name="resume_open">Файл мәліметтері</string>
+    <string name="resume_size">Өлшемі %1$d Б</string>
+    <string name="resume_scan_pending">Тексеруді күтуде</string>
+    <string name="resume_file_too_large">Файл көлемі 10 МиБ-тан асады.</string>
+    <string name="resume_file_unsupported">Файл пішімі қабылданбады. PDF, DOCX, JPEG немесе PNG таңдаңыз.</string>
+    <string name="resume_file_unreadable">Таңдалған файлды оқу мүмкін болмады.</string>
 </resources>

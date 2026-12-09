@@ -43,6 +43,11 @@ import com.example.mobileapp.domain.OfferResponseInput
 import com.example.mobileapp.domain.OfferResponseReceipt
 import com.example.mobileapp.domain.CandidateOfferQuery
 import com.example.mobileapp.domain.canReadCandidateOffers
+import com.example.mobileapp.domain.MAX_RESUME_BYTES
+import com.example.mobileapp.domain.ResumeDocument
+import com.example.mobileapp.domain.ResumeUpload
+import com.example.mobileapp.domain.canManageResumes
+import com.example.mobileapp.domain.resumeFormat
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.validOfferReturnReason
 import com.example.mobileapp.domain.OfferChanges
@@ -85,6 +90,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import retrofit2.Response
@@ -341,6 +351,46 @@ internal class ApiAuthRepository(
                 OfferApprovalAction.Return -> returnOffer(bearer, id, OfferReturnRequestBody(source.version, requireNotNull(normalizedReason)))
             }
         }
+    }
+
+    override suspend fun resumeDocuments(accessToken: String, context: AuthContext, page: Int): AuthResult<AccountPage<ResumeDocument>> {
+        if (!context.canManageResumes) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<ResumeDocumentBody>? ->
+            body.toAccountPage(ResumeDocumentBody::toDocument).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy(ResumeDocument::id).size == it.items.size)
+            }
+        }) { resumeDocuments(accessToken.bearer(), page) }
+    }
+
+    override suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID): AuthResult<ResumeDocument> {
+        if (!context.canManageResumes) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: ResumeDocumentBody? ->
+            requireNotNull(body).toDocument().also { require(it.id == id) }
+        }) { resumeDocument(accessToken.bearer(), id.toString()) }
+    }
+
+    override suspend fun uploadResume(
+        accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit,
+    ): AuthResult<ResumeDocument> {
+        if (!context.canManageResumes) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (file.bytes.isEmpty() || owner == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        if (file.bytes.size > MAX_RESUME_BYTES) return AuthResult.Failure(AuthIssue.ResumeTooLarge)
+        val format = resumeFormat(file.fileName) ?: return AuthResult.Failure(AuthIssue.ResumeUnsupported)
+        val job = currentCoroutineContext()[Job]
+        val body = ResumeRequestBody(file.bytes, format.mediaType.toMediaType(), job, onProgress)
+        val part = MultipartBody.Part.createFormData("file", file.fileName, body)
+        return request(201, { response: ResumeDocumentBody? ->
+            requireNotNull(response).toDocument().also { require(it.format == format && it.size == file.bytes.size.toLong()) }
+        }, failureOverride = { status ->
+            when (status) {
+                413 -> AuthIssue.ResumeTooLarge
+                415 -> AuthIssue.ResumeUnsupported
+                else -> null
+            }
+        }) { uploadResume(accessToken.bearer(), part, "resume".toRequestBody(), owner.toString().toRequestBody()) }
     }
 
     override suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer> {
@@ -811,6 +861,7 @@ internal class ApiAuthRepository(
     private suspend fun <T, R> request(
         expectedStatus: Int,
         map: (T?) -> R,
+        failureOverride: (Int) -> AuthIssue? = { null },
         call: suspend AuthApi.() -> Response<T>,
     ): AuthResult<R> = withContext(io) {
         if (api == null) return@withContext AuthResult.Failure(AuthIssue.NotConfigured)
@@ -827,7 +878,7 @@ internal class ApiAuthRepository(
                         null
                     }
                 }
-                response.toFailure(problem)
+                failureOverride(response.code())?.let { AuthResult.Failure(it) } ?: response.toFailure(problem)
             }
         } catch (_: IOException) {
             AuthResult.Failure(AuthIssue.Network)

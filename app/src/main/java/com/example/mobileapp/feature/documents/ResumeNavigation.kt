@@ -1,0 +1,166 @@
+package com.example.mobileapp.feature.documents
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.core.text.BidiFormatter
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.example.mobileapp.R
+import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.DocumentScanStatus
+import com.example.mobileapp.domain.ResumeDocument
+import com.example.mobileapp.domain.ResumeFormat
+import com.example.mobileapp.domain.ResumeUpload
+import com.example.mobileapp.domain.canManageResumes
+import com.example.mobileapp.domain.parseUuid
+import com.example.mobileapp.feature.account.DirectoryPagination
+import com.example.mobileapp.feature.applications.applicationDate
+import com.example.mobileapp.feature.auth.AuthButton
+import com.example.mobileapp.feature.auth.AuthFailure
+import com.example.mobileapp.feature.auth.AuthPage
+import com.example.mobileapp.feature.auth.AuthTextAction
+import java.util.UUID
+
+internal const val RESUMES = "candidate-resumes"
+private const val RESUME = "candidate-resume"
+
+internal fun NavGraphBuilder.resumeRoutes(
+    navigation: NavController, account: Account, onLocalPermission: () -> Unit,
+    load: suspend (Int) -> AuthResult<AccountPage<ResumeDocument>>,
+    detail: suspend (UUID) -> AuthResult<ResumeDocument>,
+    upload: suspend (ResumeUpload, (Int) -> Unit) -> AuthResult<ResumeDocument>,
+) {
+    if (!account.context.canManageResumes) return
+    val back: () -> Unit = { navigation.popBackStack() }
+    composable(RESUMES) {
+        ResumeDocumentsScreen(load, upload, { navigation.navigate("$RESUME/$it") { launchSingleTop = true } }, back, onLocalPermission)
+    }
+    composable("$RESUME/{id}") { entry ->
+        val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+        if (id != null) ResumeDocumentScreen({ detail(id) }, back, onLocalPermission)
+    }
+}
+
+@Composable
+internal fun ResumeDocumentsScreen(
+    load: suspend (Int) -> AuthResult<AccountPage<ResumeDocument>>,
+    upload: suspend (ResumeUpload, (Int) -> Unit) -> AuthResult<ResumeDocument>,
+    onDocument: (UUID) -> Unit, onBack: () -> Unit, onLocalPermission: () -> Unit,
+) {
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val model = remember(owner) { ViewModelProvider(owner)[ResumeUploadViewModel::class.java] }
+    val resolver = LocalContext.current.contentResolver
+    var page by rememberSaveable(model.revision) { mutableIntStateOf(1) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.start({ readSelectedResume(resolver, uri) }, upload)
+    }
+    val progress by model.progress.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (!model.busy) refresh++ }
+    BackHandler(model.busy) {}
+    val documents = key(page, refresh, model.revision) {
+        val result by produceState<AuthResult<AccountPage<ResumeDocument>>?>(null) { value = load(page) }
+        result
+    }
+
+    AuthPage(R.string.resumes_title, documents == null && !model.busy) {
+        Text(stringResource(R.string.resume_formats))
+        AuthButton(R.string.resume_choose_upload, !model.busy) {
+            picker.launch(ResumeFormat.entries.map { it.mediaType }.toTypedArray())
+        }
+        if (model.busy) {
+            if (progress == null) {
+                Text(stringResource(R.string.resume_reading))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(progress = { (progress ?: 0) / 100f }, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.resume_progress, progress ?: 0))
+            }
+            AuthTextAction(R.string.resume_cancel_upload) { model.cancel() }
+        }
+        if (model.saved) Text(stringResource(R.string.resume_uploaded))
+        if (model.uncertain) Text(stringResource(R.string.resume_upload_unconfirmed))
+        AuthFailure(model.failure, onLocalPermission)
+        when (val response = documents) {
+            is AuthResult.Success -> {
+                if (response.value.items.isEmpty()) Text(stringResource(R.string.resume_empty))
+                response.value.items.forEach { document ->
+                    HorizontalDivider()
+                    Text(BidiFormatter.getInstance().unicodeWrap(document.fileName), style = MaterialTheme.typography.titleMedium)
+                    ResumeScanStatus(document.scanStatus)
+                    AuthTextAction(R.string.resume_open, !model.busy) { onDocument(document.id) }
+                }
+                DirectoryPagination(response.value, !model.busy) { page = it }
+                AuthTextAction(R.string.staff_reload, !model.busy) { refresh++ }
+            }
+            is AuthResult.Failure -> {
+                AuthFailure(response, onLocalPermission)
+                AuthTextAction(R.string.auth_retry, !model.busy) { refresh++ }
+            }
+            null -> Unit
+        }
+        AuthTextAction(R.string.appearance_back, !model.busy, onBack)
+    }
+}
+
+@Composable
+internal fun ResumeDocumentScreen(
+    load: suspend () -> AuthResult<ResumeDocument>, onBack: () -> Unit, onLocalPermission: () -> Unit,
+) {
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val result by produceState<AuthResult<ResumeDocument>?>(null, refresh) {
+        value = null
+        value = load()
+    }
+    AuthPage(R.string.resume_detail, result == null) {
+        when (val response = result) {
+            is AuthResult.Success -> {
+                val document = response.value
+                Text(BidiFormatter.getInstance().unicodeWrap(document.fileName), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.resume_size, document.size))
+                Text(applicationDate(document.createdAt))
+                ResumeScanStatus(document.scanStatus)
+                AuthTextAction(R.string.staff_reload) { refresh++ }
+            }
+            is AuthResult.Failure -> {
+                AuthFailure(response, onLocalPermission)
+                AuthTextAction(R.string.auth_retry) { refresh++ }
+            }
+            null -> Unit
+        }
+        AuthTextAction(R.string.appearance_back, onClick = onBack)
+    }
+}
+
+@Composable
+private fun ResumeScanStatus(status: DocumentScanStatus) {
+    Text(stringResource(when (status) {
+        DocumentScanStatus.Pending -> R.string.resume_scan_pending
+    }))
+}

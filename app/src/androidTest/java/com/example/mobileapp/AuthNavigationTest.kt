@@ -113,6 +113,11 @@ import com.example.mobileapp.domain.AssessmentCriterion
 import com.example.mobileapp.domain.AssessmentQuestion
 import com.example.mobileapp.domain.AssessmentTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
+import com.example.mobileapp.domain.DocumentScanStatus
+import com.example.mobileapp.domain.ResumeFormat
+import com.example.mobileapp.feature.documents.ResumeDocumentScreen
+import com.example.mobileapp.domain.ResumeDocument
+import com.example.mobileapp.domain.ResumeUpload
 import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.CandidateOfferQuery
 import com.example.mobileapp.domain.OfferDecision
@@ -1578,6 +1583,23 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun resumeDetailsShowPendingScanAndRefreshMetadata() {
+        val document = ResumeDocument(UUID(0, 712), "synthetic.pdf", ResumeFormat.Pdf, 123,
+            DocumentScanStatus.Pending, Instant.EPOCH)
+        var reads = 0
+        compose.setContent {
+            ResumeDocumentScreen(load = { reads++; AuthResult.Success(document) }, onBack = {}, onLocalPermission = {})
+        }
+        compose.onNodeWithText("synthetic.pdf", substring = true).performScrollTo().assertIsDisplayed()
+        text(R.string.resume_scan_pending).performScrollTo().assertIsDisplayed()
+        var baseline = 0
+        compose.runOnIdle { baseline = reads }
+        text(R.string.staff_reload).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.resume_scan_pending).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(baseline + 1, reads) }
+    }
+
+    @Test
     fun candidateOfferDeclineRequiresReasonAndRetriesWithSameKey() {
         val offer = CandidateOffer(UUID(0, 633), UUID(0, 634), 4, 1, OfferStatus.Sent,
             OfferTerms(5000, "KZT", "Hybrid"), LocalDate.parse("2099-10-21"), null, Instant.EPOCH, canRespond = true)
@@ -2215,6 +2237,15 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun changeOfferApproval(accessToken: String, context: AuthContext, source: StaffOffer, action: OfferApprovalAction, reason: String?): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun resumeDocuments(accessToken: String, context: AuthContext, page: Int): AuthResult<AccountPage<ResumeDocument>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID): AuthResult<ResumeDocument> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun uploadResume(accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit): AuthResult<ResumeDocument> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer> =
