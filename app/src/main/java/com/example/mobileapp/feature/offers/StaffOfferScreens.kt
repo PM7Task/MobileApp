@@ -90,6 +90,10 @@ internal fun StaffOfferDetailScreen(
             OfferTermsDetails(item.terms)
             item.sentAt?.let { OfferSentAt(it) }
             item.lastApproval?.let { OfferApprovalDetails(it) }
+            item.response?.let { response ->
+                Text(stringResource(R.string.offer_response_at, applicationDate(response.respondedAt)))
+                response.reason?.let { Text(it) }
+            }
             if (item.canEditDraft && onEdit != null) AuthButton(R.string.offer_edit, !model.busy, onEdit)
             OfferApprovalAction.entries.filter { it in allowed && it in item.approvalActions }.forEach { action ->
                 AuthButton(approvalButtonLabel(action), !model.busy) { model.select(action) }

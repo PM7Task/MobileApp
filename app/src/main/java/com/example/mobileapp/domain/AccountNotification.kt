@@ -18,7 +18,7 @@ internal data class AccountNotification(
     fun destination(role: UserRole): NotificationDestination? {
         if (entityId == null) return null
         return when {
-            type == "newApplication" && entityType == "application" && role == UserRole.Hr -> NotificationDestination.StaffApplication
+            type in setOf("newApplication", "offerResponded") && entityType == "application" && role == UserRole.Hr -> NotificationDestination.StaffApplication
             type == "applicationStatusChanged" && entityType == "application" && role == UserRole.Candidate -> NotificationDestination.CandidateApplication
             type == "interviewReminder" && entityType == "interview" &&
                 (role == UserRole.Candidate || role == UserRole.Interviewer) -> NotificationDestination.Interview

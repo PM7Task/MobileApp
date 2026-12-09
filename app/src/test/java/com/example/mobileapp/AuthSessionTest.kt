@@ -29,6 +29,8 @@ import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.CandidateOfferOrder
 import com.example.mobileapp.domain.CandidateOfferQuery
+import com.example.mobileapp.domain.OfferDecision
+import com.example.mobileapp.domain.OfferResponseInput
 import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferTerms
@@ -1677,6 +1679,41 @@ class AuthSessionTest {
         val cancel = server.takeRequest()
         assertEquals("/api/v1/assessments/$id/cancel", cancel.path)
         assertEquals("""{"version":1,"reason":"Obsolete"}""", cancel.body.readUtf8())
+    }
+
+    @Test
+    fun candidateOfferResponseUsesVersionAndStableKeyWithValidatedReceipt() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 635)
+        val application = UUID(0, 636)
+        val onboarding = UUID(0, 637)
+        val key = UUID(0, 638)
+        val path = "/api/v1/offers/$id"
+        val time = "2026-12-09T10:00:00Z"
+        server.enqueue(MockResponse().setBody("""{"id":"$id","applicationId":"$application","version":4,"revision":1,"status":"sent","compensationMinor":5000,"currency":"KZT","conditions":"Hybrid","startDate":"2099-10-21","expiresAt":null,"sentAt":"$time","allowedActions":["respond"]}"""))
+        val offer = (session.candidateOffer(candidate, id) as AuthResult.Success).value
+        assertEquals(path, server.takeRequest().path)
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput),
+            session.respondToOffer(candidate, offer, OfferResponseInput(OfferDecision.Decline, " "), key))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden),
+            session.respondToOffer(candidate, offer.copy(canRespond = false), OfferResponseInput(OfferDecision.Accept), key))
+        val receipt = """{"offerId":"$id","version":5,"revision":1,"status":"accepted","respondedAt":"$time","reason":null,"onboardingId":"$onboarding"}"""
+        repeat(2) {
+            server.enqueue(MockResponse().setBody(receipt))
+            val result = (session.respondToOffer(candidate, offer, OfferResponseInput(OfferDecision.Accept), key) as AuthResult.Success).value
+            assertEquals(onboarding, result.onboardingId)
+            assertEquals(OfferStatus.Accepted, result.status)
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("$path/respond", request.path)
+            assertEquals(key.toString(), request.getHeader("Idempotency-Key"))
+            assertEquals("""{"version":4,"decision":"accept"}""", request.body.readUtf8())
+        }
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict),
+            session.respondToOffer(candidate, offer, OfferResponseInput(OfferDecision.Decline, " Other plans "), key))
+        assertEquals("""{"version":4,"decision":"decline","reason":"Other plans"}""", server.takeRequest().body.readUtf8())
     }
 
     @Test

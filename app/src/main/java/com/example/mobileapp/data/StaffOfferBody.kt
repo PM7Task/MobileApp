@@ -5,6 +5,10 @@ import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.OfferApproval
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.validOfferReturnReason
+import com.example.mobileapp.domain.OfferDecision
+import com.example.mobileapp.domain.OfferResponse
+import com.example.mobileapp.domain.OfferResponseInput
+import com.example.mobileapp.domain.OfferResponseReceipt
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
 import com.example.mobileapp.domain.OfferStatus
@@ -58,7 +62,7 @@ internal class StaffOfferBody(
     val id: String, val applicationId: String, val version: Int, val revision: Int, val status: String,
     val compensationMinor: Long, val currency: String, val conditions: String, val startDate: String, val expiresAt: String?,
     val allowedActions: List<String>, val template: OfferTemplateReferenceBody?, val lastApproval: OfferApprovalBody? = null,
-    val sentAt: String? = null,
+    val sentAt: String? = null, val response: StaffOfferResponseBody? = null,
 ) {
     fun toOffer(): StaffOffer {
         val state = requireNotNull(OfferStatus.entries.firstOrNull { it.wireName == status })
@@ -70,7 +74,7 @@ internal class StaffOfferBody(
         return StaffOffer(offerId(id), offerId(applicationId), version, revision, state,
             offerTerms(compensationMinor, currency, conditions), LocalDate.parse(startDate), expiresAt?.let(Instant::parse),
             template?.toRef(), "editDraft" in allowedActions, actions, approval,
-            state == OfferStatus.Approved && "send" in allowedActions, sentAt?.let(Instant::parse))
+            state == OfferStatus.Approved && "send" in allowedActions, sentAt?.let(Instant::parse), response?.toResponse(state))
     }
 }
 
@@ -78,15 +82,41 @@ internal class StaffOfferBody(
 internal class CandidateOfferBody(
     val id: String, val applicationId: String, val version: Int, val revision: Int, val status: String,
     val compensationMinor: Long, val currency: String, val conditions: String, val startDate: String,
-    val expiresAt: String?, val sentAt: String,
+    val expiresAt: String?, val sentAt: String, val allowedActions: List<String> = emptyList(),
 ) {
     fun toOffer(): CandidateOffer {
         val state = requireNotNull(OfferStatus.entries.firstOrNull { it.wireName == status })
-        require(state == OfferStatus.Sent || state == OfferStatus.Expired)
+        require(state in setOf(OfferStatus.Sent, OfferStatus.Expired, OfferStatus.Accepted, OfferStatus.Declined))
         require(revision in 1..version)
         return CandidateOffer(offerId(id), offerId(applicationId), version, revision, state,
             offerTerms(compensationMinor, currency, conditions), LocalDate.parse(startDate),
-            expiresAt?.let(Instant::parse), Instant.parse(sentAt))
+            expiresAt?.let(Instant::parse), Instant.parse(sentAt), state == OfferStatus.Sent && "respond" in allowedActions)
+    }
+}
+
+@Serializable
+internal class OfferResponseRequestBody(val version: Int, val decision: String, val reason: String? = null)
+
+@Serializable
+internal class OfferResponseReceiptBody(
+    val offerId: String, val version: Int, val revision: Int, val status: String,
+    val respondedAt: String, val reason: String?, val onboardingId: String?,
+) {
+    fun toReceipt(): OfferResponseReceipt {
+        val decision = requireNotNull(OfferDecision.entries.firstOrNull { it.status.wireName == status })
+        require(revision in 1..version && OfferResponseInput(decision, reason).valid)
+        require((decision == OfferDecision.Accept) == (onboardingId != null))
+        return OfferResponseReceipt(offerId(offerId), version, revision, decision.status, Instant.parse(respondedAt),
+            reason, onboardingId?.let(::offerId))
+    }
+}
+
+@Serializable
+internal class StaffOfferResponseBody(val decision: String, val respondedAt: String, val reason: String?) {
+    fun toResponse(status: OfferStatus): OfferResponse {
+        val action = requireNotNull(OfferDecision.entries.firstOrNull { it.wireName == decision })
+        require(action.status == status && OfferResponseInput(action, reason).valid)
+        return OfferResponse(action, Instant.parse(respondedAt), reason)
     }
 }
 

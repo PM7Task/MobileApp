@@ -145,6 +145,10 @@ internal interface AuthApi {
     suspend fun sendOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: OfferApprovalRequestBody): Response<StaffOfferBody>
 
+    @POST("api/v1/offers/{id}/respond")
+    suspend fun respondToOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Header("Idempotency-Key") key: String, @Body body: OfferResponseRequestBody): Response<OfferResponseReceiptBody>
+
     @GET("api/v1/me/offers")
     suspend fun candidateOffers(@Header("Authorization") bearer: String, @Query("page") page: Int,
         @Query("applicationId") application: String?, @Query("status") status: String?,

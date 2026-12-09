@@ -790,4 +790,12 @@
     <string name="offer_open_application">Открыть отклик</string>
     <string name="candidate_offer_status">Статус оффера</string>
     <string name="candidate_offer_all_status">Все статусы</string>
+    <string name="offer_accept">Принять оффер</string>
+    <string name="offer_decline">Отклонить оффер</string>
+    <string name="offer_decline_reason">Причина отказа</string>
+    <string name="offer_response_conflict">Оффер изменился или срок ответа истёк. Проверьте актуальное состояние.</string>
+    <string name="offer_response_retry">Сервер не подтвердил ответ. При повторе будут отправлены те же данные.</string>
+    <string name="offer_response_retry_action">Повторить отправку ответа</string>
+    <string name="offer_onboarding_planned">Адаптация запланирована</string>
+    <string name="offer_response_at">Ответ получен %1$s</string>
 </resources>

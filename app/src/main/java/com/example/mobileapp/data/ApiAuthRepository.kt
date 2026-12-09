@@ -39,6 +39,8 @@ import com.example.mobileapp.domain.CandidateComparisonQuery
 import com.example.mobileapp.domain.OfferTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.CandidateOffer
+import com.example.mobileapp.domain.OfferResponseInput
+import com.example.mobileapp.domain.OfferResponseReceipt
 import com.example.mobileapp.domain.CandidateOfferQuery
 import com.example.mobileapp.domain.canReadCandidateOffers
 import com.example.mobileapp.domain.OfferApprovalAction
@@ -356,6 +358,25 @@ internal class ApiAuthRepository(
                     it.matches(OfferChanges(source.startDate, source.expiresAt, source.terms)))
             }
         }) { sendOffer(accessToken.bearer(), source.id.toString(), OfferApprovalRequestBody(source.version)) }
+    }
+
+    override suspend fun respondToOffer(
+        accessToken: String, context: AuthContext, source: CandidateOffer, input: OfferResponseInput, key: UUID,
+    ): AuthResult<OfferResponseReceipt> {
+        if (!context.canReadCandidateOffers || !source.canRespond || source.status != OfferStatus.Sent) {
+            return AuthResult.Failure(AuthIssue.Forbidden)
+        }
+        if (key == UUID(0, 0) || source.id == UUID(0, 0) || source.version !in 1 until Int.MAX_VALUE ||
+            source.revision !in 1..source.version || !input.valid
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val reason = input.normalizedReason
+        return request(200, { body: OfferResponseReceiptBody? ->
+            requireNotNull(body).toReceipt().also {
+                require(it.offerId == source.id && it.version == source.version + 1 && it.revision == source.revision &&
+                    it.status == input.decision.status && it.reason == reason)
+            }
+        }) { respondToOffer(accessToken.bearer(), source.id.toString(), key.toString(),
+            OfferResponseRequestBody(source.version, input.decision.wireName, reason)) }
     }
 
     override suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?, query: CandidateOfferQuery): AuthResult<AccountPage<CandidateOffer>> {

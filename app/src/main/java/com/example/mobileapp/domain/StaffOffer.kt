@@ -69,7 +69,7 @@ internal data class StaffOffer(
     val status: OfferStatus, val terms: OfferTerms, val startDate: LocalDate, val expiresAt: Instant?,
     val template: VersionedTemplateRef?, val canEditDraft: Boolean,
     val approvalActions: Set<OfferApprovalAction> = emptySet(), val lastApproval: OfferApproval? = null,
-    val canSend: Boolean = false, val sentAt: Instant? = null,
+    val canSend: Boolean = false, val sentAt: Instant? = null, val response: OfferResponse? = null,
 )
 
 internal val AuthContext.canReadCandidateOffers: Boolean
@@ -86,7 +86,25 @@ internal data class CandidateOfferQuery(
 internal data class CandidateOffer(
     val id: UUID, val applicationId: UUID, val version: Int, val revision: Int, val status: OfferStatus,
     val terms: OfferTerms, val startDate: LocalDate, val expiresAt: Instant?, val sentAt: Instant,
+    val canRespond: Boolean = false,
 )
+
+internal enum class OfferDecision(val wireName: String, val status: OfferStatus) {
+    Accept("accept", OfferStatus.Accepted), Decline("decline", OfferStatus.Declined),
+}
+
+internal data class OfferResponse(val decision: OfferDecision, val respondedAt: Instant, val reason: String?)
+
+internal data class OfferResponseReceipt(
+    val offerId: UUID, val version: Int, val revision: Int, val status: OfferStatus,
+    val respondedAt: Instant, val reason: String?, val onboardingId: UUID?,
+)
+
+internal data class OfferResponseInput(val decision: OfferDecision, val reason: String? = null) {
+    val normalizedReason: String? get() = reason?.trim()?.ifEmpty { null }
+    val valid: Boolean get() = (reason == null || reason.length <= MAX_OFFER_RETURN_REASON && '\u0000' !in reason) &&
+        (decision != OfferDecision.Decline || normalizedReason != null)
+}
 
 internal data class OfferRevision(
     val revision: Int, val terms: OfferTerms, val startDate: LocalDate, val expiresAt: Instant?,

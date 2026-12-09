@@ -788,4 +788,12 @@
     <string name="offer_open_application">Open application</string>
     <string name="candidate_offer_status">Offer status</string>
     <string name="candidate_offer_all_status">All statuses</string>
+    <string name="offer_accept">Accept offer</string>
+    <string name="offer_decline">Decline offer</string>
+    <string name="offer_decline_reason">Reason for declining</string>
+    <string name="offer_response_conflict">The offer changed or expired. Review its current status.</string>
+    <string name="offer_response_retry">The server did not confirm your response. Retrying sends the same data.</string>
+    <string name="offer_response_retry_action">Retry response</string>
+    <string name="offer_onboarding_planned">Onboarding is planned</string>
+    <string name="offer_response_at">Response received on %1$s</string>
 </resources>

@@ -788,4 +788,12 @@
     <string name="offer_open_application">Өтінімді ашу</string>
     <string name="candidate_offer_status">Ұсыныс күйі</string>
     <string name="candidate_offer_all_status">Барлық күйлер</string>
+    <string name="offer_accept">Ұсынысты қабылдау</string>
+    <string name="offer_decline">Ұсыныстан бас тарту</string>
+    <string name="offer_decline_reason">Бас тарту себебі</string>
+    <string name="offer_response_conflict">Ұсыныс өзгерді немесе мерзімі өтіп кетті. Ағымдағы күйін тексеріңіз.</string>
+    <string name="offer_response_retry">Сервер жауапты растамады. Қайталау кезінде сол деректер жіберіледі.</string>
+    <string name="offer_response_retry_action">Жауапты қайта жіберу</string>
+    <string name="offer_onboarding_planned">Бейімдеу жоспарланды</string>
+    <string name="offer_response_at">Жауап %1$s алынды</string>
 </resources>

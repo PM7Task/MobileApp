@@ -115,6 +115,9 @@ import com.example.mobileapp.domain.AssessmentTemplate
 import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.CandidateOfferQuery
+import com.example.mobileapp.domain.OfferDecision
+import com.example.mobileapp.domain.OfferResponseInput
+import com.example.mobileapp.domain.OfferResponseReceipt
 import com.example.mobileapp.domain.CandidateOfferOrder
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
@@ -1575,6 +1578,34 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun candidateOfferDeclineRequiresReasonAndRetriesWithSameKey() {
+        val offer = CandidateOffer(UUID(0, 633), UUID(0, 634), 4, 1, OfferStatus.Sent,
+            OfferTerms(5000, "KZT", "Hybrid"), LocalDate.parse("2099-10-21"), null, Instant.EPOCH, canRespond = true)
+        val calls = mutableListOf<Pair<OfferResponseInput, UUID>>()
+        compose.setContent {
+            CandidateOfferDetailScreen(load = { AuthResult.Success(offer) }, onApplication = null, onBack = {},
+                onLocalPermission = {}, send = { _, input, key ->
+                    calls += input to key
+                    if (calls.size == 1) AuthResult.Failure(AuthIssue.Network)
+                    else AuthResult.Success(OfferResponseReceipt(offer.id, 5, 1, OfferStatus.Declined, Instant.EPOCH, input.reason, null))
+                })
+        }
+        text(R.string.offer_decline).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.staff_confirm).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.offer_decline_reason)))
+            .performTextReplacement(" Other plans ")
+        text(R.string.staff_confirm).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.offer_accept).assertDoesNotExist()
+        text(R.string.offer_response_retry_action).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.offer_status_declined).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(2, calls.size)
+            assertEquals(calls.first(), calls.last())
+            assertEquals(OfferResponseInput(OfferDecision.Decline, "Other plans"), calls.first().first)
+        }
+    }
+
+    @Test
     fun candidateOfferFiltersResetPageAndOpenTheSelectedCard() {
         val sent = CandidateOffer(UUID(0, 630), UUID(0, 631), 4, 1, OfferStatus.Sent,
             OfferTerms(700000, "KZT", "Hybrid"), LocalDate.parse("2099-10-21"), null, Instant.EPOCH)
@@ -2187,6 +2218,9 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun respondToOffer(accessToken: String, context: AuthContext, source: CandidateOffer, input: OfferResponseInput, key: UUID): AuthResult<OfferResponseReceipt> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?, query: CandidateOfferQuery): AuthResult<AccountPage<CandidateOffer>> =
