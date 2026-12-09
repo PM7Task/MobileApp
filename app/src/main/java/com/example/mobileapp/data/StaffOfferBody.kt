@@ -86,7 +86,7 @@ internal class CandidateOfferBody(
 ) {
     fun toOffer(): CandidateOffer {
         val state = requireNotNull(OfferStatus.entries.firstOrNull { it.wireName == status })
-        require(state in setOf(OfferStatus.Sent, OfferStatus.Expired, OfferStatus.Accepted, OfferStatus.Declined))
+        require(state in setOf(OfferStatus.Sent, OfferStatus.Expired, OfferStatus.Accepted, OfferStatus.Declined, OfferStatus.Withdrawn))
         require(revision in 1..version)
         return CandidateOffer(offerId(id), offerId(applicationId), version, revision, state,
             offerTerms(compensationMinor, currency, conditions), LocalDate.parse(startDate),

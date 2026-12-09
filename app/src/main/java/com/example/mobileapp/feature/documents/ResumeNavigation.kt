@@ -1,5 +1,8 @@
 package com.example.mobileapp.feature.documents
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,6 +12,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,6 +35,7 @@ import androidx.navigation.compose.composable
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AccountPage
+import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.DocumentScanStatus
 import com.example.mobileapp.domain.ResumeDocument
@@ -53,6 +58,7 @@ internal fun NavGraphBuilder.resumeRoutes(
     navigation: NavController, account: Account, onLocalPermission: () -> Unit,
     load: suspend (Int) -> AuthResult<AccountPage<ResumeDocument>>,
     detail: suspend (UUID) -> AuthResult<ResumeDocument>,
+    download: suspend (ResumeDocument) -> AuthResult<ByteArray>,
     upload: suspend (ResumeUpload, (Int) -> Unit) -> AuthResult<ResumeDocument>,
 ) {
     if (!account.context.canManageResumes) return
@@ -62,7 +68,7 @@ internal fun NavGraphBuilder.resumeRoutes(
     }
     composable("$RESUME/{id}") { entry ->
         val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
-        if (id != null) ResumeDocumentScreen({ detail(id) }, back, onLocalPermission)
+        if (id != null) ResumeDocumentScreen({ detail(id) }, back, onLocalPermission, download)
     }
 }
 
@@ -131,14 +137,46 @@ internal fun ResumeDocumentsScreen(
 @Composable
 internal fun ResumeDocumentScreen(
     load: suspend () -> AuthResult<ResumeDocument>, onBack: () -> Unit, onLocalPermission: () -> Unit,
+    download: (suspend (ResumeDocument) -> AuthResult<ByteArray>)? = null,
 ) {
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val model = remember(owner) { ViewModelProvider(owner)[ResumeDownloadViewModel::class.java] }
+    val resolver = LocalContext.current.contentResolver
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { selection ->
+        val uri = selection.data?.data
+        if (selection.resultCode == Activity.RESULT_OK && uri != null) model.save { saveSelectedResume(resolver, uri, it) }
+        else model.discard()
+    }
+    BackHandler(model.downloading || model.saving) {}
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val result by produceState<AuthResult<ResumeDocument>?>(null, refresh) {
         value = null
         value = load()
     }
-    AuthPage(R.string.resume_detail, result == null) {
+    LaunchedEffect(model.failure) {
+        if (model.failure?.issue == AuthIssue.ResumeNotClean) refresh++
+    }
+    AuthPage(R.string.resume_detail, result == null || model.downloading || model.saving) {
+        AuthFailure(model.failure, onLocalPermission)
+        if (model.saved) Text(stringResource(R.string.resume_saved))
+        if (model.downloading) AuthTextAction(R.string.resume_cancel_download) { model.cancelDownload() }
+        val ready = model.ready
+        if (ready != null && !model.choosingLocation) {
+            AuthButton(R.string.resume_save_file, !model.saving) {
+                model.chooseLocation()
+                try {
+                    picker.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = ready.format.mediaType
+                        putExtra(Intent.EXTRA_TITLE, ready.fileName)
+                    })
+                } catch (_: ActivityNotFoundException) {
+                    model.discard()
+                }
+            }
+            AuthTextAction(R.string.auth_cancel, !model.saving) { model.discard() }
+        }
         when (val response = result) {
             is AuthResult.Success -> {
                 val document = response.value
@@ -146,7 +184,10 @@ internal fun ResumeDocumentScreen(
                 Text(stringResource(R.string.resume_size, document.size))
                 Text(applicationDate(document.createdAt))
                 ResumeScanStatus(document.scanStatus)
-                AuthTextAction(R.string.staff_reload) { refresh++ }
+                if (download != null && document.scanStatus == DocumentScanStatus.Clean && ready == null) {
+                    AuthButton(R.string.resume_download, !model.downloading && !model.saving) { model.download(document, download) }
+                }
+                AuthTextAction(R.string.staff_reload, !model.downloading && !model.saving) { refresh++ }
             }
             is AuthResult.Failure -> {
                 AuthFailure(response, onLocalPermission)
@@ -154,7 +195,7 @@ internal fun ResumeDocumentScreen(
             }
             null -> Unit
         }
-        AuthTextAction(R.string.appearance_back, onClick = onBack)
+        AuthTextAction(R.string.appearance_back, !model.downloading && !model.saving, onBack)
     }
 }
 
@@ -162,5 +203,7 @@ internal fun ResumeDocumentScreen(
 private fun ResumeScanStatus(status: DocumentScanStatus) {
     Text(stringResource(when (status) {
         DocumentScanStatus.Pending -> R.string.resume_scan_pending
+        DocumentScanStatus.Clean -> R.string.resume_scan_clean
+        DocumentScanStatus.Infected -> R.string.resume_scan_infected
     }))
 }

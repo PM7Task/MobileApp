@@ -13,6 +13,7 @@ import com.example.mobileapp.domain.CreateStaffOffer
 import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.OfferResponseInput
 import com.example.mobileapp.domain.CandidateOfferQuery
+import com.example.mobileapp.domain.ResumeDocument
 import com.example.mobileapp.domain.ResumeUpload
 import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
@@ -226,6 +227,9 @@ internal class SessionManager(
 
     suspend fun resumeDocument(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.resumeDocument(it, expected.context, id) }
+
+    suspend fun downloadResume(expected: Account, document: ResumeDocument) =
+        accountContextRequest(expected) { repository.downloadResume(it, expected.context, document) }
 
     suspend fun uploadResume(expected: Account, file: ResumeUpload, onProgress: (Int) -> Unit) =
         accountContextRequest(expected) { repository.uploadResume(it, expected.context, expected.user.id, file, onProgress) }

@@ -7,6 +7,8 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.ResponseBody
+import retrofit2.http.Streaming
 import retrofit2.http.Multipart
 import retrofit2.http.Part
 import retrofit2.http.GET
@@ -150,6 +152,10 @@ internal interface AuthApi {
 
     @GET("api/v1/documents/{id}")
     suspend fun resumeDocument(@Header("Authorization") bearer: String, @Path("id") id: String): Response<ResumeDocumentBody>
+
+    @Streaming
+    @GET("api/v1/documents/{id}/download")
+    suspend fun downloadResume(@Header("Authorization") bearer: String, @Path("id") id: String): Response<ResponseBody>
 
     @Multipart
     @POST("api/v1/documents")

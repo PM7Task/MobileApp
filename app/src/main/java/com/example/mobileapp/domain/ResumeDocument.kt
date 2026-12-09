@@ -26,7 +26,9 @@ internal fun resumeFormat(fileName: String): ResumeFormat? {
 
 internal class ResumeUpload(val fileName: String, val bytes: ByteArray)
 
-internal enum class DocumentScanStatus { Pending }
+internal enum class DocumentScanStatus(val wireName: String) {
+    Pending("pending"), Clean("clean"), Infected("infected"),
+}
 
 internal data class ResumeDocument(
     val id: UUID, val fileName: String, val format: ResumeFormat, val size: Long,

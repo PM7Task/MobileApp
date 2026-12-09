@@ -812,4 +812,12 @@
     <string name="resume_file_too_large">Файл көлемі 10 МиБ-тан асады.</string>
     <string name="resume_file_unsupported">Файл пішімі қабылданбады. PDF, DOCX, JPEG немесе PNG таңдаңыз.</string>
     <string name="resume_file_unreadable">Таңдалған файлды оқу мүмкін болмады.</string>
+    <string name="resume_file_not_clean">Файлды тексеру сәтті аяқталғаннан кейін жүктеп алуға болады.</string>
+    <string name="resume_file_save_failed">Файлды таңдалған орынға сақтау мүмкін болмады.</string>
+    <string name="resume_download">Түйіндемені жүктеп алу</string>
+    <string name="resume_cancel_download">Жүктеп алудан бас тарту</string>
+    <string name="resume_save_file">Файлды сақтау</string>
+    <string name="resume_saved">Файл сақталды</string>
+    <string name="resume_scan_clean">Тексеруден өтті</string>
+    <string name="resume_scan_infected">Тексеру қауіп анықтады</string>
 </resources>

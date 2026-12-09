@@ -174,6 +174,8 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
         AuthIssue.ResumeTooLarge -> R.string.resume_file_too_large
         AuthIssue.ResumeUnsupported -> R.string.resume_file_unsupported
         AuthIssue.ResumeUnreadable -> R.string.resume_file_unreadable
+        AuthIssue.ResumeNotClean -> R.string.resume_file_not_clean
+        AuthIssue.ResumeSaveFailed -> R.string.resume_file_save_failed
         AuthIssue.OfferExists -> R.string.offer_exists
         AuthIssue.RegistrationFailed -> R.string.auth_registration_failed
         AuthIssue.Unauthorized -> if (signIn) R.string.auth_invalid_credentials else R.string.auth_session_expired

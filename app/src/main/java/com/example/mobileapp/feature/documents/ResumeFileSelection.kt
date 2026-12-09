@@ -52,4 +52,21 @@ internal suspend fun readResumeBytes(name: String, stream: InputStream): AuthRes
     return if (output.size() == 0) unreadable() else AuthResult.Success(ResumeUpload(name, output.toByteArray()))
 }
 
+internal suspend fun saveSelectedResume(resolver: ContentResolver, uri: Uri, bytes: ByteArray): AuthResult<Unit> =
+    withContext(Dispatchers.IO) {
+        fun failed() = AuthResult.Failure(AuthIssue.ResumeSaveFailed)
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return@withContext failed()
+        try {
+            val output = resolver.openOutputStream(uri, "w") ?: return@withContext failed()
+            output.use { it.write(bytes) }
+            AuthResult.Success(Unit)
+        } catch (_: IOException) {
+            failed()
+        } catch (_: SecurityException) {
+            failed()
+        } catch (_: IllegalArgumentException) {
+            failed()
+        }
+    }
+
 private fun unreadable() = AuthResult.Failure(AuthIssue.ResumeUnreadable)

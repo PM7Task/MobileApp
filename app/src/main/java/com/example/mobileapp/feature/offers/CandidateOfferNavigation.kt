@@ -93,7 +93,7 @@ internal fun CandidateOffersScreen(
     OfferPageList(
         R.string.my_offers, { page -> load(page, query) }, onBack, onLocalPermission, criteria = query,
         controls = {
-            StaffPicker(R.string.candidate_offer_status, status, listOf(null, OfferStatus.Sent, OfferStatus.Accepted, OfferStatus.Declined, OfferStatus.Expired),
+            StaffPicker(R.string.candidate_offer_status, status, listOf(null, OfferStatus.Sent, OfferStatus.Accepted, OfferStatus.Declined, OfferStatus.Expired, OfferStatus.Withdrawn),
                 { it?.let(::offerStatusLabel) ?: R.string.candidate_offer_all_status }) { status = it }
             StaffPicker(R.string.vacancies_order, order, CandidateOfferOrder.entries,
                 { if (it == CandidateOfferOrder.Recent) R.string.vacancies_recent else R.string.vacancies_oldest }) { order = it }

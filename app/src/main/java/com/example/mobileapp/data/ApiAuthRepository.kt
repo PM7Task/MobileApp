@@ -43,6 +43,7 @@ import com.example.mobileapp.domain.OfferResponseInput
 import com.example.mobileapp.domain.OfferResponseReceipt
 import com.example.mobileapp.domain.CandidateOfferQuery
 import com.example.mobileapp.domain.canReadCandidateOffers
+import com.example.mobileapp.domain.DocumentScanStatus
 import com.example.mobileapp.domain.MAX_RESUME_BYTES
 import com.example.mobileapp.domain.ResumeDocument
 import com.example.mobileapp.domain.ResumeUpload
@@ -94,6 +95,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
+import okhttp3.ResponseBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -372,6 +374,26 @@ internal class ApiAuthRepository(
         }) { resumeDocument(accessToken.bearer(), id.toString()) }
     }
 
+    override suspend fun downloadResume(accessToken: String, context: AuthContext, document: ResumeDocument): AuthResult<ByteArray> {
+        if (!context.canManageResumes) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (document.scanStatus != DocumentScanStatus.Clean) return AuthResult.Failure(AuthIssue.ResumeNotClean)
+        if (document.id == UUID(0, 0) || document.size !in 1..MAX_RESUME_BYTES.toLong()) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        return request(200, { payload: ResponseBody? ->
+            requireNotNull(payload).use { body ->
+                val type = requireNotNull(body.contentType())
+                require("${type.type}/${type.subtype}" == document.format.mediaType)
+                require(body.contentLength() == -1L || body.contentLength() == document.size)
+                val source = body.source()
+                require(source.request(document.size) && !source.request(document.size + 1))
+                source.readByteArray(document.size)
+            }
+        }, failureOverride = { status -> if (status == 409) AuthIssue.ResumeNotClean else null }) {
+            downloadResume(accessToken.bearer(), document.id.toString())
+        }
+    }
+
     override suspend fun uploadResume(
         accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit,
     ): AuthResult<ResumeDocument> {
@@ -383,7 +405,7 @@ internal class ApiAuthRepository(
         val body = ResumeRequestBody(file.bytes, format.mediaType.toMediaType(), job, onProgress)
         val part = MultipartBody.Part.createFormData("file", file.fileName, body)
         return request(201, { response: ResumeDocumentBody? ->
-            requireNotNull(response).toDocument().also { require(it.format == format && it.size == file.bytes.size.toLong()) }
+            requireNotNull(response).toDocument().also { require(it.format == format && it.size == file.bytes.size.toLong() && it.scanStatus == DocumentScanStatus.Pending) }
         }, failureOverride = { status ->
             when (status) {
                 413 -> AuthIssue.ResumeTooLarge

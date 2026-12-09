@@ -23,8 +23,9 @@ internal class ResumeDocumentBody(
         val uuid = parseUuid(id)
         val format = requireNotNull(resumeFormat(fileName))
         require(uuid != UUID(0, 0) && mediaType == format.mediaType && size in 1..MAX_RESUME_BYTES.toLong())
-        require(purpose == "resume" && scanStatus == "pending")
-        return ResumeDocument(uuid, fileName, format, size, DocumentScanStatus.Pending, Instant.parse(createdAt))
+        require(purpose == "resume")
+        val status = requireNotNull(DocumentScanStatus.entries.firstOrNull { it.wireName == scanStatus })
+        return ResumeDocument(uuid, fileName, format, size, status, Instant.parse(createdAt))
     }
 }
 

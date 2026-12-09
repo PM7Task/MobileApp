@@ -812,4 +812,12 @@
     <string name="resume_file_too_large">The file exceeds 10 MiB.</string>
     <string name="resume_file_unsupported">The file format was rejected. Choose PDF, DOCX, JPEG or PNG.</string>
     <string name="resume_file_unreadable">Could not read the selected file.</string>
+    <string name="resume_file_not_clean">The file is available for download after a successful scan.</string>
+    <string name="resume_file_save_failed">Could not save the file to the selected location.</string>
+    <string name="resume_download">Download resume</string>
+    <string name="resume_cancel_download">Cancel download</string>
+    <string name="resume_save_file">Save file</string>
+    <string name="resume_saved">File saved</string>
+    <string name="resume_scan_clean">Scan passed</string>
+    <string name="resume_scan_infected">The scan detected a threat</string>
 </resources>

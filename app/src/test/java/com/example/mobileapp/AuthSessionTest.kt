@@ -1684,6 +1684,35 @@ class AuthSessionTest {
     }
 
     @Test
+    fun candidateDownloadsOnlyCleanResumeWithMatchingPayload() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 713)
+        val path = "/api/v1/documents/$id"
+        val data = "%PDF-synthetic".encodeToByteArray()
+        server.enqueue(MockResponse().setBody("""{"id":"$id","fileName":"resume.pdf","mediaType":"application/pdf","size":${data.size},"scanStatus":"clean","createdAt":"2026-12-09T12:00:00Z","purpose":"resume"}"""))
+        val clean = (session.resumeDocument(candidate, id) as AuthResult.Success).value
+        assertEquals(DocumentScanStatus.Clean, clean.scanStatus)
+        assertEquals(path, server.takeRequest().path)
+        assertEquals(AuthResult.Failure(AuthIssue.ResumeNotClean),
+            session.downloadResume(candidate, clean.copy(scanStatus = DocumentScanStatus.Infected)))
+
+        server.enqueue(MockResponse().setResponseCode(409))
+        assertEquals(AuthResult.Failure(AuthIssue.ResumeNotClean), session.downloadResume(candidate, clean))
+        assertEquals("$path/download", server.takeRequest().path)
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/plain").setBody(data.decodeToString()))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.downloadResume(candidate, clean))
+        server.takeRequest()
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/pdf").setChunkedBody(data.decodeToString() + "extra", 4))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.downloadResume(candidate, clean))
+        server.takeRequest()
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/pdf").setBody(data.decodeToString()))
+        val downloaded = (session.downloadResume(candidate, clean) as AuthResult.Success).value
+        assertEquals(data.toList(), downloaded.toList())
+        assertEquals("GET", server.takeRequest().method)
+    }
+
+    @Test
     fun candidateResumeUploadUsesOwnOwnerAndDocumentRoutes() = runTest {
         val session = login()
         val candidate = (session.state.value as SessionState.Active).account
@@ -1827,6 +1856,11 @@ class AuthSessionTest {
         assertEquals(path, server.takeRequest().path)
         server.enqueue(MockResponse().setBody(candidateJson.replace("expired", "approved")))
         assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.candidateOffer(restored, id))
+        server.takeRequest()
+        server.enqueue(MockResponse().setBody(candidateJson.replace("expired", "withdrawn")))
+        val withdrawn = (session.candidateOffer(restored, id) as AuthResult.Success).value
+        assertEquals(OfferStatus.Withdrawn, withdrawn.status)
+        assertEquals(false, withdrawn.canRespond)
     }
 
     @Test

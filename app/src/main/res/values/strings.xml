@@ -814,4 +814,12 @@
     <string name="resume_file_too_large">Размер файла превышает 10 МиБ.</string>
     <string name="resume_file_unsupported">Сервер или приложение отклонили формат файла. Выберите PDF, DOCX, JPEG или PNG.</string>
     <string name="resume_file_unreadable">Не удалось прочитать выбранный файл.</string>
+    <string name="resume_file_not_clean">Файл недоступен для скачивания до успешной проверки.</string>
+    <string name="resume_file_save_failed">Не удалось сохранить файл в выбранном месте.</string>
+    <string name="resume_download">Скачать резюме</string>
+    <string name="resume_cancel_download">Отменить скачивание</string>
+    <string name="resume_save_file">Сохранить файл</string>
+    <string name="resume_saved">Файл сохранён</string>
+    <string name="resume_scan_clean">Проверка пройдена</string>
+    <string name="resume_scan_infected">Проверка обнаружила угрозу</string>
 </resources>

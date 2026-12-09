@@ -1583,6 +1583,33 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun cleanResumeEnablesDownloadAndRequiresExplicitSave() {
+        val document = ResumeDocument(UUID(0, 714), "synthetic.pdf", ResumeFormat.Pdf, 1,
+            DocumentScanStatus.Pending, Instant.EPOCH)
+        var latest = document
+        var downloads = 0
+        compose.setContent {
+            ResumeDocumentScreen(load = { AuthResult.Success(latest) }, onBack = {}, onLocalPermission = {},
+                download = {
+                    downloads++
+                    AuthResult.Success(byteArrayOf(1))
+                })
+        }
+        text(R.string.resume_scan_pending).performScrollTo().assertIsDisplayed()
+        text(R.string.resume_download).assertDoesNotExist()
+        compose.runOnIdle { latest = document.copy(scanStatus = DocumentScanStatus.Infected) }
+        text(R.string.staff_reload).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.resume_scan_infected).performScrollTo().assertIsDisplayed()
+        text(R.string.resume_download).assertDoesNotExist()
+        compose.runOnIdle { latest = document.copy(scanStatus = DocumentScanStatus.Clean) }
+        text(R.string.staff_reload).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.resume_download).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.resume_save_file).performScrollTo().assertIsDisplayed()
+        text(R.string.resume_saved).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, downloads) }
+    }
+
+    @Test
     fun resumeDetailsShowPendingScanAndRefreshMetadata() {
         val document = ResumeDocument(UUID(0, 712), "synthetic.pdf", ResumeFormat.Pdf, 123,
             DocumentScanStatus.Pending, Instant.EPOCH)
@@ -2243,6 +2270,9 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID): AuthResult<ResumeDocument> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun downloadResume(accessToken: String, context: AuthContext, document: ResumeDocument): AuthResult<ByteArray> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun uploadResume(accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit): AuthResult<ResumeDocument> =
