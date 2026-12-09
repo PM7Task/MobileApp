@@ -1,7 +1,8 @@
 package com.example.mobileapp.feature.vacancies
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.mobileapp.domain.VacancyDetails
 import java.util.UUID
 import androidx.compose.runtime.getValue
@@ -27,7 +28,7 @@ internal fun NavGraphBuilder.vacancyRoutes(
     if (model == null) return
     composable(VACANCY_CATALOG) {
         val state by model.catalog.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { model.open() }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.open() }
         VacancyCatalogScreen(
             state, model::search, model::page, model::reload,
             navigation::openPublicVacancy,

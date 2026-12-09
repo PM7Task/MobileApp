@@ -40,7 +40,10 @@ internal data class CachedVacancy(val id: UUID, val title: String, val company: 
 
 internal sealed interface VacancyCatalog {
     data class Live(val page: AccountPage<VacancySummary>) : VacancyCatalog
-    data class Saved(val items: List<CachedVacancy>) : VacancyCatalog
+    data class Saved(
+        val items: List<CachedVacancy>, val savedAtMillis: Long, val expiresAtMillis: Long,
+        val fallback: AuthResult.Failure,
+    ) : VacancyCatalog
 }
 
 internal interface PublicVacancyRepository {

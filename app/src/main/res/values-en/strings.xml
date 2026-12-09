@@ -194,7 +194,7 @@
     <string name="vacancies_find">Search vacancies</string>
     <string name="vacancies_refresh">Refresh listings</string>
     <string name="vacancies_empty">No vacancies match these filters.</string>
-    <string name="vacancies_cached">Showing a saved list. Check availability when the connection returns.</string>
+    <string name="vacancies_cached">List saved %1$s. Check vacancy availability when the connection returns.</string>
     <string name="vacancies_requirements">Requirements</string>
     <string name="vacancies_responsibilities">Responsibilities</string>
     <string name="vacancies_criteria">Criteria</string>

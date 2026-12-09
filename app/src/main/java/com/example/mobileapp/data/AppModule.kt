@@ -47,7 +47,9 @@ internal object AppModule {
     @Provides
     @Singleton
     fun publicVacancies(transport: ApiTransport, @ApplicationContext context: Context): PublicVacancyRepository {
-        val database = Room.databaseBuilder(context, PublicListingsCache::class.java, "public-listings.db").build()
+        val database = Room.databaseBuilder(context, PublicListingsCache::class.java, "public-listings.db")
+            .addMigrations(PublicListingsCache.migration1To2)
+            .build()
         return ApiPublicVacancyRepository(
             transport.retrofit?.create(PublicVacancyApi::class.java), database.listings(),
             BuildConfig.API_BASE_URL, Dispatchers.IO, System::currentTimeMillis,

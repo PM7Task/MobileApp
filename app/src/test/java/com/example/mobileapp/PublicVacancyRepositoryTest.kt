@@ -62,6 +62,9 @@ class PublicVacancyRepositoryTest {
         server.enqueue(MockResponse().setResponseCode(503))
         val saved = (repo.catalog(VacancyQuery(), 1) as AuthResult.Success).value as VacancyCatalog.Saved
         assertEquals(ID, saved.items.single().id)
+        assertEquals(now, saved.savedAtMillis)
+        assertEquals(now + 15 * 60 * 1000L, saved.expiresAtMillis)
+        assertEquals(AuthResult.Failure(AuthIssue.Unavailable), saved.fallback)
 
         server.enqueue(MockResponse().setResponseCode(503))
         assertEquals(AuthResult.Failure(AuthIssue.Unavailable), repo.catalog(VacancyQuery(location = "Almaty"), 1))
@@ -75,6 +78,23 @@ class PublicVacancyRepositoryTest {
         repo.catalog(VacancyQuery(), 1)
         server.enqueue(MockResponse().setResponseCode(503))
         assertEquals(AuthResult.Failure(AuthIssue.Unavailable), repo.catalog(VacancyQuery(), 1))
+    }
+
+    @Test
+    fun snapshotUsesServerPositionsAndRejectsDuplicateResponseIds() = runTest {
+        val repo = repository()
+        val other = UUID(0, 697)
+        val first = summary().replace("Engineer", "Zebra")
+        val second = summary().replace(ID.toString(), other.toString()).replace("Engineer", "Alpha")
+        fun page(items: String) = MockResponse().setBody("""{"items":[$items],"page":1,"pageSize":20,"total":2}""")
+        server.enqueue(page("$first,$second"))
+        repo.catalog(VacancyQuery(), 1)
+        assertEquals(listOf(0, 1), dao.items.map(PublicListing::position))
+        server.enqueue(page("$second,$second"))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), repo.catalog(VacancyQuery(), 1))
+        server.enqueue(MockResponse().setResponseCode(503))
+        val saved = (repo.catalog(VacancyQuery(), 1) as AuthResult.Success).value as VacancyCatalog.Saved
+        assertEquals(listOf(ID, other), saved.items.map { it.id })
     }
 
     @Test

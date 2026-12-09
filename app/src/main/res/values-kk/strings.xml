@@ -194,7 +194,7 @@
     <string name="vacancies_find">Бос орындарды іздеу</string>
     <string name="vacancies_refresh">Тізімді жаңарту</string>
     <string name="vacancies_empty">Бұл шарттар бойынша бос орын жоқ.</string>
-    <string name="vacancies_cached">Сақталған тізім көрсетілді. Қосылым қалпына келгенде бос орындарды тексеріңіз.</string>
+    <string name="vacancies_cached">Тізім %1$s сақталды. Қосылым қалпына келгенде бос орындарды тексеріңіз.</string>
     <string name="vacancies_requirements">Талаптар</string>
     <string name="vacancies_responsibilities">Міндеттер</string>
     <string name="vacancies_criteria">Өлшемдер</string>

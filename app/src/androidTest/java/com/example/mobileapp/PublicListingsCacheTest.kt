@@ -4,11 +4,38 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.mobileapp.core.database.PublicListing
 import com.example.mobileapp.core.database.PublicListingsCache
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PublicListingsCacheTest {
+    @Test
+    fun migratesPreviousSnapshotAndUsesServerOrderForReplacements() = runBlocking<Unit> {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "public-listings-migration-${UUID.randomUUID()}.db"
+        val origin = "https://migration.example.test"
+        context.openOrCreateDatabase(name, 0, null).use { old ->
+            old.execSQL("""CREATE TABLE public_listing (origin TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL,
+                companyName TEXT NOT NULL, expiresAtMillis INTEGER NOT NULL, PRIMARY KEY(origin, id))""")
+            old.execSQL("INSERT INTO public_listing VALUES (?, ?, ?, ?, ?)", arrayOf<Any>(origin, "old", "Legacy", "Example", 500L))
+            old.version = 1
+        }
+        val database = Room.databaseBuilder(context, PublicListingsCache::class.java, name)
+            .addMigrations(PublicListingsCache.migration1To2).build()
+        try {
+            val dao = database.listings()
+            assertEquals(listOf(PublicListing(origin, "old", "Legacy", "Example", 500)), dao.fresh(origin, 100))
+            val first = PublicListing(origin, "first", "Zebra", "Example", 800, position = 0)
+            val second = PublicListing(origin, "second", "Alpha", "Example", 800, position = 1)
+            dao.replaceSnapshot(origin, listOf(second, first))
+            assertEquals(listOf(first, second), dao.fresh(origin, 100))
+        } finally {
+            database.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test
     fun publicListingsNeverCrossOriginsAndExpireAtTheTtlBoundary() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

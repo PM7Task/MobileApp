@@ -196,7 +196,7 @@
     <string name="vacancies_find">Найти вакансии</string>
     <string name="vacancies_refresh">Обновить список</string>
     <string name="vacancies_empty">По этим условиям вакансий нет.</string>
-    <string name="vacancies_cached">Показан сохранённый список. Актуальность вакансий нужно проверить после подключения.</string>
+    <string name="vacancies_cached">Список сохранён %1$s. Проверьте актуальность вакансий после подключения.</string>
     <string name="vacancies_requirements">Требования</string>
     <string name="vacancies_responsibilities">Обязанности</string>
     <string name="vacancies_criteria">Критерии</string>

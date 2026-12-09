@@ -46,12 +46,14 @@ import com.example.mobileapp.domain.VacancyOrder
 import com.example.mobileapp.domain.VacancyQuery
 import com.example.mobileapp.domain.VacancySummary
 import com.example.mobileapp.feature.account.DirectoryPagination
+import com.example.mobileapp.feature.applications.applicationDate
 import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthPage
 import com.example.mobileapp.feature.auth.AuthTextAction
 import com.example.mobileapp.feature.auth.AuthTextField
 import java.math.BigDecimal
+import java.time.Instant
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.UUID
@@ -106,7 +108,8 @@ internal fun VacancyCatalogScreen(
                         }
                         is VacancyCatalog.Saved -> {
                             item {
-                                Text(stringResource(R.string.vacancies_cached), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.vacancies_cached, applicationDate(Instant.ofEpochMilli(data.savedAtMillis))),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 AuthTextAction(R.string.auth_retry, onClick = onRetry)
                             }
                             items(data.items, key = { it.id.toString() }) {

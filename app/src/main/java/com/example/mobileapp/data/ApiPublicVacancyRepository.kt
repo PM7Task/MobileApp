@@ -33,25 +33,32 @@ internal class ApiPublicVacancyRepository(
         when (val result = request { catalog(page, query.search.ifBlank { null }, query.location.ifBlank { null }, query.employmentType?.wireName, query.order.wireName) }
             .mapVacancy { wire ->
                 require(wire.page == page && wire.pageSize in 1..100 && wire.total >= 0)
-                AccountPage(wire.items.map(VacancyResponse::summary), wire.page, wire.pageSize, wire.total)
+                val items = wire.items.map(VacancyResponse::summary)
+                require(items.size <= wire.pageSize && items.size <= wire.total && items.distinctBy(VacancySummary::id).size == items.size)
+                AccountPage(items, wire.page, wire.pageSize, wire.total)
             }
         ) {
             is AuthResult.Success -> {
                 if (cacheable) optionalCache {
                     val expiry = now() + CACHE_TTL_MS
-                    val records = result.value.items.map { PublicListing(origin, it.id.toString(), it.title, it.company, expiry) }
+                    val records = result.value.items.mapIndexed { position, item ->
+                        PublicListing(origin, item.id.toString(), item.title, item.company, expiry, position)
+                    }
                     dao.replaceSnapshot(origin, records)
                 }
                 AuthResult.Success(VacancyCatalog.Live(result.value))
             }
             is AuthResult.Failure -> {
                 if (!cacheable || result.issue !in cacheFallbackIssues) return@withContext result
-                val entries = optionalCache {
+                val snapshot = optionalCache {
                     val time = now()
                     dao.prune(time)
-                    dao.fresh(origin, time).map { CachedVacancy(parseUuid(it.id), it.title, it.companyName) }
-                }.orEmpty()
-                if (entries.isEmpty()) result else AuthResult.Success(VacancyCatalog.Saved(entries))
+                    val records = dao.fresh(origin, time)
+                    val expiry = records.minOfOrNull(PublicListing::expiresAtMillis) ?: return@optionalCache null
+                    val entries = records.map { CachedVacancy(parseUuid(it.id), it.title, it.companyName) }
+                    VacancyCatalog.Saved(entries, expiry - CACHE_TTL_MS, expiry, result)
+                }
+                if (snapshot == null) result else AuthResult.Success(snapshot)
             }
         }
     }
