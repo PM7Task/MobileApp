@@ -228,6 +228,9 @@ internal class SessionManager(
     suspend fun resumeDocument(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.resumeDocument(it, expected.context, id) }
 
+    suspend fun deleteResume(expected: Account, id: UUID) =
+        accountContextRequest(expected) { repository.deleteResume(it, expected.context, id) }
+
     suspend fun downloadResume(expected: Account, document: ResumeDocument) =
         accountContextRequest(expected) { repository.downloadResume(it, expected.context, document) }
 

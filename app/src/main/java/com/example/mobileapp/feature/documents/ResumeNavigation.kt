@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +60,7 @@ internal fun NavGraphBuilder.resumeRoutes(
     load: suspend (Int) -> AuthResult<AccountPage<ResumeDocument>>,
     detail: suspend (UUID) -> AuthResult<ResumeDocument>,
     download: suspend (ResumeDocument) -> AuthResult<ByteArray>,
+    delete: suspend (UUID) -> AuthResult<Unit>,
     upload: suspend (ResumeUpload, (Int) -> Unit) -> AuthResult<ResumeDocument>,
 ) {
     if (!account.context.canManageResumes) return
@@ -68,7 +70,8 @@ internal fun NavGraphBuilder.resumeRoutes(
     }
     composable("$RESUME/{id}") { entry ->
         val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
-        if (id != null) ResumeDocumentScreen({ detail(id) }, back, onLocalPermission, download)
+        if (id != null) ResumeDocumentScreen({ detail(id) }, back, onLocalPermission, download,
+            remove = { delete(it.id) })
     }
 }
 
@@ -138,6 +141,7 @@ internal fun ResumeDocumentsScreen(
 internal fun ResumeDocumentScreen(
     load: suspend () -> AuthResult<ResumeDocument>, onBack: () -> Unit, onLocalPermission: () -> Unit,
     download: (suspend (ResumeDocument) -> AuthResult<ByteArray>)? = null,
+    remove: (suspend (ResumeDocument) -> AuthResult<Unit>)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[ResumeDownloadViewModel::class.java] }
@@ -147,7 +151,9 @@ internal fun ResumeDocumentScreen(
         if (selection.resultCode == Activity.RESULT_OK && uri != null) model.save { saveSelectedResume(resolver, uri, it) }
         else model.discard()
     }
-    BackHandler(model.downloading || model.saving) {}
+    val working = model.downloading || model.saving || model.deleting
+    BackHandler(working) {}
+    LaunchedEffect(model.deleted) { if (model.deleted) onBack() }
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val result by produceState<AuthResult<ResumeDocument>?>(null, refresh) {
@@ -155,15 +161,17 @@ internal fun ResumeDocumentScreen(
         value = load()
     }
     LaunchedEffect(model.failure) {
-        if (model.failure?.issue == AuthIssue.ResumeNotClean) refresh++
+        if (model.failure?.issue == AuthIssue.ResumeNotClean || model.failure?.issue == AuthIssue.Network && remove != null) refresh++
     }
-    AuthPage(R.string.resume_detail, result == null || model.downloading || model.saving) {
+    val current = (result as? AuthResult.Success)?.value
+    AuthPage(R.string.resume_detail, result == null || working) {
         AuthFailure(model.failure, onLocalPermission)
         if (model.saved) Text(stringResource(R.string.resume_saved))
         if (model.downloading) AuthTextAction(R.string.resume_cancel_download) { model.cancelDownload() }
         val ready = model.ready
         if (ready != null && !model.choosingLocation) {
-            AuthButton(R.string.resume_save_file, !model.saving) {
+            if (ready.format.canPreview) AuthTextAction(R.string.resume_preview, !working) { model.showPreview(true) }
+            AuthButton(R.string.resume_save_file, !working) {
                 model.chooseLocation()
                 try {
                     picker.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -175,7 +183,7 @@ internal fun ResumeDocumentScreen(
                     model.discard()
                 }
             }
-            AuthTextAction(R.string.auth_cancel, !model.saving) { model.discard() }
+            AuthTextAction(R.string.auth_cancel, !working) { model.discard() }
         }
         when (val response = result) {
             is AuthResult.Success -> {
@@ -185,9 +193,13 @@ internal fun ResumeDocumentScreen(
                 Text(applicationDate(document.createdAt))
                 ResumeScanStatus(document.scanStatus)
                 if (download != null && document.scanStatus == DocumentScanStatus.Clean && ready == null) {
-                    AuthButton(R.string.resume_download, !model.downloading && !model.saving) { model.download(document, download) }
+                    if (document.format.canPreview) AuthButton(R.string.resume_preview, !working) {
+                        model.download(document, preview = true, load = download)
+                    }
+                    AuthTextAction(R.string.resume_download, !working) { model.download(document, load = download) }
                 }
-                AuthTextAction(R.string.staff_reload, !model.downloading && !model.saving) { refresh++ }
+                if (remove != null) AuthTextAction(R.string.resume_delete, !working) { model.confirmDelete(true) }
+                AuthTextAction(R.string.staff_reload, !working) { refresh++ }
             }
             is AuthResult.Failure -> {
                 AuthFailure(response, onLocalPermission)
@@ -195,8 +207,18 @@ internal fun ResumeDocumentScreen(
             }
             null -> Unit
         }
-        AuthTextAction(R.string.appearance_back, !model.downloading && !model.saving, onBack)
+        AuthTextAction(R.string.appearance_back, !working, onBack)
     }
+    if (current != null && remove != null && model.confirmingDelete) AlertDialog(
+        onDismissRequest = { model.confirmDelete(false) },
+        title = { Text(stringResource(R.string.resume_delete)) },
+        text = { Text(stringResource(R.string.resume_delete_confirm)) },
+        dismissButton = { AuthTextAction(R.string.auth_cancel) { model.confirmDelete(false) } },
+        confirmButton = { AuthTextAction(R.string.staff_confirm, !working) { model.delete(current, remove) } },
+    )
+    val ready = model.ready
+    val data = model.previewBytes()
+    if (ready != null && data != null) ResumePreview(data, ready.format) { model.showPreview(false) }
 }
 
 @Composable

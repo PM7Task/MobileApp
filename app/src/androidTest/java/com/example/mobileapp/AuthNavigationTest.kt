@@ -1583,6 +1583,27 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun deletingResumeRequiresConfirmationAndReturnsToTheList() {
+        val document = ResumeDocument(UUID(0, 722), "synthetic.pdf", ResumeFormat.Pdf, 20,
+            DocumentScanStatus.Pending, Instant.EPOCH)
+        val deleted = mutableListOf<UUID>()
+        var left = false
+        compose.setContent {
+            ResumeDocumentScreen(load = { AuthResult.Success(document) }, onBack = { left = true }, onLocalPermission = {},
+                remove = { deleted += it.id; AuthResult.Success(Unit) })
+        }
+        text(R.string.resume_delete).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.auth_cancel).performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(emptyList<UUID>(), deleted) }
+        text(R.string.resume_delete).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.staff_confirm).performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle {
+            assertEquals(listOf(document.id), deleted)
+            assertEquals(true, left)
+        }
+    }
+
+    @Test
     fun cleanResumeEnablesDownloadAndRequiresExplicitSave() {
         val document = ResumeDocument(UUID(0, 714), "synthetic.pdf", ResumeFormat.Pdf, 1,
             DocumentScanStatus.Pending, Instant.EPOCH)
@@ -2270,6 +2291,9 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID): AuthResult<ResumeDocument> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun deleteResume(accessToken: String, context: AuthContext, id: UUID): AuthResult<Unit> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun downloadResume(accessToken: String, context: AuthContext, document: ResumeDocument): AuthResult<ByteArray> =

@@ -822,4 +822,9 @@
     <string name="resume_saved">Файл сохранён</string>
     <string name="resume_scan_clean">Проверка пройдена</string>
     <string name="resume_scan_infected">Проверка обнаружила угрозу</string>
+    <string name="resume_delete">Удалить резюме</string>
+    <string name="resume_delete_confirm">Удалить это резюме из личного кабинета?</string>
+    <string name="resume_preview">Просмотр резюме</string>
+    <string name="resume_preview_page">Страница %1$d из %2$d</string>
+    <string name="resume_preview_failed">Не удалось открыть предпросмотр файла.</string>
 </resources>

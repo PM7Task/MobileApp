@@ -225,6 +225,9 @@ internal class AuthViewModel @Inject constructor(
     suspend fun resumeDocument(expected: Account, id: UUID) =
         manager.resumeDocument(expected, id)
 
+    suspend fun deleteResume(expected: Account, id: UUID) =
+        manager.deleteResume(expected, id)
+
     suspend fun downloadResume(expected: Account, document: ResumeDocument) =
         manager.downloadResume(expected, document)
 

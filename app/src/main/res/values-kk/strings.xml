@@ -820,4 +820,9 @@
     <string name="resume_saved">Файл сақталды</string>
     <string name="resume_scan_clean">Тексеруден өтті</string>
     <string name="resume_scan_infected">Тексеру қауіп анықтады</string>
+    <string name="resume_delete">Түйіндемені жою</string>
+    <string name="resume_delete_confirm">Бұл түйіндемені жеке кабинеттен жоясыз ба?</string>
+    <string name="resume_preview">Түйіндемені алдын ала қарау</string>
+    <string name="resume_preview_page">%2$d беттің %1$d-беті</string>
+    <string name="resume_preview_failed">Файлды алдын ала қарау мүмкін болмады.</string>
 </resources>

@@ -153,6 +153,9 @@ internal interface AuthApi {
     @GET("api/v1/documents/{id}")
     suspend fun resumeDocument(@Header("Authorization") bearer: String, @Path("id") id: String): Response<ResumeDocumentBody>
 
+    @DELETE("api/v1/documents/{id}")
+    suspend fun deleteResume(@Header("Authorization") bearer: String, @Path("id") id: String): Response<Unit>
+
     @Streaming
     @GET("api/v1/documents/{id}/download")
     suspend fun downloadResume(@Header("Authorization") bearer: String, @Path("id") id: String): Response<ResponseBody>

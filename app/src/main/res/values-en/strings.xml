@@ -820,4 +820,9 @@
     <string name="resume_saved">File saved</string>
     <string name="resume_scan_clean">Scan passed</string>
     <string name="resume_scan_infected">The scan detected a threat</string>
+    <string name="resume_delete">Delete resume</string>
+    <string name="resume_delete_confirm">Delete this resume from your account?</string>
+    <string name="resume_preview">Resume preview</string>
+    <string name="resume_preview_page">Page %1$d of %2$d</string>
+    <string name="resume_preview_failed">Could not preview this file.</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.ResumeDocument
 import kotlinx.coroutines.CoroutineStart
@@ -24,11 +25,19 @@ internal class ResumeDownloadViewModel : ViewModel() {
         private set
     var saved by mutableStateOf(false)
         private set
+    var previewing by mutableStateOf(false)
+        private set
+    var confirmingDelete by mutableStateOf(false)
+        private set
+    var deleting by mutableStateOf(false)
+        private set
+    var deleted by mutableStateOf(false)
+        private set
     private var bytes: ByteArray? = null
     private var request: Job? = null
 
-    fun download(document: ResumeDocument, load: suspend (ResumeDocument) -> AuthResult<ByteArray>) {
-        if (downloading || saving || ready != null) return
+    fun download(document: ResumeDocument, preview: Boolean = false, load: suspend (ResumeDocument) -> AuthResult<ByteArray>) {
+        if (downloading || saving || deleting || ready != null) return
         failure = null
         saved = false
         downloading = true
@@ -38,6 +47,7 @@ internal class ResumeDownloadViewModel : ViewModel() {
                     is AuthResult.Success -> {
                         bytes = result.value
                         ready = document
+                        previewing = preview
                     }
                     is AuthResult.Failure -> failure = result
                 }
@@ -55,10 +65,42 @@ internal class ResumeDownloadViewModel : ViewModel() {
         if (ready != null && !saving) choosingLocation = true
     }
 
+    fun previewBytes(): ByteArray? = bytes.takeIf { previewing }
+
+    fun showPreview(value: Boolean) {
+        if (ready != null && !saving && !deleting) previewing = value
+    }
+
+    fun confirmDelete(value: Boolean) {
+        if (!downloading && !saving && !choosingLocation && !deleting) confirmingDelete = value
+    }
+
+    fun delete(document: ResumeDocument, remove: suspend (ResumeDocument) -> AuthResult<Unit>) {
+        if (!confirmingDelete || deleting) return
+        confirmingDelete = false
+        deleting = true
+        failure = null
+        viewModelScope.launch {
+            try {
+                when (val result = remove(document)) {
+                    is AuthResult.Success -> deleted = true
+                    is AuthResult.Failure -> {
+                        if (result.issue == AuthIssue.NotFound) deleted = true
+                        else failure = result
+                    }
+                }
+                if (deleted) discard()
+            } finally {
+                deleting = false
+            }
+        }
+    }
+
     fun discard() {
         if (saving) return
         choosingLocation = false
         ready = null
+        previewing = false
         bytes = null
     }
 

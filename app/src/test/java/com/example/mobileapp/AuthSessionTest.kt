@@ -1684,6 +1684,30 @@ class AuthSessionTest {
     }
 
     @Test
+    fun candidateDeletesResumeThroughOwnerRouteAndStaffCannotDelete() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 720)
+        val path = "/api/v1/documents/$id"
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.deleteResume(candidate, id))
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals(path, request.path)
+
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(AuthResult.Failure(AuthIssue.NotFound), session.resumeDocument(candidate, id))
+        assertEquals(path, server.takeRequest().path)
+
+        server.enqueue(tokens("resume-staff", membership = UUID(0, 721), role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(UUID(0, 721)))
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.deleteResume(candidate, id))
+        val staff = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.deleteResume(staff, id))
+    }
+
+    @Test
     fun candidateDownloadsOnlyCleanResumeWithMatchingPayload() = runTest {
         val session = login()
         val candidate = (session.state.value as SessionState.Active).account

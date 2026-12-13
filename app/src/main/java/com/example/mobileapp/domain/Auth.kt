@@ -85,6 +85,7 @@ internal interface AuthRepository {
     suspend fun changeOfferApproval(accessToken: String, context: AuthContext, source: StaffOffer, action: OfferApprovalAction, reason: String?): AuthResult<StaffOffer>
     suspend fun resumeDocuments(accessToken: String, context: AuthContext, page: Int): AuthResult<AccountPage<ResumeDocument>>
     suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID): AuthResult<ResumeDocument>
+    suspend fun deleteResume(accessToken: String, context: AuthContext, id: UUID): AuthResult<Unit>
     suspend fun downloadResume(accessToken: String, context: AuthContext, document: ResumeDocument): AuthResult<ByteArray>
     suspend fun uploadResume(accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit): AuthResult<ResumeDocument>
     suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer>

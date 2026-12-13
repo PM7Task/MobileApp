@@ -336,6 +336,7 @@ private fun WorkspaceNavigation(
             { page -> auth.resumeDocuments(account, page) },
             { id -> auth.resumeDocument(account, id) },
             { document -> auth.downloadResume(account, document) },
+            { id -> auth.deleteResume(account, id) },
             { file, progress -> auth.uploadResume(account, file, progress) },
         )
         val canReadStaffApplications = staffScope?.canBrowse == true && staffApplications != null

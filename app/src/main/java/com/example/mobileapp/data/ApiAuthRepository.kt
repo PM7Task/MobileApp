@@ -374,6 +374,12 @@ internal class ApiAuthRepository(
         }) { resumeDocument(accessToken.bearer(), id.toString()) }
     }
 
+    override suspend fun deleteResume(accessToken: String, context: AuthContext, id: UUID): AuthResult<Unit> {
+        if (!context.canManageResumes) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(204, { _: Unit? -> Unit }) { deleteResume(accessToken.bearer(), id.toString()) }
+    }
+
     override suspend fun downloadResume(accessToken: String, context: AuthContext, document: ResumeDocument): AuthResult<ByteArray> {
         if (!context.canManageResumes) return AuthResult.Failure(AuthIssue.Forbidden)
         if (document.scanStatus != DocumentScanStatus.Clean) return AuthResult.Failure(AuthIssue.ResumeNotClean)
