@@ -1,6 +1,6 @@
 # Интеграция с API
 
-[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer f92cc14](https://github.com/PM7Task/TaskServer/blob/f92cc14a0524526e9b4651508676ae9ffe0dc1a8/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
+[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer edebdcb](https://github.com/PM7Task/TaskServer/blob/edebdcb3bd68d90d5953029a369cb1640c2f5787/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
 
 | Операция | Запрос | Результат |
 | --- | --- | --- |
@@ -160,6 +160,8 @@ HR и администратор читают шаблоны сообщений 
 Назначенный HR читает переписку через `GET /api/v1/applications/{id}/messages`, кандидат — через `GET /api/v1/me/messages`. Оба списка передают `page`, `search` и `sort` (`-createdAt` или `createdAt`). Android выводит тему и тело обычным текстом. Доступ к сообщениям и откликам проверяет сервер.
 
 HR отправляет `POST /api/v1/applications/{id}/messages` с `{subject,body}` или `{template:{id,version}}`. Кандидат отвечает на `toCandidate`, назначенный HR — на `toRecruiter`, через `POST /api/v1/messages/{id}/reply` с `{body}`. После неопределённого результата Android обновляет историю и предлагает проверить её перед новой отправкой. Статус `delivered` на `GET /api/v1/messages/{id}/delivery` означает доступность сообщения в кабинете.
+
+Назначенные HR и руководитель читают `GET /api/v1/applications/{id}/comments` с `page`, `search` и `sort` (`-createdAt` или `createdAt`). `POST` на тот же маршрут принимает `{body,mentionMembershipIds}` и возвращает 201. Без упоминаний Android передаёт пустой массив. Android определяет варианты упоминаний по `owners` и `managerMembershipId` из карточки вакансии. Сервер проверяет назначения и активность членств. После `invalid_mention` клиент перечитывает назначения и сохраняет текст. Уведомление `applicationCommentMentioned` открывает список комментариев для HR и руководителя.
 
 Коды из приглашения и восстановления вводятся вручную. Локальная доставка требует серверной настройки `AuthDelivery__Directory`. Содержимое кодов и пароли хранятся в памяти формы. `ProblemDetails` обрабатывается по статусу, коду и ключам полей.
 

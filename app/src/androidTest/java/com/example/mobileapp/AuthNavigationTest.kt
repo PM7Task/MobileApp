@@ -130,11 +130,15 @@ import com.example.mobileapp.domain.OfferRevision
 import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplate
 import com.example.mobileapp.domain.ApplicationMessage
+import com.example.mobileapp.domain.ApplicationComment
+import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageDelivery
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.feature.messages.ApplicationMessagesScreen
+import com.example.mobileapp.feature.messages.ApplicationCommentsScreen
+import com.example.mobileapp.domain.CommentParticipant
 import com.example.mobileapp.domain.MessageTemplate
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
@@ -1594,6 +1598,31 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun invalidMentionKeepsCommentAndReloadsVacancyParticipants() {
+        val recruiter = UUID(0, 756)
+        val drafts = mutableListOf<CommentDraft>()
+        compose.setContent {
+            ApplicationCommentsScreen(
+                load = { page, _ -> AuthResult.Success(AccountPage(emptyList(), page, 20, 0)) },
+                loadParticipants = { AuthResult.Success(listOf(CommentParticipant(recruiter, UserRole.Hr))) },
+                create = { draft -> drafts += draft; AuthResult.Failure(AuthIssue.InvalidCommentMention) },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.comment_add)
+        text(R.string.comment_submit).assertIsNotEnabled()
+        enter(R.string.comment_body, "Review tomorrow")
+        text(R.string.comment_recruiter).performClick()
+        text(R.string.comment_submit).performClick()
+        text(R.string.comment_invalid_mention).assertIsDisplayed()
+        compose.onNodeWithText("Review tomorrow").assertIsDisplayed()
+        text(R.string.comment_submit).performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(CommentDraft("Review tomorrow", setOf(recruiter)), CommentDraft("Review tomorrow")), drafts)
+        }
+    }
+
+    @Test
     fun candidateCanReplyAndUnknownSendOutcomeReturnsToInbox() {
         val incoming = ApplicationMessage(UUID(0, 749), UUID(0, 750), null, MessageDirection.ToCandidate,
             "Interview follow-up", "Would this time work?", Instant.EPOCH)
@@ -2378,6 +2407,12 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun updateStaffOffer(accessToken: String, context: AuthContext, source: StaffOffer, changes: OfferChanges): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun applicationComments(accessToken: String, context: AuthContext, application: UUID, page: Int, query: MessageQuery): AuthResult<AccountPage<ApplicationComment>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun createApplicationComment(accessToken: String, context: AuthContext, application: UUID, draft: CommentDraft): AuthResult<ApplicationComment> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun applicationMessages(accessToken: String, context: AuthContext, application: UUID?, page: Int, query: MessageQuery): AuthResult<AccountPage<ApplicationMessage>> =

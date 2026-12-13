@@ -200,6 +200,14 @@ internal interface AuthApi {
     suspend fun updateStaffOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: UpdateStaffOfferBody): Response<StaffOfferBody>
 
+    @GET("api/v1/applications/{id}/comments")
+    suspend fun applicationComments(@Header("Authorization") bearer: String, @Path("id") application: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<ApplicationCommentBody>>
+
+    @POST("api/v1/applications/{id}/comments")
+    suspend fun createApplicationComment(@Header("Authorization") bearer: String, @Path("id") application: String,
+        @Body body: CreateApplicationCommentBody): Response<ApplicationCommentBody>
+
     @GET("api/v1/applications/{id}/messages")
     suspend fun recruiterMessages(@Header("Authorization") bearer: String, @Path("id") application: String, @Query("page") page: Int,
         @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<ApplicationMessageBody>>

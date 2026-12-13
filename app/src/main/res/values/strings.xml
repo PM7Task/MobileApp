@@ -853,4 +853,19 @@
     <string name="message_template_render_notice">Сервер заполнит переменные данными отклика.</string>
     <string name="message_candidate_account_required">У кандидата ещё нет аккаунта для получения сообщения.</string>
     <string name="message_direction_unavailable">На это сообщение нельзя ответить из текущего кабинета.</string>
+    <string name="application_comments">Внутренние комментарии</string>
+    <string name="comment_add">Добавить комментарий</string>
+    <string name="comment_body">Текст комментария</string>
+    <string name="comment_submit">Опубликовать</string>
+    <string name="comment_empty">Комментариев пока нет</string>
+    <string name="comment_author">Автор · %1$s</string>
+    <string name="comment_mentioned">Упомянуты · %1$s</string>
+    <string name="comment_mentions">Кого упомянуть</string>
+    <string name="comment_recruiter">Назначенный HR</string>
+    <string name="comment_manager">Назначенный руководитель</string>
+    <string name="comment_participants_loading">Загружаем участников вакансии…</string>
+    <string name="comment_participants_unavailable">Участники вакансии недоступны. Комментарий можно отправить без упоминаний.</string>
+    <string name="comment_invalid_mention">Состав участников изменился. Выберите, кого упомянуть, заново.</string>
+    <string name="comment_unconfirmed">Отправка комментария не подтверждена. Проверьте список перед повтором.</string>
+    <string name="comment_search">Поиск по комментариям</string>
 </resources>

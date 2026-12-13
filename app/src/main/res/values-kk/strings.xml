@@ -851,4 +851,19 @@
     <string name="message_template_render_notice">Сервер айнымалыларды өтінім деректерімен толтырады.</string>
     <string name="message_candidate_account_required">Хабарды алу үшін кандидаттың аккаунты болуы керек.</string>
     <string name="message_direction_unavailable">Бұл хабарға ағымдағы кабинеттен жауап беру мүмкін емес.</string>
+    <string name="application_comments">Ішкі пікірлер</string>
+    <string name="comment_add">Пікір қосу</string>
+    <string name="comment_body">Пікір мәтіні</string>
+    <string name="comment_submit">Жариялау</string>
+    <string name="comment_empty">Әзірге пікір жоқ</string>
+    <string name="comment_author">Автор · %1$s</string>
+    <string name="comment_mentioned">Аталғандар · %1$s</string>
+    <string name="comment_mentions">Кімді атау керек</string>
+    <string name="comment_recruiter">Тағайындалған HR</string>
+    <string name="comment_manager">Тағайындалған басшы</string>
+    <string name="comment_participants_loading">Бос орынға жауапты адамдар жүктелуде…</string>
+    <string name="comment_participants_unavailable">Бос орынға жауапты адамдар қолжетімсіз. Пікірді ешкімді атамай жіберуге болады.</string>
+    <string name="comment_invalid_mention">Жауапты адамдар өзгерді. Кімді атайтыныңызды қайта таңдаңыз.</string>
+    <string name="comment_unconfirmed">Пікірдің жіберілгені расталмады. Қайта жібермес бұрын пікірлер тізімін тексеріңіз.</string>
+    <string name="comment_search">Пікірлерді іздеу</string>
 </resources>

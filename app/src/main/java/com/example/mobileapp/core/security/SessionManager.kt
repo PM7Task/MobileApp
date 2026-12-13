@@ -21,6 +21,7 @@ import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
@@ -268,6 +269,12 @@ internal class SessionManager(
 
     suspend fun updateStaffOffer(expected: Account, source: StaffOffer, changes: OfferChanges) =
         accountContextRequest(expected) { repository.updateStaffOffer(it, expected.context, source, changes) }
+
+    suspend fun applicationComments(expected: Account, application: UUID, page: Int, query: MessageQuery) =
+        accountContextRequest(expected) { repository.applicationComments(it, expected.context, application, page, query) }
+
+    suspend fun createApplicationComment(expected: Account, application: UUID, draft: CommentDraft) =
+        accountContextRequest(expected) { repository.createApplicationComment(it, expected.context, application, draft) }
 
     suspend fun applicationMessages(expected: Account, application: UUID?, page: Int, query: MessageQuery) =
         accountContextRequest(expected) { repository.applicationMessages(it, expected.context, application, page, query) }

@@ -5,6 +5,9 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.CommentParticipant
+import com.example.mobileapp.domain.canReadApplicationComments
 import com.example.mobileapp.domain.canReadCandidateMessages
 import com.example.mobileapp.domain.canReadRecruiterMessages
 import com.example.mobileapp.domain.parseUuid
@@ -13,6 +16,7 @@ import com.example.mobileapp.feature.auth.AuthViewModel
 import java.util.UUID
 
 internal const val CANDIDATE_MESSAGES = "my-messages"
+private const val APPLICATION_COMMENTS = "application-comments"
 private const val RECRUITER_MESSAGES = "recruiter-messages"
 private const val PICK = "message-template-picker"
 private const val TEMPLATE = "message-template-selected"
@@ -63,6 +67,28 @@ internal fun NavGraphBuilder.applicationMessageRoutes(
                 ViewModelProvider(parent)[ApplicationMessagesViewModel::class.java].edit(MessageEditor(template = template))
                 navigation.popBackStack("$RECRUITER_MESSAGES/$application", inclusive = false)
             },
+        )
+    }
+}
+
+internal fun NavController.openApplicationComments(application: UUID) = messageRoute("$APPLICATION_COMMENTS/$application")
+
+internal fun NavGraphBuilder.applicationCommentRoutes(
+    navigation: NavController,
+    account: Account,
+    auth: AuthViewModel,
+    loadParticipants: (suspend (UUID) -> AuthResult<List<CommentParticipant>>)?,
+    onLocalPermission: () -> Unit,
+) {
+    if (!account.context.canReadApplicationComments) return
+    composable("$APPLICATION_COMMENTS/{application}") { entry ->
+        val id = entry.arguments?.getString("application")?.asMessageUuid()
+        if (id != null) ApplicationCommentsScreen(
+            load = { page, query -> auth.applicationComments(account, id, page, query) },
+            loadParticipants = if (loadParticipants == null) null else ({ loadParticipants(id) }),
+            create = { draft -> auth.createApplicationComment(account, id, draft) },
+            onBack = { navigation.popBackStack() },
+            onLocalPermission = onLocalPermission,
         )
     }
 }

@@ -41,6 +41,8 @@ import java.time.Instant
 import java.time.LocalDate
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.AccountNotification
+import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageOrder
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.MessageTemplateDraft
@@ -1952,6 +1954,56 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun internalCommentsUsePublishedRoutesAndActiveStaffMembership() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val application = UUID(0, 749)
+        val author = UUID(0, 750)
+        val recruiter = UUID(0, 751)
+        val comment = UUID(0, 752)
+        val date = "2026-12-13T10:00:00Z"
+        val path = "/api/v1/applications/$application/comments"
+        val draft = CommentDraft(" Review tomorrow ", setOf(recruiter))
+        val body = """{"id":"$comment","applicationId":"$application","authorMembershipId":"$author","body":"Review tomorrow","mentionMembershipIds":["$recruiter"],"createdAt":"$date"}"""
+        val notification = AccountNotification(comment, "applicationCommentMentioned", "Mention", "Body", "application", application, Instant.parse(date), null)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.applicationComments(candidate, application, 1, MessageQuery()))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.createApplicationComment(candidate, application, draft))
+        assertEquals(null, notification.destination(UserRole.Candidate))
+        assertEquals(NotificationDestination.ApplicationComments, notification.destination(UserRole.Hr))
+        assertEquals(NotificationDestination.ApplicationComments, notification.destination(UserRole.HiringManager))
+
+        server.enqueue(tokens("comment-manager", membership = author, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(author))
+        server.takeRequest()
+        val manager = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput),
+            session.createApplicationComment(manager, application, CommentDraft("x".repeat(4001))))
+
+        server.enqueue(MockResponse().setBody("""{"items":[$body],"page":2,"pageSize":20,"total":21}"""))
+        val item = (session.applicationComments(manager, application, 2, MessageQuery(" Review ", MessageOrder.Oldest))
+            as AuthResult.Success).value.items.single()
+        assertEquals("$path?page=2&search=Review&sort=createdAt", server.takeRequest().path)
+        assertEquals(author, item.authorMembershipId)
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(body))
+        assertEquals(AuthResult.Success(item), session.createApplicationComment(manager, application, draft))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals(path, request.path)
+        assertEquals("""{"body":"Review tomorrow","mentionMembershipIds":["$recruiter"]}""", request.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"code":"invalid_mention"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidCommentMention), session.createApplicationComment(manager, application, draft))
+        server.takeRequest()
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(body.replace("[\"$recruiter\"]", "[]")))
+        val withoutMentions = (session.createApplicationComment(manager, application, draft.copy(mentions = emptySet()))
+            as AuthResult.Success).value
+        assertEquals(emptySet<UUID>(), withoutMentions.mentionMembershipIds)
+        assertEquals("""{"body":"Review tomorrow","mentionMembershipIds":[]}""", server.takeRequest().body.readUtf8())
     }
 
     @Test

@@ -59,6 +59,9 @@ import com.example.mobileapp.domain.canReadStaffOffers
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.MessageTemplate
 import com.example.mobileapp.domain.MessageTemplateSummary
+import com.example.mobileapp.domain.ApplicationComment
+import com.example.mobileapp.domain.CommentDraft
+import com.example.mobileapp.domain.canReadApplicationComments
 import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
@@ -558,6 +561,35 @@ internal class ApiAuthRepository(
     private fun StaffOffer.matches(changes: OfferChanges) =
         startDate == changes.startDate && expiresAt == changes.expiresAt && (changes.terms == null || terms == changes.terms)
 
+    override suspend fun applicationComments(
+        accessToken: String, context: AuthContext, application: UUID, page: Int, query: MessageQuery,
+    ): AuthResult<AccountPage<ApplicationComment>> {
+        if (!context.canReadApplicationComments) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (application == UUID(0, 0) || page < 1 || !query.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val search = query.search.trim().takeIf(String::isNotEmpty)
+        return request(200, { body: AccountPageResponse<ApplicationCommentBody>? ->
+            body.toAccountPage(ApplicationCommentBody::toComment).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy(ApplicationComment::id).size == it.items.size &&
+                    it.items.all { comment -> comment.applicationId == application })
+            }
+        }) { applicationComments(accessToken.bearer(), application.toString(), page, search, query.order.wireName) }
+    }
+
+    override suspend fun createApplicationComment(
+        accessToken: String, context: AuthContext, application: UUID, draft: CommentDraft,
+    ): AuthResult<ApplicationComment> {
+        if (!context.canReadApplicationComments) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (application == UUID(0, 0) || !draft.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val body = CreateApplicationCommentBody(draft.body.trim(), draft.mentions.sorted().map(UUID::toString))
+        return request(201, { response: ApplicationCommentBody? ->
+            requireNotNull(response).toComment().also {
+                require(it.applicationId == application && it.authorMembershipId == context.membershipId &&
+                    it.body == body.body && it.mentionMembershipIds == draft.mentions)
+            }
+        }) { createApplicationComment(accessToken.bearer(), application.toString(), body) }
+    }
+
     override suspend fun applicationMessages(
         accessToken: String, context: AuthContext, application: UUID?, page: Int, query: MessageQuery,
     ): AuthResult<AccountPage<ApplicationMessage>> {
@@ -1038,6 +1070,7 @@ internal class ApiAuthRepository(
 internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failure {
     val issue = when (code()) {
         400 -> when (problem?.code) {
+            "invalid_mention" -> AuthIssue.InvalidCommentMention
             "registration_failed" -> AuthIssue.RegistrationFailed
             "invalid_participant" -> AuthIssue.InvalidInterviewParticipant
             "invalid_assessment_answers" -> AuthIssue.InvalidAssessmentAnswers

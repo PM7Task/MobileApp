@@ -46,6 +46,10 @@ import com.example.mobileapp.feature.assessments.AssessmentTemplateCatalog
 import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
 import com.example.mobileapp.feature.messages.CANDIDATE_MESSAGES
 import com.example.mobileapp.feature.messages.applicationMessageRoutes
+import com.example.mobileapp.feature.messages.applicationCommentRoutes
+import com.example.mobileapp.feature.messages.openApplicationComments
+import com.example.mobileapp.domain.canReadApplicationComments
+import com.example.mobileapp.domain.commentParticipants
 import com.example.mobileapp.feature.messages.openRecruiterMessages
 import com.example.mobileapp.feature.messages.MESSAGE_TEMPLATES
 import com.example.mobileapp.feature.messages.messageTemplateRoutes
@@ -361,8 +365,22 @@ private fun WorkspaceNavigation(
             staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory, staffVacancies,
                 onOffers = navigation::openStaffOffers,
                 onMessages = if (account.context.canReadRecruiterMessages) navigation::openRecruiterMessages else null,
+                onComments = if (account.context.canReadApplicationComments) navigation::openApplicationComments else null,
                 onAssessments = { id -> navigation.openAssessments(id) },
                 onScheduleInterview = { id -> navigation.open("$SCHEDULE_INTERVIEW/$id") })
+            applicationCommentRoutes(
+                navigation, account, auth,
+                loadParticipants = if (staffVacancies == null) null else ({ id ->
+                    when (val application = staffApplications.detail(staffScope, id)) {
+                        is AuthResult.Failure -> application
+                        is AuthResult.Success -> when (val vacancy = staffVacancies.detail(staffScope, application.value.vacancyId)) {
+                            is AuthResult.Failure -> vacancy
+                            is AuthResult.Success -> AuthResult.Success(vacancy.value.commentParticipants())
+                        }
+                    }
+                }),
+                onLocalPermission = onLocalPermission,
+            )
             if (staffScope.role == UserRole.Hr) composable("$SCHEDULE_INTERVIEW/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
                 if (id != null) ScheduleInterviewScreen(
@@ -542,6 +560,9 @@ private fun WorkspaceNavigation(
                                 if (candidateApplications != null) ({ navigation.openApplication(id) }) else null
                             NotificationDestination.StaffApplication ->
                                 if (canReadStaffApplications) ({ navigation.openStaffApplication(id) }) else null
+                            NotificationDestination.ApplicationComments ->
+                                if (canReadStaffApplications && account.context.canReadApplicationComments)
+                                    ({ navigation.openApplicationComments(id) }) else null
                             NotificationDestination.Interview -> ({ navigation.open("$INTERVIEW/$id") })
                             null -> null
                         }

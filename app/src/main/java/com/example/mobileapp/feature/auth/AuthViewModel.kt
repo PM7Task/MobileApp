@@ -27,6 +27,7 @@ import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
@@ -265,6 +266,12 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun updateStaffOffer(expected: Account, source: StaffOffer, changes: OfferChanges) =
         manager.updateStaffOffer(expected, source, changes)
+
+    suspend fun applicationComments(expected: Account, application: UUID, page: Int, query: MessageQuery) =
+        manager.applicationComments(expected, application, page, query)
+
+    suspend fun createApplicationComment(expected: Account, application: UUID, draft: CommentDraft) =
+        manager.createApplicationComment(expected, application, draft)
 
     suspend fun applicationMessages(expected: Account, application: UUID?, page: Int, query: MessageQuery) =
         manager.applicationMessages(expected, application, page, query)

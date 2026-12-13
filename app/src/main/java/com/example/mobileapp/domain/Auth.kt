@@ -41,7 +41,7 @@ internal data class SessionSummary(
 internal data class SessionPage(val items: List<SessionSummary>, val page: Int, val pageSize: Int, val total: Long)
 
 internal enum class AuthIssue {
-    InvalidInput, MessageCandidateAccountRequired, MessageDirectionUnavailable, ResumeTooLarge, ResumeUnsupported, ResumeUnreadable, ResumeNotClean, ResumeSaveFailed, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
+    InvalidInput, InvalidCommentMention, MessageCandidateAccountRequired, MessageDirectionUnavailable, ResumeTooLarge, ResumeUnsupported, ResumeUnreadable, ResumeNotClean, ResumeSaveFailed, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
     RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy, InvalidVacancyTransition, InvalidHiringManager,
     InvalidPublicationUrl, PublicationExists, InvalidRecruiter, ApplicationExists, IdempotencyConflict,
     RecruitingCandidateExists, InvalidPublication, MergeIdentityConflict, MergeApplicationConflict, VacancyNotOpen, InvalidPipeline, RejectionReasonRequired, AlreadyShortlisted, OfferExists, InvalidStageAssignee, InterviewScheduleConflict, InvalidInterviewParticipant, InterviewSlotTaken, InterviewSlotExists, InterviewVersionConflict, InterviewActionUnavailable, InvalidInterviewPlan, InvalidEvaluation, EvaluationExists, EvaluationIncomplete, EvaluationsMissing, InvalidAssessmentTemplate, AssessmentExists, AssessmentVersionConflict, AssessmentActionUnavailable, InvalidAssessmentAnswers, InvalidAssessmentScores,
@@ -97,6 +97,8 @@ internal interface AuthRepository {
     suspend fun offerRevisions(accessToken: String, context: AuthContext, id: UUID, page: Int): AuthResult<AccountPage<OfferRevision>>
     suspend fun createStaffOffer(accessToken: String, context: AuthContext, command: CreateStaffOffer, key: UUID): AuthResult<StaffOffer>
     suspend fun updateStaffOffer(accessToken: String, context: AuthContext, source: StaffOffer, changes: OfferChanges): AuthResult<StaffOffer>
+    suspend fun applicationComments(accessToken: String, context: AuthContext, application: UUID, page: Int, query: MessageQuery): AuthResult<AccountPage<ApplicationComment>>
+    suspend fun createApplicationComment(accessToken: String, context: AuthContext, application: UUID, draft: CommentDraft): AuthResult<ApplicationComment>
     suspend fun applicationMessages(accessToken: String, context: AuthContext, application: UUID?, page: Int, query: MessageQuery): AuthResult<AccountPage<ApplicationMessage>>
     suspend fun sendApplicationMessage(accessToken: String, context: AuthContext, application: UUID, draft: MessageDraft): AuthResult<ApplicationMessage>
     suspend fun replyToMessage(accessToken: String, context: AuthContext, source: ApplicationMessage, body: String): AuthResult<ApplicationMessage>
