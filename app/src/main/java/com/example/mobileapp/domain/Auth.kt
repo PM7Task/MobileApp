@@ -97,6 +97,10 @@ internal interface AuthRepository {
     suspend fun offerRevisions(accessToken: String, context: AuthContext, id: UUID, page: Int): AuthResult<AccountPage<OfferRevision>>
     suspend fun createStaffOffer(accessToken: String, context: AuthContext, command: CreateStaffOffer, key: UUID): AuthResult<StaffOffer>
     suspend fun updateStaffOffer(accessToken: String, context: AuthContext, source: StaffOffer, changes: OfferChanges): AuthResult<StaffOffer>
+    suspend fun messageTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: MessageTemplateOrder): AuthResult<AccountPage<MessageTemplateSummary>>
+    suspend fun messageTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<MessageTemplate>
+    suspend fun saveMessageTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: MessageTemplateDraft): AuthResult<MessageTemplate>
+    suspend fun archiveMessageTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit>
     suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>>
     suspend fun offerTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<OfferTemplate>
     suspend fun saveOfferTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OfferTemplateDraft): AuthResult<OfferTemplate>

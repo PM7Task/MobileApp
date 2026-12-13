@@ -25,6 +25,8 @@ import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.MessageTemplateDraft
+import com.example.mobileapp.domain.MessageTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.VersionedTemplateRef
 import com.example.mobileapp.domain.AssessmentAssignment
@@ -260,6 +262,18 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun updateStaffOffer(expected: Account, source: StaffOffer, changes: OfferChanges) =
         manager.updateStaffOffer(expected, source, changes)
+
+    suspend fun messageTemplates(expected: Account, page: Int, search: String, order: MessageTemplateOrder) =
+        manager.messageTemplates(expected, page, search, order)
+
+    suspend fun messageTemplate(expected: Account, id: UUID, version: Int?) =
+        manager.messageTemplate(expected, id, version)
+
+    suspend fun saveMessageTemplate(expected: Account, ref: VersionedTemplateRef?, draft: MessageTemplateDraft) =
+        manager.saveMessageTemplate(expected, ref, draft)
+
+    suspend fun archiveMessageTemplate(expected: Account, ref: VersionedTemplateRef) =
+        manager.archiveMessageTemplate(expected, ref)
 
     suspend fun offerTemplates(expected: Account, page: Int, search: String, order: OfferTemplateOrder) =
         manager.offerTemplates(expected, page, search, order)

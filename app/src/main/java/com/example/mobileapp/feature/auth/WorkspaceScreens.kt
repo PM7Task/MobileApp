@@ -55,6 +55,7 @@ internal fun WorkspaceScreen(
     onVacancyTemplates: (() -> Unit)? = null,
     onPipelineTemplates: (() -> Unit)? = null,
     onAssessmentTemplates: (() -> Unit)? = null,
+    onMessageTemplates: (() -> Unit)? = null,
     onOfferTemplates: (() -> Unit)? = null,
     onAssessments: (() -> Unit)? = null,
     onCandidateOffers: (() -> Unit)? = null,
@@ -81,6 +82,7 @@ internal fun WorkspaceScreen(
         onCandidateOffers?.let { AuthButton(R.string.my_offers, !state.busy, it) }
         onAssessments?.let { AuthButton(R.string.assessments_title, !state.busy, it) }
         onAssessmentTemplates?.let { AuthButton(R.string.assessment_templates_title, !state.busy, it) }
+        onMessageTemplates?.let { AuthButton(R.string.message_templates_title, !state.busy, it) }
         onOfferTemplates?.let { AuthButton(R.string.offer_templates_title, !state.busy, it) }
         onVacancies?.let { AuthButton(R.string.vacancies_title, !state.busy, it) }
         onApplications?.let { AuthButton(R.string.applications_title, !state.busy, it) }

@@ -35,12 +35,15 @@ import com.example.mobileapp.feature.account.InterviewSlotsRoute
 import com.example.mobileapp.feature.account.InterviewPlanScreen
 import com.example.mobileapp.domain.canManageResumes
 import com.example.mobileapp.domain.canReadAssessmentTemplates
+import com.example.mobileapp.domain.canReadMessageTemplates
 import com.example.mobileapp.domain.canReadOfferTemplates
 import com.example.mobileapp.domain.canReadAssessments
 import com.example.mobileapp.feature.assessments.assessmentRoutes
 import com.example.mobileapp.feature.assessments.openAssessments
 import com.example.mobileapp.feature.assessments.AssessmentTemplateCatalog
 import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
+import com.example.mobileapp.feature.messages.MESSAGE_TEMPLATES
+import com.example.mobileapp.feature.messages.messageTemplateRoutes
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
 import com.example.mobileapp.feature.offers.candidateOfferRoutes
 import com.example.mobileapp.feature.offers.openCandidateOffers
@@ -404,6 +407,7 @@ private fun WorkspaceNavigation(
                 onCandidateOffers = if (account.context.role == UserRole.Candidate) ({ navigation.openCandidateOffers() }) else null,
                 onAssessments = if (account.context.role.canReadAssessments) ({ navigation.openAssessments() }) else null,
                 onAssessmentTemplates = if (account.context.role.canReadAssessmentTemplates) ({ navigation.open(ASSESSMENT_TEMPLATES) }) else null,
+                onMessageTemplates = if (account.context.canReadMessageTemplates) ({ navigation.open(MESSAGE_TEMPLATES) }) else null,
                 onOfferTemplates = if (account.context.canReadOfferTemplates) ({ navigation.open(OFFER_TEMPLATES) }) else null,
                 onPipelineTemplates = if (staffScope?.canReadTemplates == true && staffVacancies != null) {
                     { navigation.openPipelineTemplates() }
@@ -487,6 +491,7 @@ private fun WorkspaceNavigation(
             }
         }
         offerTemplateRoutes(navigation, account, auth, onLocalPermission)
+        messageTemplateRoutes(navigation, account, auth, onLocalPermission)
         if (account.context.role.canReadAssessmentTemplates) {
             val canWrite = account.context.role == UserRole.Admin
             composable(ASSESSMENT_TEMPLATES) {

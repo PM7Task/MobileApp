@@ -827,4 +827,12 @@
     <string name="resume_preview">Просмотр резюме</string>
     <string name="resume_preview_page">Страница %1$d из %2$d</string>
     <string name="resume_preview_failed">Не удалось открыть предпросмотр файла.</string>
+    <string name="message_templates_title">Шаблоны сообщений</string>
+    <string name="message_template_detail">Шаблон сообщения</string>
+    <string name="message_template_save">Сохранить шаблон сообщения</string>
+    <string name="message_template_name">Название шаблона</string>
+    <string name="message_template_subject">Тема сообщения</string>
+    <string name="message_template_body">Текст сообщения</string>
+    <string name="message_template_variables">Переменные %1$s, %2$s и %3$s</string>
+    <string name="message_template_invalid_variables">Проверьте имена и закрывающие скобки переменных.</string>
 </resources>

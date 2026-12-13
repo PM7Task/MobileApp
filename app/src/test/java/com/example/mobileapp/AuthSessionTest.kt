@@ -39,6 +39,8 @@ import com.example.mobileapp.domain.OfferTerms
 import com.example.mobileapp.domain.StaffOffer
 import java.time.Instant
 import java.time.LocalDate
+import com.example.mobileapp.domain.MessageTemplateDraft
+import com.example.mobileapp.domain.MessageTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.VersionedTemplateRef
@@ -1946,6 +1948,60 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun messageTemplatesFollowPublishedRoutesAndRequireAdminForMutations() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 735)
+        val hrId = UUID(0, 736)
+        val adminId = UUID(0, 737)
+        val path = "/api/v1/templates/message"
+        val order = MessageTemplateOrder.Oldest
+        val date = "2026-12-10T10:00:00Z"
+        val draft = MessageTemplateDraft("Follow up", "Hello {{candidateName}}", "Your {{vacancyTitle}} application at {{organizationName}}")
+        val draftJson = """{"name":"${draft.name}","subject":"${draft.subject}","body":"${draft.body}"}"""
+        fun detail(version: Int) = """{"id":"$id","version":$version,"createdAt":"$date","draft":$draftJson}"""
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.messageTemplates(candidate, 1, "", order))
+
+        server.enqueue(tokens("message-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setBody("""{"items":[{"id":"$id","name":"${draft.name}","version":2,"updatedAt":"$date"}],"page":2,"pageSize":20,"total":21}"""))
+        val page = (session.messageTemplates(hr, 2, " Follow ", order) as AuthResult.Success).value
+        assertEquals(2, page.items.single().ref.version)
+        assertEquals("$path?page=2&search=Follow&sort=updatedAt", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(detail(1)))
+        assertEquals(draft, (session.messageTemplate(hr, id, 1) as AuthResult.Success).value.draft)
+        assertEquals("$path/$id?version=1", server.takeRequest().path)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.saveMessageTemplate(hr, null, draft))
+
+        server.enqueue(tokens("message-admin", membership = adminId, role = "admin"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(adminId))
+        server.takeRequest()
+        val admin = (session.state.value as SessionState.Active).account
+        listOf("{{unknown}}", "{{candidateName", "}} {{candidateName}}", "First\nSecond").forEach { badSubject ->
+            assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.saveMessageTemplate(admin, null, draft.copy(subject = badSubject)))
+        }
+        server.enqueue(MockResponse().setResponseCode(201).setBody(detail(1)))
+        val created = (session.saveMessageTemplate(admin, null, draft.copy(name = " Follow up ")) as AuthResult.Success).value
+        val post = server.takeRequest()
+        assertEquals("POST", post.method)
+        assertEquals(path, post.path)
+        assertEquals(draftJson, post.body.readUtf8())
+        server.enqueue(MockResponse().setBody(detail(2)))
+        val updated = (session.saveMessageTemplate(admin, created.ref, draft) as AuthResult.Success).value
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("$path/$id", patch.path)
+        assertEquals("""{"version":1,"draft":$draftJson}""", patch.body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.archiveMessageTemplate(admin, updated.ref))
+        val remove = server.takeRequest()
+        assertEquals("DELETE", remove.method)
+        assertEquals("$path/$id?version=2", remove.path)
     }
 
     @Test

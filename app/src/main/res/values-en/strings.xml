@@ -825,4 +825,12 @@
     <string name="resume_preview">Resume preview</string>
     <string name="resume_preview_page">Page %1$d of %2$d</string>
     <string name="resume_preview_failed">Could not preview this file.</string>
+    <string name="message_templates_title">Message templates</string>
+    <string name="message_template_detail">Message template</string>
+    <string name="message_template_save">Save message template</string>
+    <string name="message_template_name">Template name</string>
+    <string name="message_template_subject">Message subject</string>
+    <string name="message_template_body">Message body</string>
+    <string name="message_template_variables">Variables %1$s, %2$s and %3$s</string>
+    <string name="message_template_invalid_variables">Check variable names and closing braces.</string>
 </resources>

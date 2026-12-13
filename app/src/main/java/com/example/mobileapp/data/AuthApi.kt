@@ -200,6 +200,25 @@ internal interface AuthApi {
     suspend fun updateStaffOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: UpdateStaffOfferBody): Response<StaffOfferBody>
 
+    @GET("api/v1/templates/message")
+    suspend fun messageTemplates(@Header("Authorization") bearer: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<MessageTemplateSummaryBody>>
+
+    @GET("api/v1/templates/message/{id}")
+    suspend fun messageTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Query("version") version: Int?): Response<MessageTemplateBody>
+
+    @POST("api/v1/templates/message")
+    suspend fun createMessageTemplate(@Header("Authorization") bearer: String, @Body body: MessageTemplateDraftBody): Response<MessageTemplateBody>
+
+    @PATCH("api/v1/templates/message/{id}")
+    suspend fun updateMessageTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: UpdateMessageTemplateBody): Response<MessageTemplateBody>
+
+    @DELETE("api/v1/templates/message/{id}")
+    suspend fun archiveMessageTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Query("version") version: Int): Response<Unit>
+
     @GET("api/v1/templates/offer")
     suspend fun offerTemplates(@Header("Authorization") bearer: String, @Query("page") page: Int,
         @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<OfferTemplateSummaryBody>>

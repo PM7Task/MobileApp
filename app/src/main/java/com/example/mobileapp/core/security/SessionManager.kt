@@ -19,6 +19,8 @@ import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.MessageTemplateDraft
+import com.example.mobileapp.domain.MessageTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.VersionedTemplateRef
 import com.example.mobileapp.domain.AssessmentAssignment
@@ -263,6 +265,18 @@ internal class SessionManager(
 
     suspend fun updateStaffOffer(expected: Account, source: StaffOffer, changes: OfferChanges) =
         accountContextRequest(expected) { repository.updateStaffOffer(it, expected.context, source, changes) }
+
+    suspend fun messageTemplates(expected: Account, page: Int, search: String, order: MessageTemplateOrder) =
+        accountContextRequest(expected) { repository.messageTemplates(it, expected.context, page, search, order) }
+
+    suspend fun messageTemplate(expected: Account, id: UUID, version: Int?) =
+        accountContextRequest(expected) { repository.messageTemplate(it, expected.context, id, version) }
+
+    suspend fun saveMessageTemplate(expected: Account, ref: VersionedTemplateRef?, draft: MessageTemplateDraft) =
+        accountContextRequest(expected) { repository.saveMessageTemplate(it, expected.context, ref, draft) }
+
+    suspend fun archiveMessageTemplate(expected: Account, ref: VersionedTemplateRef) =
+        accountContextRequest(expected) { repository.archiveMessageTemplate(it, expected.context, ref) }
 
     suspend fun offerTemplates(expected: Account, page: Int, search: String, order: OfferTemplateOrder) =
         accountContextRequest(expected) { repository.offerTemplates(it, expected.context, page, search, order) }

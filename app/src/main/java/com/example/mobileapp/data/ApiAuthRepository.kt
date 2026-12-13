@@ -57,6 +57,11 @@ import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferStatus
 import com.example.mobileapp.domain.canReadStaffOffers
 import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.MessageTemplate
+import com.example.mobileapp.domain.MessageTemplateSummary
+import com.example.mobileapp.domain.MessageTemplateDraft
+import com.example.mobileapp.domain.MessageTemplateOrder
+import com.example.mobileapp.domain.canReadMessageTemplates
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateSummary
 import com.example.mobileapp.domain.VersionedTemplateRef
@@ -543,6 +548,50 @@ internal class ApiAuthRepository(
 
     private fun StaffOffer.matches(changes: OfferChanges) =
         startDate == changes.startDate && expiresAt == changes.expiresAt && (changes.terms == null || terms == changes.terms)
+
+    override suspend fun messageTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: MessageTemplateOrder): AuthResult<AccountPage<MessageTemplateSummary>> {
+        if (!context.canReadMessageTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || search.length > 128 || '\u0000' in search) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<MessageTemplateSummaryBody>? ->
+            body.toAccountPage(MessageTemplateSummaryBody::toSummary).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy { item -> item.ref.id }.size == it.items.size)
+            }
+        }) { messageTemplates(accessToken.bearer(), page, search.trim().takeIf(String::isNotEmpty), order.wireName) }
+    }
+
+    override suspend fun messageTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<MessageTemplate> {
+        if (!context.canReadMessageTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || version != null && version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: MessageTemplateBody? ->
+            requireNotNull(body).toTemplate().also { require(it.ref.id == id && (version == null || it.ref.version == version)) }
+        }) { messageTemplate(accessToken.bearer(), id.toString(), version) }
+    }
+
+    override suspend fun saveMessageTemplate(
+        accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: MessageTemplateDraft,
+    ): AuthResult<MessageTemplate> {
+        if (context.role != UserRole.Admin || !context.canReadMessageTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!draft.valid || ref != null && (ref.id == UUID(0, 0) || ref.version !in 1 until Int.MAX_VALUE)) {
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        }
+        val normalized = draft.normalized()
+        val body = normalized.toMessageBody()
+        return request(if (ref == null) 201 else 200, { response: MessageTemplateBody? ->
+            requireNotNull(response).toTemplate().also {
+                require((ref == null || it.ref.id == ref.id) && it.ref.version == (ref?.version ?: 0) + 1 && it.draft == normalized)
+            }
+        }) {
+            if (ref == null) createMessageTemplate(accessToken.bearer(), body)
+            else updateMessageTemplate(accessToken.bearer(), ref.id.toString(), UpdateMessageTemplateBody(ref.version, body))
+        }
+    }
+
+    override suspend fun archiveMessageTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit> {
+        if (context.role != UserRole.Admin || !context.canReadMessageTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (ref.id == UUID(0, 0) || ref.version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(204, { _: Unit? -> Unit }) { archiveMessageTemplate(accessToken.bearer(), ref.id.toString(), ref.version) }
+    }
 
     override suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>> {
         if (!context.canReadOfferTemplates) return AuthResult.Failure(AuthIssue.Forbidden)

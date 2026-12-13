@@ -2,24 +2,18 @@ package com.example.mobileapp.feature.offers
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AccountPage
@@ -30,15 +24,11 @@ import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateSummary
 import com.example.mobileapp.domain.VersionedTemplateRef
-import com.example.mobileapp.feature.account.DirectoryPagination
+import com.example.mobileapp.feature.account.VersionedTemplateCatalog
 import com.example.mobileapp.feature.account.VersionedTemplateScreen
 import com.example.mobileapp.feature.account.VersionedTemplateViewModel
 import com.example.mobileapp.feature.auth.AuthButton
-import com.example.mobileapp.feature.auth.AuthFailure
-import com.example.mobileapp.feature.auth.AuthPage
-import com.example.mobileapp.feature.auth.AuthTextAction
 import com.example.mobileapp.feature.auth.AuthTextField
-import com.example.mobileapp.feature.vacancies.StaffPicker
 import java.util.Locale
 import java.util.UUID
 
@@ -49,50 +39,10 @@ internal fun OfferTemplateCatalog(
     onCreate: (() -> Unit)?,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
-) {
-    var search by rememberSaveable { mutableStateOf("") }
-    var appliedSearch by rememberSaveable { mutableStateOf("") }
-    var order by rememberSaveable { mutableStateOf(OfferTemplateOrder.Recent) }
-    var page by rememberSaveable { mutableIntStateOf(1) }
-    var refresh by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
-    val result by produceState<AuthResult<AccountPage<OfferTemplateSummary>>?>(null, page, appliedSearch, order, refresh) {
-        value = null
-        value = load(page, appliedSearch, order)
-    }
-
-    AuthPage(R.string.offer_templates_title, result == null) {
-        onCreate?.let { AuthButton(R.string.templates_create, onClick = it) }
-        AuthTextField(search, { search = it.take(128) }, R.string.templates_search, false, null)
-        StaffPicker(R.string.vacancies_order, order, OfferTemplateOrder.entries, ::offerOrderLabel) {
-            order = it
-            page = 1
-        }
-        AuthButton(R.string.vacancies_find, '\u0000' !in search) {
-            appliedSearch = search.trim()
-            page = 1
-            refresh++
-        }
-        when (val loaded = result) {
-            is AuthResult.Success -> {
-                if (loaded.value.items.isEmpty()) Text(stringResource(R.string.templates_empty))
-                for (item in loaded.value.items) {
-                    HorizontalDivider()
-                    Text(item.name, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.templates_version, item.ref.version))
-                    AuthTextAction(R.string.templates_open) { onOpen(item.ref.id) }
-                }
-                DirectoryPagination(loaded.value) { page = it }
-            }
-            is AuthResult.Failure -> {
-                AuthFailure(loaded, onLocalPermission)
-                AuthTextAction(R.string.auth_retry) { refresh++ }
-            }
-            null -> Unit
-        }
-        AuthTextAction(R.string.appearance_back, onClick = onBack)
-    }
-}
+) = VersionedTemplateCatalog(
+    R.string.offer_templates_title, OfferTemplateOrder.entries, ::offerOrderLabel,
+    OfferTemplateSummary::name, OfferTemplateSummary::ref, load, onOpen, onCreate, onBack, onLocalPermission,
+)
 
 @Composable
 internal fun OfferTemplateScreen(

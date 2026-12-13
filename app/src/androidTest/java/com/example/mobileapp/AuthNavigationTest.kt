@@ -129,6 +129,11 @@ import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
 import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplate
+import com.example.mobileapp.domain.MessageTemplate
+import com.example.mobileapp.domain.MessageTemplateDraft
+import com.example.mobileapp.domain.MessageTemplateOrder
+import com.example.mobileapp.domain.MessageTemplateSummary
+import com.example.mobileapp.feature.messages.MessageTemplateScreen
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.OfferTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateSummary
@@ -1583,6 +1588,22 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun messageTemplateEditorBlocksUnknownVariables() {
+        compose.setContent {
+            MessageTemplateScreen(load = null, save = { _, _ -> AuthResult.Failure(AuthIssue.Unexpected) }, archive = null,
+                onCreated = {}, onBack = {}, onLocalPermission = {})
+        }
+        enter(R.string.message_template_name, "Follow up")
+        enter(R.string.message_template_subject, "Hello {{unknown}}")
+        enter(R.string.message_template_body, "Thanks for applying.")
+        text(R.string.message_template_invalid_variables).performScrollTo().assertIsDisplayed()
+        text(R.string.message_template_save).performScrollTo().assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.message_template_subject)))
+            .performScrollTo().performTextReplacement("Hello {{candidateName}}")
+        text(R.string.message_template_save).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
     fun deletingResumeRequiresConfirmationAndReturnsToTheList() {
         val document = ResumeDocument(UUID(0, 722), "synthetic.pdf", ResumeFormat.Pdf, 20,
             DocumentScanStatus.Pending, Instant.EPOCH)
@@ -2327,6 +2348,18 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun updateStaffOffer(accessToken: String, context: AuthContext, source: StaffOffer, changes: OfferChanges): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun messageTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: MessageTemplateOrder): AuthResult<AccountPage<MessageTemplateSummary>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun messageTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<MessageTemplate> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun saveMessageTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: MessageTemplateDraft): AuthResult<MessageTemplate> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun archiveMessageTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun offerTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OfferTemplateOrder): AuthResult<AccountPage<OfferTemplateSummary>> =
