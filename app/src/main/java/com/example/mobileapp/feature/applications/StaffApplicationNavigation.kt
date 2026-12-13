@@ -69,6 +69,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
     onScheduleInterview: ((UUID) -> Unit)? = null,
     onAssessments: ((UUID) -> Unit)? = null,
     onOffers: ((UUID) -> Unit)? = null,
+    onMessages: ((UUID) -> Unit)? = null,
 ) {
     if (!scope.canBrowse) return
     val back = { navigation.popBackStack(); Unit }
@@ -139,6 +140,7 @@ internal fun NavGraphBuilder.staffApplicationRoutes(
             onScheduleInterview = onScheduleInterview.takeIf { isHr },
             onAssessments = onAssessments,
             onOffers = onOffers,
+            onMessages = onMessages,
         )
     }
     if (vacancies != null && canTransfer) composable("$TRANSFER/{id}") { entry ->
@@ -197,6 +199,7 @@ internal fun StaffApplicationDetailScreen(
     onScheduleInterview: ((UUID) -> Unit)? = null,
     onAssessments: ((UUID) -> Unit)? = null,
     onOffers: ((UUID) -> Unit)? = null,
+    onMessages: ((UUID) -> Unit)? = null,
 ) {
     var revision by remember { mutableIntStateOf(0) }
     var choosing by remember(revision) { mutableStateOf(false) }
@@ -270,6 +273,7 @@ internal fun StaffApplicationDetailScreen(
                 }
                 onAssessments?.let { open -> AuthTextAction(R.string.assessments_title, !working && !requiresReload) { open(item.id) } }
                 onOffers?.let { open -> AuthTextAction(R.string.offers_title, !working && !requiresReload) { open(item.id) } }
+                onMessages?.let { open -> AuthTextAction(R.string.messages_title, !working && !requiresReload) { open(item.id) } }
                 if (onScheduleInterview != null && item.canScheduleInterview) {
                     AuthTextAction(R.string.interviews_schedule, !working && !requiresReload) { onScheduleInterview(item.id) }
                 }

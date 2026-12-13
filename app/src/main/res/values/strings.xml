@@ -835,4 +835,22 @@
     <string name="message_template_body">Текст сообщения</string>
     <string name="message_template_variables">Переменные %1$s, %2$s и %3$s</string>
     <string name="message_template_invalid_variables">Проверьте имена и закрывающие скобки переменных.</string>
+    <string name="messages_title">Сообщения</string>
+    <string name="message_detail">Сообщение</string>
+    <string name="message_compose">Написать сообщение</string>
+    <string name="message_reply">Ответить</string>
+    <string name="message_search">Поиск по сообщениям</string>
+    <string name="message_send">Отправить</string>
+    <string name="messages_empty">Сообщений пока нет</string>
+    <string name="message_to_candidate">Сообщение кандидату</string>
+    <string name="message_to_recruiter">Сообщение рекрутеру</string>
+    <string name="message_delivered">Доступно в личном кабинете с %1$s</string>
+    <string name="message_delivery_retry">Обновить статус доставки</string>
+    <string name="message_delivery_loading">Проверяем доставку</string>
+    <string name="message_unconfirmed">Отправка не подтверждена. Проверьте список перед повтором.</string>
+    <string name="message_choose_template">Написать по шаблону</string>
+    <string name="message_use_template">Выбрать эту редакцию</string>
+    <string name="message_template_render_notice">Сервер заполнит переменные данными отклика.</string>
+    <string name="message_candidate_account_required">У кандидата ещё нет аккаунта для получения сообщения.</string>
+    <string name="message_direction_unavailable">На это сообщение нельзя ответить из текущего кабинета.</string>
 </resources>

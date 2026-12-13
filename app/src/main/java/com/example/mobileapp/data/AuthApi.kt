@@ -200,6 +200,25 @@ internal interface AuthApi {
     suspend fun updateStaffOffer(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: UpdateStaffOfferBody): Response<StaffOfferBody>
 
+    @GET("api/v1/applications/{id}/messages")
+    suspend fun recruiterMessages(@Header("Authorization") bearer: String, @Path("id") application: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<ApplicationMessageBody>>
+
+    @GET("api/v1/me/messages")
+    suspend fun candidateMessages(@Header("Authorization") bearer: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<ApplicationMessageBody>>
+
+    @POST("api/v1/applications/{id}/messages")
+    suspend fun sendApplicationMessage(@Header("Authorization") bearer: String, @Path("id") application: String,
+        @Body body: SendMessageBody): Response<ApplicationMessageBody>
+
+    @POST("api/v1/messages/{id}/reply")
+    suspend fun replyToMessage(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: ReplyMessageBody): Response<ApplicationMessageBody>
+
+    @GET("api/v1/messages/{id}/delivery")
+    suspend fun messageDelivery(@Header("Authorization") bearer: String, @Path("id") id: String): Response<ApplicationMessageDeliveryBody>
+
     @GET("api/v1/templates/message")
     suspend fun messageTemplates(@Header("Authorization") bearer: String, @Query("page") page: Int,
         @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<MessageTemplateSummaryBody>>

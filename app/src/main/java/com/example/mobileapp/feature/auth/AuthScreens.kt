@@ -171,6 +171,8 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
     if (failure == null) return
     val label = when (failure.issue) {
         AuthIssue.InvalidInput -> R.string.auth_invalid_input
+        AuthIssue.MessageCandidateAccountRequired -> R.string.message_candidate_account_required
+        AuthIssue.MessageDirectionUnavailable -> R.string.message_direction_unavailable
         AuthIssue.ResumeTooLarge -> R.string.resume_file_too_large
         AuthIssue.ResumeUnsupported -> R.string.resume_file_unsupported
         AuthIssue.ResumeUnreadable -> R.string.resume_file_unreadable

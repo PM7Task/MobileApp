@@ -833,4 +833,22 @@
     <string name="message_template_body">Хабар мәтіні</string>
     <string name="message_template_variables">%1$s, %2$s және %3$s айнымалылары</string>
     <string name="message_template_invalid_variables">Айнымалы атаулары мен жабу жақшаларын тексеріңіз.</string>
+    <string name="messages_title">Хабарлар</string>
+    <string name="message_detail">Хабар</string>
+    <string name="message_compose">Хабар жазу</string>
+    <string name="message_reply">Жауап беру</string>
+    <string name="message_search">Хабарларды іздеу</string>
+    <string name="message_send">Жіберу</string>
+    <string name="messages_empty">Әзірге хабар жоқ</string>
+    <string name="message_to_candidate">Кандидатқа хабар</string>
+    <string name="message_to_recruiter">Рекрутерге хабар</string>
+    <string name="message_delivered">Алушының жеке кабинетінде %1$s бастап қолжетімді</string>
+    <string name="message_delivery_retry">Жеткізу күйін жаңарту</string>
+    <string name="message_delivery_loading">Жеткізілуі тексерілуде</string>
+    <string name="message_unconfirmed">Жіберу расталмады. Қайта жіберместен бұрын тізімді тексеріңіз.</string>
+    <string name="message_choose_template">Үлгі бойынша жазу</string>
+    <string name="message_use_template">Осы нұсқаны таңдау</string>
+    <string name="message_template_render_notice">Сервер айнымалыларды өтінім деректерімен толтырады.</string>
+    <string name="message_candidate_account_required">Хабарды алу үшін кандидаттың аккаунты болуы керек.</string>
+    <string name="message_direction_unavailable">Бұл хабарға ағымдағы кабинеттен жауап беру мүмкін емес.</string>
 </resources>

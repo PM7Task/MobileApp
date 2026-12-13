@@ -39,6 +39,10 @@ import com.example.mobileapp.domain.OfferTerms
 import com.example.mobileapp.domain.StaffOffer
 import java.time.Instant
 import java.time.LocalDate
+import com.example.mobileapp.domain.MessageDirection
+import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.MessageOrder
+import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateDraft
@@ -1948,6 +1952,61 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun messageRoutesRespectRoleTemplateVersionReplyDirectionAndDelivery() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val application = UUID(0, 744)
+        val original = UUID(0, 745)
+        val replyId = UUID(0, 746)
+        val template = UUID(0, 747)
+        val hrId = UUID(0, 748)
+        val date = "2026-12-13T10:00:00Z"
+        val path = "/api/v1/applications/$application/messages"
+        val inbound = """{"id":"$original","applicationId":"$application","replyToId":null,"direction":"toCandidate","subject":"Hello","body":"Hi candidate","createdAt":"$date"}"""
+        val outbound = """{"id":"$replyId","applicationId":"$application","replyToId":"$original","direction":"toRecruiter","subject":"Hello","body":"Thank you","createdAt":"$date"}"""
+        val page = """{"items":[$inbound],"page":1,"pageSize":20,"total":1}"""
+
+        server.enqueue(MockResponse().setBody(page))
+        val item = (session.applicationMessages(candidate, null, 1, MessageQuery(" Hello ", MessageOrder.Oldest)) as AuthResult.Success).value.items.single()
+        assertEquals("/api/v1/me/messages?page=1&search=Hello&sort=createdAt", server.takeRequest().path)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.applicationMessages(candidate, application, 1, MessageQuery()))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.sendApplicationMessage(candidate, application, MessageDraft.Text("Hello", "Body")))
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(outbound))
+        val reply = (session.replyToMessage(candidate, item, " Thank you ") as AuthResult.Success).value
+        val replyRequest = server.takeRequest()
+        assertEquals("/api/v1/messages/$original/reply", replyRequest.path)
+        assertEquals("""{"body":"Thank you"}""", replyRequest.body.readUtf8())
+        assertEquals(MessageDirection.ToRecruiter, reply.direction)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.replyToMessage(candidate, reply, "Again"))
+
+        server.enqueue(MockResponse().setBody("""{"messageId":"$replyId","channel":"inApp","status":"delivered","deliveredAt":"$date"}"""))
+        val delivery = (session.messageDelivery(candidate, replyId) as AuthResult.Success).value
+        assertEquals(replyId, delivery.messageId)
+        assertEquals("/api/v1/messages/$replyId/delivery", server.takeRequest().path)
+
+        server.enqueue(tokens("messages-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.applicationMessages(hr, null, 1, MessageQuery()))
+        server.enqueue(MockResponse().setBody(page))
+        assertEquals(item, (session.applicationMessages(hr, application, 1, MessageQuery()) as AuthResult.Success).value.items.single())
+        assertEquals("$path?page=1&sort=-createdAt", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(inbound))
+        assertEquals(AuthResult.Success(item), session.sendApplicationMessage(hr, application, MessageDraft.Template(VersionedTemplateRef(template, 3))))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals(path, request.path)
+        assertEquals("""{"template":{"id":"$template","version":3}}""", request.body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"candidate_account_required"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.MessageCandidateAccountRequired),
+            session.sendApplicationMessage(hr, application, MessageDraft.Text("Hello", "Body")))
+        server.takeRequest()
     }
 
     @Test

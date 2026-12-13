@@ -35,6 +35,8 @@ import com.example.mobileapp.feature.account.InterviewSlotsRoute
 import com.example.mobileapp.feature.account.InterviewPlanScreen
 import com.example.mobileapp.domain.canManageResumes
 import com.example.mobileapp.domain.canReadAssessmentTemplates
+import com.example.mobileapp.domain.canReadCandidateMessages
+import com.example.mobileapp.domain.canReadRecruiterMessages
 import com.example.mobileapp.domain.canReadMessageTemplates
 import com.example.mobileapp.domain.canReadOfferTemplates
 import com.example.mobileapp.domain.canReadAssessments
@@ -42,6 +44,9 @@ import com.example.mobileapp.feature.assessments.assessmentRoutes
 import com.example.mobileapp.feature.assessments.openAssessments
 import com.example.mobileapp.feature.assessments.AssessmentTemplateCatalog
 import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
+import com.example.mobileapp.feature.messages.CANDIDATE_MESSAGES
+import com.example.mobileapp.feature.messages.applicationMessageRoutes
+import com.example.mobileapp.feature.messages.openRecruiterMessages
 import com.example.mobileapp.feature.messages.MESSAGE_TEMPLATES
 import com.example.mobileapp.feature.messages.messageTemplateRoutes
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
@@ -355,6 +360,7 @@ private fun WorkspaceNavigation(
             staffOfferRoutes(navigation, account, auth, { id -> staffApplications.detail(staffScope, id) }, onLocalPermission)
             staffApplicationRoutes(navigation, staffScope, staffApplications, onLocalPermission, canReadDirectory, staffVacancies,
                 onOffers = navigation::openStaffOffers,
+                onMessages = if (account.context.canReadRecruiterMessages) navigation::openRecruiterMessages else null,
                 onAssessments = { id -> navigation.openAssessments(id) },
                 onScheduleInterview = { id -> navigation.open("$SCHEDULE_INTERVIEW/$id") })
             if (staffScope.role == UserRole.Hr) composable("$SCHEDULE_INTERVIEW/{id}") { entry ->
@@ -378,6 +384,7 @@ private fun WorkspaceNavigation(
             )
         }
         candidateOfferRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
+        applicationMessageRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
         if (candidateApplications != null) applicationRoutes(navigation, account.user.id, candidateApplications, onLocalPermission,
             onOffers = if (account.context.role == UserRole.Candidate) navigation::openCandidateOffers else null)
         composable(home) {
@@ -404,6 +411,7 @@ private fun WorkspaceNavigation(
                 onApplications = if (candidateApplications != null) ({ navigation.open(MY_APPLICATIONS) }) else null,
                 onStaffApplications = if (canReadStaffApplications) ({ navigation.openStaffApplications() }) else null,
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
+                onCandidateMessages = if (account.context.canReadCandidateMessages) ({ navigation.open(CANDIDATE_MESSAGES) }) else null,
                 onCandidateOffers = if (account.context.role == UserRole.Candidate) ({ navigation.openCandidateOffers() }) else null,
                 onAssessments = if (account.context.role.canReadAssessments) ({ navigation.openAssessments() }) else null,
                 onAssessmentTemplates = if (account.context.role.canReadAssessmentTemplates) ({ navigation.open(ASSESSMENT_TEMPLATES) }) else null,

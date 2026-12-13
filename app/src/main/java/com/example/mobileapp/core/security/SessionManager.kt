@@ -19,6 +19,9 @@ import com.example.mobileapp.domain.OfferApprovalAction
 import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplateDraft
+import com.example.mobileapp.domain.ApplicationMessage
+import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateOrder
@@ -265,6 +268,18 @@ internal class SessionManager(
 
     suspend fun updateStaffOffer(expected: Account, source: StaffOffer, changes: OfferChanges) =
         accountContextRequest(expected) { repository.updateStaffOffer(it, expected.context, source, changes) }
+
+    suspend fun applicationMessages(expected: Account, application: UUID?, page: Int, query: MessageQuery) =
+        accountContextRequest(expected) { repository.applicationMessages(it, expected.context, application, page, query) }
+
+    suspend fun sendApplicationMessage(expected: Account, application: UUID, draft: MessageDraft) =
+        accountContextRequest(expected) { repository.sendApplicationMessage(it, expected.context, application, draft) }
+
+    suspend fun replyToMessage(expected: Account, source: ApplicationMessage, body: String) =
+        accountContextRequest(expected) { repository.replyToMessage(it, expected.context, source, body) }
+
+    suspend fun messageDelivery(expected: Account, id: UUID) =
+        accountContextRequest(expected) { repository.messageDelivery(it, expected.context, id) }
 
     suspend fun messageTemplates(expected: Account, page: Int, search: String, order: MessageTemplateOrder) =
         accountContextRequest(expected) { repository.messageTemplates(it, expected.context, page, search, order) }

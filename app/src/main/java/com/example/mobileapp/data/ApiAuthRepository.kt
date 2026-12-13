@@ -59,6 +59,15 @@ import com.example.mobileapp.domain.canReadStaffOffers
 import com.example.mobileapp.domain.OfferTemplateDraft
 import com.example.mobileapp.domain.MessageTemplate
 import com.example.mobileapp.domain.MessageTemplateSummary
+import com.example.mobileapp.domain.ApplicationMessage
+import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.MessageQuery
+import com.example.mobileapp.domain.MessageDelivery
+import com.example.mobileapp.domain.MessageDirection
+import com.example.mobileapp.domain.canReadCandidateMessages
+import com.example.mobileapp.domain.canReadRecruiterMessages
+import com.example.mobileapp.domain.validMessageBody
+import com.example.mobileapp.domain.validMessageSubject
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
 import com.example.mobileapp.domain.canReadMessageTemplates
@@ -549,6 +558,65 @@ internal class ApiAuthRepository(
     private fun StaffOffer.matches(changes: OfferChanges) =
         startDate == changes.startDate && expiresAt == changes.expiresAt && (changes.terms == null || terms == changes.terms)
 
+    override suspend fun applicationMessages(
+        accessToken: String, context: AuthContext, application: UUID?, page: Int, query: MessageQuery,
+    ): AuthResult<AccountPage<ApplicationMessage>> {
+        if (application == null && !context.canReadCandidateMessages ||
+            application != null && !context.canReadRecruiterMessages
+        ) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (application == UUID(0, 0) || page < 1 || !query.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val search = query.search.trim().takeIf(String::isNotEmpty)
+        return request(200, { body: AccountPageResponse<ApplicationMessageBody>? ->
+            body.toAccountPage(ApplicationMessageBody::toMessage).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy(ApplicationMessage::id).size == it.items.size &&
+                    (application == null || it.items.all { message -> message.applicationId == application }))
+            }
+        }) {
+            if (application == null) candidateMessages(accessToken.bearer(), page, search, query.order.wireName)
+            else recruiterMessages(accessToken.bearer(), application.toString(), page, search, query.order.wireName)
+        }
+    }
+
+    override suspend fun sendApplicationMessage(
+        accessToken: String, context: AuthContext, application: UUID, draft: MessageDraft,
+    ): AuthResult<ApplicationMessage> {
+        if (!context.canReadRecruiterMessages) return AuthResult.Failure(AuthIssue.Forbidden)
+        val valid = when (draft) {
+            is MessageDraft.Text -> validMessageSubject(draft.subject) && validMessageBody(draft.body)
+            is MessageDraft.Template -> draft.reference.id != UUID(0, 0) && draft.reference.version > 0
+        }
+        if (application == UUID(0, 0) || !valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(201, { body: ApplicationMessageBody? ->
+            requireNotNull(body).toMessage().also {
+                require(it.applicationId == application && it.replyToId == null && it.direction == MessageDirection.ToCandidate)
+                if (draft is MessageDraft.Text) require(it.subject == draft.subject.trim() && it.body == draft.body.trim())
+            }
+        }) { sendApplicationMessage(accessToken.bearer(), application.toString(), draft.toRequest()) }
+    }
+
+    override suspend fun replyToMessage(
+        accessToken: String, context: AuthContext, source: ApplicationMessage, body: String,
+    ): AuthResult<ApplicationMessage> {
+        if (!source.canReply(context)) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (source.id == UUID(0, 0) || !validMessageBody(body)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val direction = if (source.direction == MessageDirection.ToCandidate) MessageDirection.ToRecruiter else MessageDirection.ToCandidate
+        return request(201, { response: ApplicationMessageBody? ->
+            requireNotNull(response).toMessage().also {
+                require(it.replyToId == source.id && it.applicationId == source.applicationId && it.direction == direction &&
+                    it.subject == source.subject && it.body == body.trim())
+            }
+        }) { replyToMessage(accessToken.bearer(), source.id.toString(), ReplyMessageBody(body.trim())) }
+    }
+
+    override suspend fun messageDelivery(accessToken: String, context: AuthContext, id: UUID): AuthResult<MessageDelivery> {
+        if (!context.canReadCandidateMessages && !context.canReadRecruiterMessages) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: ApplicationMessageDeliveryBody? ->
+            requireNotNull(body).toDelivery().also { require(it.messageId == id) }
+        }) { messageDelivery(accessToken.bearer(), id.toString()) }
+    }
+
     override suspend fun messageTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: MessageTemplateOrder): AuthResult<AccountPage<MessageTemplateSummary>> {
         if (!context.canReadMessageTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
         if (page < 1 || search.length > 128 || '\u0000' in search) return AuthResult.Failure(AuthIssue.InvalidInput)
@@ -999,6 +1067,8 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
             "slot_exists" -> AuthIssue.InterviewSlotExists
             "schedule_conflict" -> AuthIssue.InterviewScheduleConflict
             "already_shortlisted" -> AuthIssue.AlreadyShortlisted
+            "candidate_account_required" -> AuthIssue.MessageCandidateAccountRequired
+            "invalid_message_direction" -> AuthIssue.MessageDirectionUnavailable
             "offer_exists" -> AuthIssue.OfferExists
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition
             "publication_exists" -> AuthIssue.PublicationExists

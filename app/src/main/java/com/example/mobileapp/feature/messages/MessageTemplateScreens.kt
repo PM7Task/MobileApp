@@ -22,6 +22,7 @@ import com.example.mobileapp.domain.hasValidMessagePlaceholders
 import com.example.mobileapp.feature.account.VersionedTemplateCatalog
 import com.example.mobileapp.feature.account.VersionedTemplateScreen
 import com.example.mobileapp.feature.account.VersionedTemplateViewModel
+import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthTextField
 import java.util.UUID
 
@@ -41,6 +42,7 @@ internal fun MessageTemplateScreen(
     save: (suspend (VersionedTemplateRef?, MessageTemplateDraft) -> AuthResult<MessageTemplate>)?,
     archive: (suspend (VersionedTemplateRef) -> AuthResult<Unit>)?,
     onCreated: (UUID) -> Unit, onBack: () -> Unit, onLocalPermission: () -> Unit,
+    onUse: ((MessageTemplate) -> Unit)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[MessageTemplateViewModel::class.java] }
@@ -54,6 +56,7 @@ internal fun MessageTemplateScreen(
             Text(stringResource(R.string.templates_version, template.ref.version))
             Text(template.draft.subject, style = MaterialTheme.typography.titleMedium)
             Text(template.draft.body)
+            onUse?.let { select -> AuthButton(R.string.message_use_template, !model.busy) { select(template) } }
         },
         renderEditor = { draft, enabled, edit ->
             AuthTextField(draft.name, { edit(draft.copy(name = it.take(160))) }, R.string.message_template_name, !enabled, null)

@@ -833,4 +833,22 @@
     <string name="message_template_body">Message body</string>
     <string name="message_template_variables">Variables %1$s, %2$s and %3$s</string>
     <string name="message_template_invalid_variables">Check variable names and closing braces.</string>
+    <string name="messages_title">Messages</string>
+    <string name="message_detail">Message</string>
+    <string name="message_compose">Write message</string>
+    <string name="message_reply">Reply</string>
+    <string name="message_search">Search messages</string>
+    <string name="message_send">Send</string>
+    <string name="messages_empty">No messages yet</string>
+    <string name="message_to_candidate">Message to candidate</string>
+    <string name="message_to_recruiter">Message to recruiter</string>
+    <string name="message_delivered">Available in the recipient account since %1$s</string>
+    <string name="message_delivery_retry">Refresh delivery status</string>
+    <string name="message_delivery_loading">Checking delivery</string>
+    <string name="message_unconfirmed">Sending was not confirmed. Check the list before trying again.</string>
+    <string name="message_choose_template">Write from template</string>
+    <string name="message_use_template">Select this revision</string>
+    <string name="message_template_render_notice">The server fills in variables using the application details.</string>
+    <string name="message_candidate_account_required">The candidate needs an account to receive the message.</string>
+    <string name="message_direction_unavailable">This message cannot be replied to from the current account.</string>
 </resources>

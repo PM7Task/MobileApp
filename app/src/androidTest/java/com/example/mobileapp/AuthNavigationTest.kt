@@ -129,6 +129,12 @@ import com.example.mobileapp.domain.OfferChanges
 import com.example.mobileapp.domain.OfferRevision
 import com.example.mobileapp.domain.StaffOffer
 import com.example.mobileapp.domain.OfferTemplate
+import com.example.mobileapp.domain.ApplicationMessage
+import com.example.mobileapp.domain.MessageDelivery
+import com.example.mobileapp.domain.MessageDirection
+import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.MessageQuery
+import com.example.mobileapp.feature.messages.ApplicationMessagesScreen
 import com.example.mobileapp.domain.MessageTemplate
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
@@ -1588,6 +1594,30 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun candidateCanReplyAndUnknownSendOutcomeReturnsToInbox() {
+        val incoming = ApplicationMessage(UUID(0, 749), UUID(0, 750), null, MessageDirection.ToCandidate,
+            "Interview follow-up", "Would this time work?", Instant.EPOCH)
+        val replies = mutableListOf<String>()
+        compose.setContent {
+            ApplicationMessagesScreen(
+                AuthContext(null, null, UserRole.Candidate, emptySet()),
+                load = { page, _ -> AuthResult.Success(AccountPage(listOf(incoming), page, 20, 1)) },
+                reply = { _, body -> replies += body; AuthResult.Failure(AuthIssue.Network) },
+                delivery = { AuthResult.Success(MessageDelivery(it, Instant.EPOCH)) },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.message_compose).assertDoesNotExist()
+        compose.onNodeWithText(incoming.subject).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.message_reply).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.message_send).assertIsNotEnabled()
+        enter(R.string.message_template_body, "Yes")
+        text(R.string.message_send).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.message_unconfirmed).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf("Yes"), replies) }
+    }
+
+    @Test
     fun messageTemplateEditorBlocksUnknownVariables() {
         compose.setContent {
             MessageTemplateScreen(load = null, save = { _, _ -> AuthResult.Failure(AuthIssue.Unexpected) }, archive = null,
@@ -2348,6 +2378,18 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun updateStaffOffer(accessToken: String, context: AuthContext, source: StaffOffer, changes: OfferChanges): AuthResult<StaffOffer> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun applicationMessages(accessToken: String, context: AuthContext, application: UUID?, page: Int, query: MessageQuery): AuthResult<AccountPage<ApplicationMessage>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun sendApplicationMessage(accessToken: String, context: AuthContext, application: UUID, draft: MessageDraft): AuthResult<ApplicationMessage> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun replyToMessage(accessToken: String, context: AuthContext, source: ApplicationMessage, body: String): AuthResult<ApplicationMessage> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun messageDelivery(accessToken: String, context: AuthContext, id: UUID): AuthResult<MessageDelivery> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun messageTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: MessageTemplateOrder): AuthResult<AccountPage<MessageTemplateSummary>> =
