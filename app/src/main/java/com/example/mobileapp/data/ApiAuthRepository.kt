@@ -65,6 +65,9 @@ import com.example.mobileapp.domain.canReadApplicationComments
 import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
+import com.example.mobileapp.domain.CommunicationEvent
+import com.example.mobileapp.domain.CommunicationOrder
+import com.example.mobileapp.domain.canReadCommunicationTimeline
 import com.example.mobileapp.domain.MessageDelivery
 import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.FollowUpChange
@@ -642,6 +645,19 @@ internal class ApiAuthRepository(
                     it.subject == source.subject && it.body == body.trim())
             }
         }) { replyToMessage(accessToken.bearer(), source.id.toString(), ReplyMessageBody(body.trim())) }
+    }
+
+    override suspend fun communicationTimeline(
+        accessToken: String, context: AuthContext, application: UUID, page: Int, order: CommunicationOrder,
+    ): AuthResult<AccountPage<CommunicationEvent>> {
+        if (!context.canReadCommunicationTimeline) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (application == UUID(0, 0) || page < 1) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<CommunicationEventBody>? ->
+            body.toAccountPage { it.toEvent(context.role) }.also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy { event -> Triple(event.kind, event.resourceId, event.version) }.size == it.items.size)
+            }
+        }) { communicationTimeline(accessToken.bearer(), application.toString(), page, order.wireName) }
     }
 
     override suspend fun messageFollowUp(

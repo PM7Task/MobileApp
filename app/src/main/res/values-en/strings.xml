@@ -877,4 +877,12 @@
     <string name="follow_up_saved">Task saved</string>
     <string name="follow_up_changed">The task changed. Review the refreshed details.</string>
     <string name="follow_up_unconfirmed">Saving could not be confirmed. Check the task before trying again.</string>
+    <string name="communication_timeline">Communication history</string>
+    <string name="communication_timeline_empty">No events yet</string>
+    <string name="communication_message_sent">Message sent</string>
+    <string name="communication_message_replied">Reply posted</string>
+    <string name="communication_comment_added">Internal comment added</string>
+    <string name="communication_follow_up_scheduled">Message follow-up scheduled</string>
+    <string name="communication_follow_up_rescheduled">Follow-up rescheduled</string>
+    <string name="communication_follow_up_completed">Message follow-up completed</string>
 </resources>

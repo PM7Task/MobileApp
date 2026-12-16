@@ -879,4 +879,12 @@
     <string name="follow_up_saved">Задача сохранена</string>
     <string name="follow_up_changed">Задача изменилась. Проверьте обновлённые данные.</string>
     <string name="follow_up_unconfirmed">Сохранение не подтверждено. Проверьте состояние задачи перед повтором.</string>
+    <string name="communication_timeline">История коммуникаций</string>
+    <string name="communication_timeline_empty">Событий пока нет</string>
+    <string name="communication_message_sent">Отправлено сообщение</string>
+    <string name="communication_message_replied">Добавлен ответ в переписке</string>
+    <string name="communication_comment_added">Добавлен внутренний комментарий</string>
+    <string name="communication_follow_up_scheduled">Создана задача по сообщению</string>
+    <string name="communication_follow_up_rescheduled">Перенесён срок задачи</string>
+    <string name="communication_follow_up_completed">Завершена задача по сообщению</string>
 </resources>

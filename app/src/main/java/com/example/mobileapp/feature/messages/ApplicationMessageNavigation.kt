@@ -9,6 +9,7 @@ import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CommentParticipant
 import com.example.mobileapp.domain.canReadApplicationComments
+import com.example.mobileapp.domain.canReadCommunicationTimeline
 import com.example.mobileapp.domain.canReadCandidateMessages
 import com.example.mobileapp.domain.canReadRecruiterMessages
 import com.example.mobileapp.domain.parseUuid
@@ -19,6 +20,7 @@ import java.util.UUID
 internal const val CANDIDATE_MESSAGES = "my-messages"
 private const val APPLICATION_COMMENTS = "application-comments"
 private const val RECRUITER_MESSAGES = "recruiter-messages"
+private const val COMMUNICATION_TIMELINE = "communication-timeline"
 private const val FOLLOW_UP = "message-follow-up"
 private const val PICK = "message-template-picker"
 private const val TEMPLATE = "message-template-selected"
@@ -107,6 +109,26 @@ internal fun NavGraphBuilder.applicationCommentRoutes(
             create = { draft -> auth.createApplicationComment(account, id, draft) },
             onBack = { navigation.popBackStack() },
             onLocalPermission = onLocalPermission,
+        )
+    }
+}
+
+internal fun NavController.openCommunicationTimeline(application: UUID) =
+    messageRoute("$COMMUNICATION_TIMELINE/$application")
+
+internal fun NavGraphBuilder.communicationTimelineRoutes(
+    navigation: NavController, account: Account, auth: AuthViewModel, onLocalPermission: () -> Unit,
+) {
+    if (!account.context.canReadCommunicationTimeline) return
+    composable("$COMMUNICATION_TIMELINE/{application}") { entry ->
+        val application = entry.arguments?.getString("application")?.asMessageUuid()
+        if (application != null) CommunicationTimelineScreen(
+            load = { page, order -> auth.communicationTimeline(account, application, page, order) },
+            onBack = { navigation.popBackStack() },
+            onLocalPermission = onLocalPermission,
+            onFollowUp = if (account.context.canReadRecruiterMessages) {
+                { message -> navigation.openMessageFollowUp(MessageRef(application, message)) }
+            } else null,
         )
     }
 }

@@ -29,6 +29,7 @@ import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
+import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.MessageTemplateDraft
@@ -283,6 +284,9 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun replyToMessage(expected: Account, source: ApplicationMessage, body: String) =
         manager.replyToMessage(expected, source, body)
+
+    suspend fun communicationTimeline(expected: Account, application: UUID, page: Int, order: CommunicationOrder) =
+        manager.communicationTimeline(expected, application, page, order)
 
     suspend fun messageFollowUp(expected: Account, message: MessageRef) =
         manager.messageFollowUp(expected, message)

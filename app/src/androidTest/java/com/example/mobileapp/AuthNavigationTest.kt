@@ -136,11 +136,15 @@ import com.example.mobileapp.domain.MessageDelivery
 import com.example.mobileapp.domain.MessageFollowUp
 import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.MessageRef
+import com.example.mobileapp.domain.CommunicationEvent
+import com.example.mobileapp.domain.CommunicationEventKind
+import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.feature.messages.ApplicationMessagesScreen
 import com.example.mobileapp.feature.messages.MessageFollowUpScreen
+import com.example.mobileapp.feature.messages.CommunicationTimelineScreen
 import com.example.mobileapp.feature.messages.ApplicationCommentsScreen
 import com.example.mobileapp.domain.CommentParticipant
 import com.example.mobileapp.domain.MessageTemplate
@@ -1602,6 +1606,24 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun communicationTimelineOpensFollowUpForTheEventMessage() {
+        val message = UUID(0, 789)
+        var opened: UUID? = null
+        compose.setContent {
+            CommunicationTimelineScreen(
+                load = { page, _ -> AuthResult.Success(AccountPage(
+                    listOf(CommunicationEvent(CommunicationEventKind.FollowUpScheduled, message, Instant.EPOCH, 1)),
+                    page, 20, 1,
+                )) },
+                onBack = {}, onLocalPermission = {}, onFollowUp = { opened = it },
+            )
+        }
+        text(R.string.communication_follow_up_scheduled).performScrollTo().assertIsDisplayed()
+        click(R.string.tasks_follow_up_message)
+        compose.runOnIdle { assertEquals(message, opened) }
+    }
+
+    @Test
     fun followUpConflictReloadsBeforeAnotherAction() {
         val task = MessageFollowUp(UUID(0, 770), UUID(0, 771), 1, Instant.now().plusSeconds(86_400), Instant.EPOCH, null)
         var reads = 0
@@ -2452,6 +2474,9 @@ class AuthNavigationTest {
 
         override suspend fun replyToMessage(accessToken: String, context: AuthContext, source: ApplicationMessage, body: String): AuthResult<ApplicationMessage> =
             AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun communicationTimeline(accessToken: String, context: AuthContext, application: UUID, page: Int,
+            order: CommunicationOrder): AuthResult<AccountPage<CommunicationEvent>> = AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun messageFollowUp(accessToken: String, context: AuthContext, message: MessageRef): AuthResult<MessageFollowUp?> =
             AuthResult.Failure(AuthIssue.Unexpected)

@@ -42,6 +42,8 @@ import java.time.LocalDate
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageRef
+import com.example.mobileapp.domain.CommunicationEventKind
+import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.AccountNotification
 import com.example.mobileapp.domain.CommentDraft
@@ -1956,6 +1958,68 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun communicationHistoryUsesPublishedRouteAndValidatesEachRole() = runTest {
+        val session = login()
+        val application = UUID(0, 780)
+        val message = UUID(0, 781)
+        val comment = UUID(0, 782)
+        val path = "/api/v1/applications/$application/communications/timeline"
+        val occurredAt = "2026-12-16T08:00:00Z"
+        val sent = """{"kind":"messageSent","resourceId":"$message","occurredAt":"$occurredAt","version":null}"""
+        val commentEvent = """{"kind":"commentAdded","resourceId":"$comment","occurredAt":"$occurredAt","version":null}"""
+        fun followUp(kind: String, version: Int) =
+            """{"kind":"$kind","resourceId":"$message","occurredAt":"$occurredAt","version":$version}"""
+        fun page(items: String, number: Int = 1, total: Int = 20) =
+            MockResponse().setBody("""{"items":[$items],"page":$number,"pageSize":20,"total":$total}""")
+        fun active() = (session.state.value as SessionState.Active).account
+        suspend fun switch(role: String, membership: UUID) {
+            server.enqueue(tokens("history-$role", membership = membership, role = role))
+            assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+            server.takeRequest()
+        }
+
+        server.enqueue(page(sent, number = 2, total = 21))
+        val candidate = (session.communicationTimeline(active(), application, 2, CommunicationOrder.Oldest) as AuthResult.Success).value
+        assertEquals("$path?page=2&sort=occurredAt", server.takeRequest().path)
+        assertEquals(CommunicationEventKind.MessageSent, candidate.items.single().kind)
+        assertEquals(message, candidate.items.single().resourceId)
+
+        server.enqueue(page("$sent,$commentEvent"))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.communicationTimeline(active(), application, 1, CommunicationOrder.Recent))
+        server.takeRequest()
+
+        switch("hiringManager", UUID(0, 783))
+        server.enqueue(page(commentEvent))
+        val manager = (session.communicationTimeline(active(), application, 1, CommunicationOrder.Recent) as AuthResult.Success).value
+        assertEquals("$path?page=1&sort=-occurredAt", server.takeRequest().path)
+        assertEquals(CommunicationEventKind.CommentAdded, manager.items.single().kind)
+        server.enqueue(page(sent))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.communicationTimeline(active(), application, 1, CommunicationOrder.Recent))
+        server.takeRequest()
+
+        switch("hr", UUID(0, 784))
+        val scheduled = followUp("followUpScheduled", 1)
+        val rescheduled = followUp("followUpRescheduled", 2)
+        val completed = followUp("followUpCompleted", 3)
+        server.enqueue(page("$sent,$commentEvent,$scheduled,$rescheduled,$completed"))
+        val hr = (session.communicationTimeline(active(), application, 1, CommunicationOrder.Recent) as AuthResult.Success).value
+        assertEquals(listOf(1, 2, 3), hr.items.mapNotNull { it.version })
+        server.takeRequest()
+
+        server.enqueue(page(followUp("followUpCompleted", 1)))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.communicationTimeline(active(), application, 1, CommunicationOrder.Recent))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(AuthResult.Failure(AuthIssue.NotFound), session.communicationTimeline(active(), application, 1, CommunicationOrder.Recent))
+        server.takeRequest()
+
+        switch("admin", UUID(0, 785))
+        val before = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.communicationTimeline(active(), application, 1, CommunicationOrder.Recent))
+        assertEquals(before, server.requestCount)
     }
 
     @Test

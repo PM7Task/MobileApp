@@ -225,6 +225,10 @@ internal interface AuthApi {
     suspend fun replyToMessage(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: ReplyMessageBody): Response<ApplicationMessageBody>
 
+    @GET("api/v1/applications/{id}/communications/timeline")
+    suspend fun communicationTimeline(@Header("Authorization") bearer: String, @Path("id") application: String,
+        @Query("page") page: Int, @Query("sort") sort: String): Response<AccountPageResponse<CommunicationEventBody>>
+
     @GET("api/v1/messages/{id}/follow-up")
     suspend fun messageFollowUp(@Header("Authorization") bearer: String, @Path("id") id: String): Response<MessageFollowUpBody>
 

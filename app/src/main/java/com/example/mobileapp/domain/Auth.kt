@@ -102,6 +102,8 @@ internal interface AuthRepository {
     suspend fun applicationMessages(accessToken: String, context: AuthContext, application: UUID?, page: Int, query: MessageQuery): AuthResult<AccountPage<ApplicationMessage>>
     suspend fun sendApplicationMessage(accessToken: String, context: AuthContext, application: UUID, draft: MessageDraft): AuthResult<ApplicationMessage>
     suspend fun replyToMessage(accessToken: String, context: AuthContext, source: ApplicationMessage, body: String): AuthResult<ApplicationMessage>
+    suspend fun communicationTimeline(accessToken: String, context: AuthContext, application: UUID, page: Int,
+        order: CommunicationOrder): AuthResult<AccountPage<CommunicationEvent>>
     suspend fun messageFollowUp(accessToken: String, context: AuthContext, message: MessageRef): AuthResult<MessageFollowUp?>
     suspend fun saveMessageFollowUp(accessToken: String, context: AuthContext, message: MessageRef, change: FollowUpChange): AuthResult<MessageFollowUp>
     suspend fun messageDelivery(accessToken: String, context: AuthContext, id: UUID): AuthResult<MessageDelivery>

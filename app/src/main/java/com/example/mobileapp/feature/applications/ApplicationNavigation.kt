@@ -17,6 +17,7 @@ internal fun NavController.openApplication(id: UUID) {
 internal fun NavGraphBuilder.applicationRoutes(
     navigation: NavController, userId: UUID, model: CandidateApplicationsViewModel, onLocalPermission: () -> Unit,
     onOffers: ((UUID) -> Unit)? = null,
+    onCommunicationTimeline: ((UUID) -> Unit)? = null,
 ) {
     val back = { navigation.popBackStack(); Unit }
     composable(MY_APPLICATIONS) {
@@ -28,6 +29,7 @@ internal fun NavGraphBuilder.applicationRoutes(
             { model.detail(userId, id) }, { version -> model.withdraw(userId, id, version) },
             { navigation.navigate("$APPLICATION_HISTORY/$id") { launchSingleTop = true } }, back, onLocalPermission,
             onOffers = onOffers?.let { open -> { open(id) } },
+            onCommunicationTimeline = onCommunicationTimeline?.let { open -> { open(id) } },
         )
     }
     composable("$APPLICATION_HISTORY/{id}") { entry ->

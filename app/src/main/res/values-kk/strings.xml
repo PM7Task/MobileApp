@@ -877,4 +877,12 @@
     <string name="follow_up_saved">Тапсырма сақталды</string>
     <string name="follow_up_changed">Тапсырма өзгерді. Жаңартылған деректерді тексеріңіз.</string>
     <string name="follow_up_unconfirmed">Сақтау расталмады. Қайталау алдында тапсырманы тексеріңіз.</string>
+    <string name="communication_timeline">Байланыс тарихы</string>
+    <string name="communication_timeline_empty">Әзірге оқиғалар жоқ</string>
+    <string name="communication_message_sent">Хабарлама жіберілді</string>
+    <string name="communication_message_replied">Хабарламаға жауап берілді</string>
+    <string name="communication_comment_added">Ішкі пікір қосылды</string>
+    <string name="communication_follow_up_scheduled">Хабарлама бойынша тапсырма жасалды</string>
+    <string name="communication_follow_up_rescheduled">Тапсырма мерзімі өзгертілді</string>
+    <string name="communication_follow_up_completed">Хабарлама бойынша тапсырма аяқталды</string>
 </resources>

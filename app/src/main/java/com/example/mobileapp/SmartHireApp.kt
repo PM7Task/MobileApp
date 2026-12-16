@@ -47,6 +47,9 @@ import com.example.mobileapp.feature.assessments.AssessmentTemplateScreen
 import com.example.mobileapp.feature.messages.CANDIDATE_MESSAGES
 import com.example.mobileapp.feature.messages.applicationMessageRoutes
 import com.example.mobileapp.feature.messages.applicationCommentRoutes
+import com.example.mobileapp.feature.messages.communicationTimelineRoutes
+import com.example.mobileapp.feature.messages.openCommunicationTimeline
+import com.example.mobileapp.domain.canReadCommunicationTimeline
 import com.example.mobileapp.feature.messages.openApplicationComments
 import com.example.mobileapp.domain.canReadApplicationComments
 import com.example.mobileapp.domain.commentParticipants
@@ -368,6 +371,7 @@ private fun WorkspaceNavigation(
                 onOffers = navigation::openStaffOffers,
                 onMessages = if (account.context.canReadRecruiterMessages) navigation::openRecruiterMessages else null,
                 onComments = if (account.context.canReadApplicationComments) navigation::openApplicationComments else null,
+                onCommunicationTimeline = if (account.context.canReadCommunicationTimeline) navigation::openCommunicationTimeline else null,
                 onAssessments = { id -> navigation.openAssessments(id) },
                 onScheduleInterview = { id -> navigation.open("$SCHEDULE_INTERVIEW/$id") })
             applicationCommentRoutes(
@@ -405,8 +409,10 @@ private fun WorkspaceNavigation(
         }
         candidateOfferRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
         applicationMessageRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
+        communicationTimelineRoutes(navigation, account, auth, onLocalPermission)
         if (candidateApplications != null) applicationRoutes(navigation, account.user.id, candidateApplications, onLocalPermission,
-            onOffers = if (account.context.role == UserRole.Candidate) navigation::openCandidateOffers else null)
+            onOffers = if (account.context.role == UserRole.Candidate) navigation::openCandidateOffers else null,
+            onCommunicationTimeline = if (account.context.canReadCandidateMessages) navigation::openCommunicationTimeline else null)
         composable(home) {
             WorkspaceScreen(
                 (profileResult as? AuthResult.Success)?.value?.account ?: account, ui,
