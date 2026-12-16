@@ -41,7 +41,7 @@ internal data class SessionSummary(
 internal data class SessionPage(val items: List<SessionSummary>, val page: Int, val pageSize: Int, val total: Long)
 
 internal enum class AuthIssue {
-    InvalidInput, InvalidCommentMention, MessageCandidateAccountRequired, MessageDirectionUnavailable, ResumeTooLarge, ResumeUnsupported, ResumeUnreadable, ResumeNotClean, ResumeSaveFailed, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
+    InvalidInput, FollowUpChanged, InvalidCommentMention, MessageCandidateAccountRequired, MessageDirectionUnavailable, ResumeTooLarge, ResumeUnsupported, ResumeUnreadable, ResumeNotClean, ResumeSaveFailed, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
     RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy, InvalidVacancyTransition, InvalidHiringManager,
     InvalidPublicationUrl, PublicationExists, InvalidRecruiter, ApplicationExists, IdempotencyConflict,
     RecruitingCandidateExists, InvalidPublication, MergeIdentityConflict, MergeApplicationConflict, VacancyNotOpen, InvalidPipeline, RejectionReasonRequired, AlreadyShortlisted, OfferExists, InvalidStageAssignee, InterviewScheduleConflict, InvalidInterviewParticipant, InterviewSlotTaken, InterviewSlotExists, InterviewVersionConflict, InterviewActionUnavailable, InvalidInterviewPlan, InvalidEvaluation, EvaluationExists, EvaluationIncomplete, EvaluationsMissing, InvalidAssessmentTemplate, AssessmentExists, AssessmentVersionConflict, AssessmentActionUnavailable, InvalidAssessmentAnswers, InvalidAssessmentScores,
@@ -102,6 +102,8 @@ internal interface AuthRepository {
     suspend fun applicationMessages(accessToken: String, context: AuthContext, application: UUID?, page: Int, query: MessageQuery): AuthResult<AccountPage<ApplicationMessage>>
     suspend fun sendApplicationMessage(accessToken: String, context: AuthContext, application: UUID, draft: MessageDraft): AuthResult<ApplicationMessage>
     suspend fun replyToMessage(accessToken: String, context: AuthContext, source: ApplicationMessage, body: String): AuthResult<ApplicationMessage>
+    suspend fun messageFollowUp(accessToken: String, context: AuthContext, message: MessageRef): AuthResult<MessageFollowUp?>
+    suspend fun saveMessageFollowUp(accessToken: String, context: AuthContext, message: MessageRef, change: FollowUpChange): AuthResult<MessageFollowUp>
     suspend fun messageDelivery(accessToken: String, context: AuthContext, id: UUID): AuthResult<MessageDelivery>
     suspend fun messageTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: MessageTemplateOrder): AuthResult<AccountPage<MessageTemplateSummary>>
     suspend fun messageTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<MessageTemplate>

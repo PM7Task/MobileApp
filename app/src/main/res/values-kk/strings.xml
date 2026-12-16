@@ -866,4 +866,15 @@
     <string name="comment_invalid_mention">Жауапты адамдар өзгерді. Кімді атайтыныңызды қайта таңдаңыз.</string>
     <string name="comment_unconfirmed">Пікірдің жіберілгені расталмады. Қайта жібермес бұрын пікірлер тізімін тексеріңіз.</string>
     <string name="comment_search">Пікірлерді іздеу</string>
+    <string name="tasks_follow_up_message">Хабарлама бойынша тапсырма</string>
+    <string name="follow_up_zone">Уақыт белдеуі · %1$s</string>
+    <string name="follow_up_due">Орындау мерзімі</string>
+    <string name="follow_up_create">Тапсырма жасау</string>
+    <string name="follow_up_reschedule">Мерзімді өзгерту</string>
+    <string name="follow_up_complete">Тапсырманы аяқтау</string>
+    <string name="follow_up_confirm">Растау</string>
+    <string name="follow_up_completed">Аяқталды · %1$s</string>
+    <string name="follow_up_saved">Тапсырма сақталды</string>
+    <string name="follow_up_changed">Тапсырма өзгерді. Жаңартылған деректерді тексеріңіз.</string>
+    <string name="follow_up_unconfirmed">Сақтау расталмады. Қайталау алдында тапсырманы тексеріңіз.</string>
 </resources>

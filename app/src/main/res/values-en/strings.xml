@@ -866,4 +866,15 @@
     <string name="comment_invalid_mention">The vacancy participants have changed. Select mentions again.</string>
     <string name="comment_unconfirmed">Posting could not be confirmed. Check the comment list before posting again.</string>
     <string name="comment_search">Search comments</string>
+    <string name="tasks_follow_up_message">Message follow-up</string>
+    <string name="follow_up_zone">Time zone · %1$s</string>
+    <string name="follow_up_due">Due date and time</string>
+    <string name="follow_up_create">Create task</string>
+    <string name="follow_up_reschedule">Reschedule</string>
+    <string name="follow_up_complete">Complete task</string>
+    <string name="follow_up_confirm">Confirm</string>
+    <string name="follow_up_completed">Completed · %1$s</string>
+    <string name="follow_up_saved">Task saved</string>
+    <string name="follow_up_changed">The task changed. Review the refreshed details.</string>
+    <string name="follow_up_unconfirmed">Saving could not be confirmed. Check the task before trying again.</string>
 </resources>

@@ -133,10 +133,14 @@ import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.ApplicationComment
 import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageDelivery
+import com.example.mobileapp.domain.MessageFollowUp
+import com.example.mobileapp.domain.FollowUpChange
+import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.feature.messages.ApplicationMessagesScreen
+import com.example.mobileapp.feature.messages.MessageFollowUpScreen
 import com.example.mobileapp.feature.messages.ApplicationCommentsScreen
 import com.example.mobileapp.domain.CommentParticipant
 import com.example.mobileapp.domain.MessageTemplate
@@ -1598,6 +1602,31 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun followUpConflictReloadsBeforeAnotherAction() {
+        val task = MessageFollowUp(UUID(0, 770), UUID(0, 771), 1, Instant.now().plusSeconds(86_400), Instant.EPOCH, null)
+        var reads = 0
+        val changes = mutableListOf<FollowUpChange>()
+        compose.setContent {
+            MessageFollowUpScreen(
+                load = {
+                    reads++
+                    AuthResult.Success(if (reads == 1) task else task.copy(version = 2, completedAt = Instant.EPOCH))
+                },
+                save = { change -> changes += change; AuthResult.Failure(AuthIssue.FollowUpChanged) },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.follow_up_complete)
+        text(R.string.follow_up_confirm).performClick()
+        text(R.string.follow_up_changed).performScrollTo().assertIsDisplayed()
+        text(R.string.follow_up_complete).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(2, reads)
+            assertEquals(listOf(FollowUpChange(task, null)), changes)
+        }
+    }
+
+    @Test
     fun invalidMentionKeepsCommentAndReloadsVacancyParticipants() {
         val recruiter = UUID(0, 756)
         val drafts = mutableListOf<CommentDraft>()
@@ -2422,6 +2451,12 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun replyToMessage(accessToken: String, context: AuthContext, source: ApplicationMessage, body: String): AuthResult<ApplicationMessage> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun messageFollowUp(accessToken: String, context: AuthContext, message: MessageRef): AuthResult<MessageFollowUp?> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun saveMessageFollowUp(accessToken: String, context: AuthContext, message: MessageRef, change: FollowUpChange): AuthResult<MessageFollowUp> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun messageDelivery(accessToken: String, context: AuthContext, id: UUID): AuthResult<MessageDelivery> =

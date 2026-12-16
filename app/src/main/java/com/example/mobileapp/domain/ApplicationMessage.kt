@@ -31,6 +31,17 @@ internal data class ApplicationMessage(
     }
 }
 
+internal data class MessageFollowUp(
+    val messageId: UUID, val applicationId: UUID, val version: Int,
+    val dueAt: Instant, val updatedAt: Instant, val completedAt: Instant?,
+)
+
+internal data class MessageRef(val applicationId: UUID, val messageId: UUID)
+
+internal data class FollowUpChange(val current: MessageFollowUp?, val dueAt: Instant?) {
+    val complete: Boolean get() = dueAt == null
+}
+
 internal data class MessageDelivery(val messageId: UUID, val deliveredAt: Instant)
 
 internal sealed interface MessageDraft {

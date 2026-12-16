@@ -41,6 +41,8 @@ import java.time.Instant
 import java.time.LocalDate
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.MessageRef
+import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.AccountNotification
 import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageOrder
@@ -1954,6 +1956,60 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun messageFollowUpUsesPublishedVersionsAndAppearsInHrTaskFeed() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val ref = MessageRef(UUID(0, 760), UUID(0, 761))
+        val hrId = UUID(0, 762)
+        val path = "/api/v1/messages/${ref.messageId}/follow-up"
+        val due = Instant.parse("2030-12-17T11:00:00Z")
+        val moved = due.plusSeconds(3600)
+        val updated = "2026-12-16T10:00:00Z"
+        fun task(version: Int, deadline: Instant, completed: Boolean = false) =
+            """{"messageId":"${ref.messageId}","applicationId":"${ref.applicationId}","version":$version,"dueAt":"$deadline","updatedAt":"$updated","completedAt":${if (completed) "\"$updated\"" else "null"}}"""
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.messageFollowUp(candidate, ref))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.saveMessageFollowUp(candidate, ref, FollowUpChange(null, due)))
+
+        server.enqueue(tokens("follow-up-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(AuthResult.Success(null), session.messageFollowUp(hr, ref))
+        val lookup = server.takeRequest()
+        assertEquals("GET", lookup.method)
+        assertEquals(path, lookup.path)
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(task(1, due)))
+        val created = (session.saveMessageFollowUp(hr, ref, FollowUpChange(null, due)) as AuthResult.Success).value
+        val creation = server.takeRequest()
+        assertEquals(path, creation.path)
+        assertEquals("POST", creation.method)
+        assertEquals("""{"dueAt":"$due"}""", creation.body.readUtf8())
+
+        server.enqueue(MockResponse().setBody(task(2, moved)))
+        val rescheduled = (session.saveMessageFollowUp(hr, ref, FollowUpChange(created, moved)) as AuthResult.Success).value
+        assertEquals("""{"dueAt":"$moved","version":1}""", server.takeRequest().body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.FollowUpChanged), session.saveMessageFollowUp(hr, ref, FollowUpChange(created, null)))
+        server.takeRequest()
+
+        server.enqueue(MockResponse().setBody("""{"items":[{"id":"follow-up","kind":"followUpMessage","entityType":"application","entityId":"${ref.applicationId}","messageId":"${ref.messageId}","dueAt":"$moved","updatedAt":"$updated","overdue":false}],"page":1,"pageSize":20,"total":1}"""))
+        val row = (session.tasks(hr, 1, false) as AuthResult.Success).value.items.single()
+        assertEquals(AccountTaskKind.FollowUpMessage, row.kind)
+        assertEquals(ref.messageId, row.messageId)
+        assertEquals(ref.applicationId, row.entityId)
+        server.takeRequest()
+
+        server.enqueue(MockResponse().setBody(task(3, moved, completed = true)))
+        val completed = (session.saveMessageFollowUp(hr, ref, FollowUpChange(rescheduled, null)) as AuthResult.Success).value
+        assertEquals(Instant.parse(updated), completed.completedAt)
+        assertEquals("""{"dueAt":null,"version":2,"complete":true}""", server.takeRequest().body.readUtf8())
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.saveMessageFollowUp(hr, ref, FollowUpChange(completed, due)))
     }
 
     @Test

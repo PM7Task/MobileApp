@@ -66,6 +66,9 @@ import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.MessageDelivery
+import com.example.mobileapp.domain.MessageRef
+import com.example.mobileapp.domain.FollowUpChange
+import com.example.mobileapp.domain.MessageFollowUp
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.canReadCandidateMessages
 import com.example.mobileapp.domain.canReadRecruiterMessages
@@ -641,6 +644,39 @@ internal class ApiAuthRepository(
         }) { replyToMessage(accessToken.bearer(), source.id.toString(), ReplyMessageBody(body.trim())) }
     }
 
+    override suspend fun messageFollowUp(
+        accessToken: String, context: AuthContext, message: MessageRef,
+    ): AuthResult<MessageFollowUp?> {
+        if (!context.canReadRecruiterMessages) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (message.messageId == UUID(0, 0) || message.applicationId == UUID(0, 0))
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        val result = request(200, { body: MessageFollowUpBody? -> requireNotNull(body).toFollowUp(message) }) {
+            messageFollowUp(accessToken.bearer(), message.messageId.toString())
+        }
+        return if (result is AuthResult.Failure && result.issue == AuthIssue.NotFound) AuthResult.Success(null) else result
+    }
+
+    override suspend fun saveMessageFollowUp(
+        accessToken: String, context: AuthContext, message: MessageRef, change: FollowUpChange,
+    ): AuthResult<MessageFollowUp> {
+        if (!context.canReadRecruiterMessages) return AuthResult.Failure(AuthIssue.Forbidden)
+        val current = change.current
+        if (message.messageId == UUID(0, 0) || message.applicationId == UUID(0, 0) ||
+            (current == null && change.complete) || (current != null && (current.messageId != message.messageId ||
+                current.applicationId != message.applicationId || current.completedAt != null || current.version <= 0))
+        ) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val dueAt = change.dueAt?.truncatedTo(java.time.temporal.ChronoUnit.MICROS)
+        val body = SaveMessageFollowUpBody(dueAt?.toString(), current?.version, change.complete)
+        return request(if (current == null) 201 else 200, { response: MessageFollowUpBody? ->
+            requireNotNull(response).toFollowUp(message).also {
+                require(it.version.toLong() == (current?.version ?: 0).toLong() + 1 &&
+                    it.dueAt == (dueAt ?: current?.dueAt) && (it.completedAt != null) == change.complete)
+            }
+        }, failureOverride = { if (it == 409) AuthIssue.FollowUpChanged else null }) {
+            saveMessageFollowUp(accessToken.bearer(), message.messageId.toString(), body)
+        }
+    }
+
     override suspend fun messageDelivery(accessToken: String, context: AuthContext, id: UUID): AuthResult<MessageDelivery> {
         if (!context.canReadCandidateMessages && !context.canReadRecruiterMessages) return AuthResult.Failure(AuthIssue.Forbidden)
         if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
@@ -1185,7 +1221,10 @@ private fun AccountTaskBody.toTask(role: UserRole): AccountTask {
     val entity = entityId?.let(::parseUuid)
     val deadline = dueAt?.let(Instant::parse)
     require(entity != UUID(0, 0) && (!overdue || deadline != null))
-    return AccountTask(id, taskKind, entity, deadline, Instant.parse(updatedAt), overdue)
+    val message = messageId?.let(::parseUuid)
+    require(message != UUID(0, 0))
+    if (taskKind == AccountTaskKind.FollowUpMessage) require(entity != null && message != null && deadline != null)
+    return AccountTask(id, taskKind, entity, deadline, Instant.parse(updatedAt), overdue, message)
 }
 
 private fun <T, R> AccountPageResponse<T>?.toAccountPage(map: (T) -> R): AccountPage<R> {

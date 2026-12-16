@@ -51,6 +51,8 @@ import com.example.mobileapp.feature.messages.openApplicationComments
 import com.example.mobileapp.domain.canReadApplicationComments
 import com.example.mobileapp.domain.commentParticipants
 import com.example.mobileapp.feature.messages.openRecruiterMessages
+import com.example.mobileapp.feature.messages.openMessageFollowUp
+import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.feature.messages.MESSAGE_TEMPLATES
 import com.example.mobileapp.feature.messages.messageTemplateRoutes
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
@@ -583,6 +585,9 @@ private fun WorkspaceNavigation(
                         AccountTaskKind.SubmitVacancy, AccountTaskKind.PublishVacancy, AccountTaskKind.ApproveVacancy ->
                             if (id != null && staffScope?.canBrowse == true && staffVacancies != null)
                                 ({ navigation.openStaffVacancy(id) }) else null
+                        AccountTaskKind.FollowUpMessage -> task.messageId?.let { message ->
+                            id?.let { application -> { navigation.openMessageFollowUp(MessageRef(application, message)) } }
+                        }
                         AccountTaskKind.ReviewApplication, AccountTaskKind.DecideApplication ->
                             if (id != null && canReadStaffApplications) ({ navigation.openStaffApplication(id) }) else null
                         AccountTaskKind.CreateDepartment ->

@@ -89,6 +89,7 @@ internal class AccountTaskBody(
     val dueAt: String?,
     val updatedAt: String,
     val overdue: Boolean,
+    val messageId: String? = null,
 )
 
 internal interface AuthApi {
@@ -223,6 +224,13 @@ internal interface AuthApi {
     @POST("api/v1/messages/{id}/reply")
     suspend fun replyToMessage(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: ReplyMessageBody): Response<ApplicationMessageBody>
+
+    @GET("api/v1/messages/{id}/follow-up")
+    suspend fun messageFollowUp(@Header("Authorization") bearer: String, @Path("id") id: String): Response<MessageFollowUpBody>
+
+    @POST("api/v1/messages/{id}/follow-up")
+    suspend fun saveMessageFollowUp(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body body: SaveMessageFollowUpBody): Response<MessageFollowUpBody>
 
     @GET("api/v1/messages/{id}/delivery")
     suspend fun messageDelivery(@Header("Authorization") bearer: String, @Path("id") id: String): Response<ApplicationMessageDeliveryBody>

@@ -53,6 +53,7 @@ internal fun ApplicationMessagesScreen(
     onBack: () -> Unit, onLocalPermission: () -> Unit,
     send: (suspend (MessageDraft) -> AuthResult<ApplicationMessage>)? = null,
     chooseTemplate: (() -> Unit)? = null, onApplication: ((UUID) -> Unit)? = null,
+    onFollowUp: ((ApplicationMessage) -> Unit)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[ApplicationMessagesViewModel::class.java] }
@@ -61,7 +62,7 @@ internal fun ApplicationMessagesScreen(
     if (selected == null) MessageList(
         load, model, onBack, onLocalPermission,
         onCompose = if (send == null) null else ({ model.edit(MessageEditor()) }), chooseTemplate = chooseTemplate,
-    ) else MessageDetails(selected, model, context, delivery, onApplication, onLocalPermission)
+    ) else MessageDetails(selected, model, context, delivery, onApplication, onFollowUp, onLocalPermission)
     val draft = model.editor
     if (draft != null) MessageEditorDialog(draft, model, onLocalPermission) { model.submit(send, reply) }
 }
@@ -121,6 +122,7 @@ private fun MessageList(
 private fun MessageDetails(
     message: ApplicationMessage, model: ApplicationMessagesViewModel, context: AuthContext,
     loadDelivery: suspend (UUID) -> AuthResult<MessageDelivery>, onApplication: ((UUID) -> Unit)?,
+    onFollowUp: ((ApplicationMessage) -> Unit)?,
     onLocalPermission: () -> Unit,
 ) {
     var retryDelivery by remember(message.id) { mutableIntStateOf(0) }
@@ -142,6 +144,7 @@ private fun MessageDetails(
             null -> Text(stringResource(R.string.message_delivery_loading))
         }
         if (message.canReply(context)) AuthButton(R.string.message_reply, !model.busy) { model.edit(MessageEditor(parent = message)) }
+        onFollowUp?.let { open -> AuthTextAction(R.string.tasks_follow_up_message, !model.busy) { open(message) } }
         onApplication?.let { open -> AuthTextAction(R.string.offer_open_application, !model.busy) { open(message.applicationId) } }
         AuthTextAction(R.string.appearance_back, !model.busy) { model.open(null) }
     }

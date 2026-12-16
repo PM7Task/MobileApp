@@ -5,6 +5,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CommentParticipant
 import com.example.mobileapp.domain.canReadApplicationComments
@@ -18,10 +19,14 @@ import java.util.UUID
 internal const val CANDIDATE_MESSAGES = "my-messages"
 private const val APPLICATION_COMMENTS = "application-comments"
 private const val RECRUITER_MESSAGES = "recruiter-messages"
+private const val FOLLOW_UP = "message-follow-up"
 private const val PICK = "message-template-picker"
 private const val TEMPLATE = "message-template-selected"
 
 internal fun NavController.openRecruiterMessages(application: UUID) = messageRoute("$RECRUITER_MESSAGES/$application")
+
+internal fun NavController.openMessageFollowUp(message: MessageRef) =
+    messageRoute("$FOLLOW_UP/${message.applicationId}/${message.messageId}")
 
 internal fun NavGraphBuilder.applicationMessageRoutes(
     navigation: NavController, account: Account, auth: AuthViewModel, canOpenApplication: Boolean, onLocalPermission: () -> Unit,
@@ -44,9 +49,22 @@ internal fun NavGraphBuilder.applicationMessageRoutes(
             send = { draft -> auth.sendApplicationMessage(account, application, draft) },
             reply = { message, body -> auth.replyToMessage(account, message, body) },
             delivery = { id -> auth.messageDelivery(account, id) },
+            onFollowUp = { message -> navigation.openMessageFollowUp(MessageRef(message.applicationId, message.id)) },
             chooseTemplate = { navigation.messageRoute("$PICK/$application") },
             onBack = back, onLocalPermission = onLocalPermission,
         )
+    }
+    composable("$FOLLOW_UP/{application}/{message}") { entry ->
+        val application = entry.arguments?.getString("application")?.asMessageUuid()
+        val message = entry.arguments?.getString("message")?.asMessageUuid()
+        if (application != null && message != null) {
+            val ref = MessageRef(application, message)
+            MessageFollowUpScreen(
+                load = { auth.messageFollowUp(account, ref) },
+                save = { auth.saveMessageFollowUp(account, ref, it) },
+                onBack = back, onLocalPermission = onLocalPermission,
+            )
+        }
     }
     composable("$PICK/{application}") { entry ->
         val application = entry.arguments?.getString("application")?.asMessageUuid()

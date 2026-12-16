@@ -76,6 +76,7 @@ private fun taskTitle(kind: AccountTaskKind?) = when (kind) {
     AccountTaskKind.CompleteResume -> R.string.tasks_complete_resume
     AccountTaskKind.SubmitVacancy -> R.string.tasks_submit_vacancy
     AccountTaskKind.PublishVacancy -> R.string.tasks_publish_vacancy
+    AccountTaskKind.FollowUpMessage -> R.string.tasks_follow_up_message
     AccountTaskKind.ReviewApplication -> R.string.tasks_review_application
     AccountTaskKind.ApproveVacancy -> R.string.tasks_approve_vacancy
     AccountTaskKind.DecideApplication -> R.string.tasks_decide_application

@@ -868,4 +868,15 @@
     <string name="comment_invalid_mention">Состав участников изменился. Выберите, кого упомянуть, заново.</string>
     <string name="comment_unconfirmed">Отправка комментария не подтверждена. Проверьте список перед повтором.</string>
     <string name="comment_search">Поиск по комментариям</string>
+    <string name="tasks_follow_up_message">Задача по сообщению</string>
+    <string name="follow_up_zone">Часовой пояс · %1$s</string>
+    <string name="follow_up_due">Срок выполнения</string>
+    <string name="follow_up_create">Создать задачу</string>
+    <string name="follow_up_reschedule">Изменить срок</string>
+    <string name="follow_up_complete">Завершить задачу</string>
+    <string name="follow_up_confirm">Подтвердить</string>
+    <string name="follow_up_completed">Завершена · %1$s</string>
+    <string name="follow_up_saved">Задача сохранена</string>
+    <string name="follow_up_changed">Задача изменилась. Проверьте обновлённые данные.</string>
+    <string name="follow_up_unconfirmed">Сохранение не подтверждено. Проверьте состояние задачи перед повтором.</string>
 </resources>

@@ -7,6 +7,7 @@ internal enum class AccountTaskKind(val wireName: String, val role: UserRole, va
     CompleteResume("completeResume", UserRole.Candidate, "profile"),
     SubmitVacancy("submitVacancy", UserRole.Hr, "vacancy"),
     PublishVacancy("publishVacancy", UserRole.Hr, "vacancy"),
+    FollowUpMessage("followUpMessage", UserRole.Hr, "application"),
     ReviewApplication("reviewApplication", UserRole.Hr, "application"),
     ApproveVacancy("approveVacancy", UserRole.HiringManager, "vacancy"),
     DecideApplication("decideApplication", UserRole.HiringManager, "application"),
@@ -21,4 +22,5 @@ internal data class AccountTask(
     val dueAt: Instant?,
     val updatedAt: Instant,
     val overdue: Boolean,
+    val messageId: UUID? = null,
 )

@@ -1,6 +1,6 @@
 # Интеграция с API
 
-[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer edebdcb](https://github.com/PM7Task/TaskServer/blob/edebdcb3bd68d90d5953029a369cb1640c2f5787/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
+[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer 67fb18d](https://github.com/PM7Task/TaskServer/blob/67fb18db633dc313d54889a35ad9a53abf4dce96/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
 
 | Операция | Запрос | Результат |
 | --- | --- | --- |
@@ -162,6 +162,8 @@ HR и администратор читают шаблоны сообщений 
 HR отправляет `POST /api/v1/applications/{id}/messages` с `{subject,body}` или `{template:{id,version}}`. Кандидат отвечает на `toCandidate`, назначенный HR — на `toRecruiter`, через `POST /api/v1/messages/{id}/reply` с `{body}`. После неопределённого результата Android обновляет историю и предлагает проверить её перед новой отправкой. Статус `delivered` на `GET /api/v1/messages/{id}/delivery` означает доступность сообщения в кабинете.
 
 Назначенные HR и руководитель читают `GET /api/v1/applications/{id}/comments` с `page`, `search` и `sort` (`-createdAt` или `createdAt`). `POST` на тот же маршрут принимает `{body,mentionMembershipIds}` и возвращает 201. Без упоминаний Android передаёт пустой массив. Android определяет варианты упоминаний по `owners` и `managerMembershipId` из карточки вакансии. Сервер проверяет назначения и активность членств. После `invalid_mention` клиент перечитывает назначения и сохраняет текст. Уведомление `applicationCommentMentioned` открывает список комментариев для HR и руководителя.
+
+Назначенный HR читает задачу через `GET /api/v1/messages/{id}/follow-up` и сохраняет через `POST` на тот же маршрут. Создание передаёт `dueAt` в UTC и ожидает 201. Перенос передаёт новый срок и `version`. Завершение передаёт `dueAt: null`, `version` и `complete: true`. Обе операции над существующей задачей ожидают 200. После 409 или неподтверждённого результата Android перечитывает задачу. В `GET /api/v1/me/tasks` запись `followUpMessage` содержит отклик в `entityId` и ID сообщения в `messageId`.
 
 Коды из приглашения и восстановления вводятся вручную. Локальная доставка требует серверной настройки `AuthDelivery__Directory`. Содержимое кодов и пароли хранятся в памяти формы. `ProblemDetails` обрабатывается по статусу, коду и ключам полей.
 

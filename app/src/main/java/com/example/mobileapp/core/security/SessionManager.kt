@@ -23,6 +23,8 @@ import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
+import com.example.mobileapp.domain.MessageRef
+import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
 import com.example.mobileapp.domain.OfferTemplateOrder
@@ -284,6 +286,12 @@ internal class SessionManager(
 
     suspend fun replyToMessage(expected: Account, source: ApplicationMessage, body: String) =
         accountContextRequest(expected) { repository.replyToMessage(it, expected.context, source, body) }
+
+    suspend fun messageFollowUp(expected: Account, message: MessageRef) =
+        accountContextRequest(expected) { repository.messageFollowUp(it, expected.context, message) }
+
+    suspend fun saveMessageFollowUp(expected: Account, message: MessageRef, change: FollowUpChange) =
+        accountContextRequest(expected) { repository.saveMessageFollowUp(it, expected.context, message, change) }
 
     suspend fun messageDelivery(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.messageDelivery(it, expected.context, id) }
