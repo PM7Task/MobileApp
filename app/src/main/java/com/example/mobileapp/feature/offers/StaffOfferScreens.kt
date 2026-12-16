@@ -70,6 +70,7 @@ internal fun StaffOfferDetailScreen(
     allowed: Set<OfferApprovalAction>,
     change: suspend (StaffOffer, OfferApprovalAction, String?) -> AuthResult<StaffOffer>,
     send: (suspend (StaffOffer) -> AuthResult<StaffOffer>)? = null,
+    onOnboarding: (() -> Unit)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[OfferApprovalViewModel::class.java] }
@@ -93,6 +94,9 @@ internal fun StaffOfferDetailScreen(
             item.response?.let { response ->
                 Text(stringResource(R.string.offer_response_at, applicationDate(response.respondedAt)))
                 response.reason?.let { Text(it) }
+            }
+            if (item.status == OfferStatus.Accepted && onOnboarding != null) {
+                AuthTextAction(R.string.onboarding_title, !model.busy, onOnboarding)
             }
             if (item.canEditDraft && onEdit != null) AuthButton(R.string.offer_edit, !model.busy, onEdit)
             OfferApprovalAction.entries.filter { it in allowed && it in item.approvalActions }.forEach { action ->

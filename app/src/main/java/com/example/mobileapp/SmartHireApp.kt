@@ -60,6 +60,10 @@ import com.example.mobileapp.feature.messages.MESSAGE_TEMPLATES
 import com.example.mobileapp.feature.messages.messageTemplateRoutes
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
 import com.example.mobileapp.feature.offers.candidateOfferRoutes
+import com.example.mobileapp.feature.onboarding.onboardingRoutes
+import com.example.mobileapp.feature.onboarding.openOnboarding
+import com.example.mobileapp.domain.canReadCandidateOnboarding
+import com.example.mobileapp.domain.canReadStaffOnboarding
 import com.example.mobileapp.feature.offers.openCandidateOffers
 import com.example.mobileapp.feature.documents.RESUMES
 import com.example.mobileapp.feature.documents.resumeRoutes
@@ -407,6 +411,7 @@ private fun WorkspaceNavigation(
                 loadVacancies = staffVacancies?.let { model -> { page -> model.list(staffScope, StaffVacancyQuery(), page) } },
             )
         }
+        onboardingRoutes(navigation, account, auth, candidateApplications != null, canReadStaffApplications, onLocalPermission)
         candidateOfferRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
         applicationMessageRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
         communicationTimelineRoutes(navigation, account, auth, onLocalPermission)
@@ -439,6 +444,8 @@ private fun WorkspaceNavigation(
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
                 onCandidateMessages = if (account.context.canReadCandidateMessages) ({ navigation.open(CANDIDATE_MESSAGES) }) else null,
                 onCandidateOffers = if (account.context.role == UserRole.Candidate) ({ navigation.openCandidateOffers() }) else null,
+                onOnboarding = if (account.context.canReadCandidateOnboarding || account.context.canReadStaffOnboarding)
+                    navigation::openOnboarding else null,
                 onAssessments = if (account.context.role.canReadAssessments) ({ navigation.openAssessments() }) else null,
                 onAssessmentTemplates = if (account.context.role.canReadAssessmentTemplates) ({ navigation.open(ASSESSMENT_TEMPLATES) }) else null,
                 onMessageTemplates = if (account.context.canReadMessageTemplates) ({ navigation.open(MESSAGE_TEMPLATES) }) else null,

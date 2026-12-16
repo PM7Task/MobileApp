@@ -225,6 +225,19 @@ internal interface AuthApi {
     suspend fun replyToMessage(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: ReplyMessageBody): Response<ApplicationMessageBody>
 
+    @GET("api/v1/me/onboarding")
+    suspend fun candidateOnboardings(@Header("Authorization") bearer: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("status") status: String?, @Query("sort") sort: String):
+        Response<AccountPageResponse<CandidateOnboardingBody>>
+
+    @GET("api/v1/onboardings")
+    suspend fun staffOnboardings(@Header("Authorization") bearer: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("status") status: String?, @Query("sort") sort: String):
+        Response<AccountPageResponse<StaffOnboardingBody>>
+
+    @GET("api/v1/onboardings/{id}")
+    suspend fun staffOnboarding(@Header("Authorization") bearer: String, @Path("id") id: String): Response<StaffOnboardingBody>
+
     @GET("api/v1/applications/{id}/communications/timeline")
     suspend fun communicationTimeline(@Header("Authorization") bearer: String, @Path("id") application: String,
         @Query("page") page: Int, @Query("sort") sort: String): Response<AccountPageResponse<CommunicationEventBody>>

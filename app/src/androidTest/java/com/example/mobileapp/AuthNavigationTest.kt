@@ -139,6 +139,11 @@ import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.CommunicationEvent
 import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
+import com.example.mobileapp.domain.Onboarding
+import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingStatus
+import com.example.mobileapp.domain.StaffOnboarding
+import com.example.mobileapp.feature.onboarding.StaffOnboardingDetailScreen
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
@@ -1606,6 +1611,27 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun staffOnboardingCardShowsReadinessAndOpensApplication() {
+        val application = UUID(0, 802)
+        val item = StaffOnboarding(
+            Onboarding(UUID(0, 803), application, "Android Engineer", java.time.LocalDate.of(2027, 1, 15),
+                OnboardingStatus.Ready, Instant.EPOCH),
+            UUID(0, 804), 2,
+        )
+        var opened: UUID? = null
+        compose.setContent {
+            StaffOnboardingDetailScreen(
+                load = { AuthResult.Success(item) },
+                onBack = {}, onLocalPermission = {}, onApplication = { opened = it },
+            )
+        }
+        compose.onNodeWithText(item.summary.vacancyTitle).assertIsDisplayed()
+        text(R.string.onboarding_ready).assertIsDisplayed()
+        click(R.string.offer_open_application)
+        compose.runOnIdle { assertEquals(application, opened) }
+    }
+
+    @Test
     fun recruiterCanRemoveEmailOptInAfterTransportRejection() {
         val application = UUID(0, 797)
         val message = ApplicationMessage(UUID(0, 798), application, null, MessageDirection.ToCandidate,
@@ -2504,6 +2530,15 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun replyToMessage(accessToken: String, context: AuthContext, source: ApplicationMessage, body: String): AuthResult<ApplicationMessage> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun candidateOnboardings(accessToken: String, context: AuthContext, page: Int, query: OnboardingQuery): AuthResult<AccountPage<Onboarding>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun staffOnboardings(accessToken: String, context: AuthContext, page: Int, query: OnboardingQuery): AuthResult<AccountPage<StaffOnboarding>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun communicationTimeline(accessToken: String, context: AuthContext, application: UUID, page: Int,

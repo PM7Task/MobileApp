@@ -892,4 +892,19 @@
     <string name="message_email_failed">Email · sending failed</string>
     <string name="message_email_unavailable">Email is unavailable. Clear the checkbox to send the message in the app.</string>
     <string name="message_candidate_email_unavailable">The candidate has no verified email address. Clear the checkbox to send the message in the app.</string>
+    <string name="onboarding_title">Onboarding</string>
+    <string name="onboarding_detail">Onboarding details</string>
+    <string name="onboarding_empty">No onboarding records yet</string>
+    <string name="onboarding_search">Search by vacancy title</string>
+    <string name="onboarding_status">Onboarding status</string>
+    <string name="onboarding_all_status">All statuses</string>
+    <string name="onboarding_earliest">Earliest start date first</string>
+    <string name="onboarding_latest">Latest start date first</string>
+    <string name="onboarding_start_date">Start date · %1$s</string>
+    <string name="onboarding_planned">Planned</string>
+    <string name="onboarding_in_progress">In progress</string>
+    <string name="onboarding_ready">Ready to start</string>
+    <string name="onboarding_started">Started</string>
+    <string name="onboarding_no_show">No-show</string>
+    <string name="onboarding_cancelled">Cancelled</string>
 </resources>

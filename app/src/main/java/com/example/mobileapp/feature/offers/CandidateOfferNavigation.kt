@@ -36,6 +36,7 @@ import com.example.mobileapp.domain.CandidateOffer
 import com.example.mobileapp.domain.canReadCandidateOffers
 import com.example.mobileapp.domain.parseUuid
 import com.example.mobileapp.feature.applications.openApplication
+import com.example.mobileapp.feature.onboarding.openOnboarding
 import com.example.mobileapp.feature.auth.AuthButton
 import com.example.mobileapp.feature.auth.AuthTextField
 import com.example.mobileapp.feature.auth.AuthFailure
@@ -77,6 +78,7 @@ internal fun NavGraphBuilder.candidateOfferRoutes(
             load = { auth.candidateOffer(account, id) },
             send = { source, input, key -> auth.respondToOffer(account, source, input, key) },
             onApplication = if (canOpenApplication) navigation::openApplication else null,
+            onOnboarding = navigation::openOnboarding,
             onBack = back, onLocalPermission = onLocalPermission,
         )
     }
@@ -115,6 +117,7 @@ internal fun CandidateOfferDetailScreen(
     load: suspend () -> AuthResult<CandidateOffer>, onApplication: ((UUID) -> Unit)?,
     onBack: () -> Unit, onLocalPermission: () -> Unit,
     send: (suspend (CandidateOffer, OfferResponseInput, UUID) -> AuthResult<OfferResponseReceipt>)? = null,
+    onOnboarding: (() -> Unit)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[CandidateOfferViewModel::class.java] }
@@ -135,6 +138,9 @@ internal fun CandidateOfferDetailScreen(
             model.receipt?.takeIf { it.status == offer.status }?.let {
                 if (it.onboardingId != null) Text(stringResource(R.string.offer_onboarding_planned))
                 it.reason?.let { reason -> Text(reason) }
+            }
+            if (offer.status == OfferStatus.Accepted && onOnboarding != null) {
+                AuthTextAction(R.string.onboarding_title, !model.busy, onOnboarding)
             }
             onApplication?.let { open -> AuthTextAction(R.string.offer_open_application, !model.busy) { open(offer.applicationId) } }
             AuthTextAction(R.string.staff_reload, !model.busy) { model.refresh(load) }

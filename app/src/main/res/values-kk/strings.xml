@@ -892,4 +892,19 @@
     <string name="message_email_failed">Электрондық пошта · жіберу сәтсіз аяқталды</string>
     <string name="message_email_unavailable">Электрондық пошта қолжетімсіз. Хабарламаны кабинетке жіберу үшін құсбелгіні алып тастаңыз.</string>
     <string name="message_candidate_email_unavailable">Үміткердің расталған электрондық поштасы жоқ. Хабарламаны кабинетке жіберу үшін құсбелгіні алып тастаңыз.</string>
+    <string name="onboarding_title">Бейімделу</string>
+    <string name="onboarding_detail">Бейімделу мәліметтері</string>
+    <string name="onboarding_empty">Бейімделу жазбалары әзірге жоқ</string>
+    <string name="onboarding_search">Бос орын атауы бойынша іздеу</string>
+    <string name="onboarding_status">Бейімделу күйі</string>
+    <string name="onboarding_all_status">Барлық күйлер</string>
+    <string name="onboarding_earliest">Ерте шығу күні алдымен</string>
+    <string name="onboarding_latest">Кеш шығу күні алдымен</string>
+    <string name="onboarding_start_date">Жұмысқа шығу күні · %1$s</string>
+    <string name="onboarding_planned">Жоспарланған</string>
+    <string name="onboarding_in_progress">Орындалуда</string>
+    <string name="onboarding_ready">Жұмысқа шығуға дайын</string>
+    <string name="onboarding_started">Қызметкер жұмысқа шықты</string>
+    <string name="onboarding_no_show">Қызметкер жұмысқа шықпады</string>
+    <string name="onboarding_cancelled">Күші жойылды</string>
 </resources>

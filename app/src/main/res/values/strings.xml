@@ -894,4 +894,19 @@
     <string name="message_email_failed">Почта · отправка не удалась</string>
     <string name="message_email_unavailable">Почтовая отправка недоступна. Снимите отметку, чтобы отправить сообщение в кабинет.</string>
     <string name="message_candidate_email_unavailable">У кандидата нет подтверждённого адреса. Снимите отметку, чтобы отправить сообщение в кабинет.</string>
+    <string name="onboarding_title">Адаптация</string>
+    <string name="onboarding_detail">Карточка адаптации</string>
+    <string name="onboarding_empty">Записей об адаптации пока нет</string>
+    <string name="onboarding_search">Поиск по названию вакансии</string>
+    <string name="onboarding_status">Статус адаптации</string>
+    <string name="onboarding_all_status">Все статусы</string>
+    <string name="onboarding_earliest">По возрастанию даты выхода</string>
+    <string name="onboarding_latest">По убыванию даты выхода</string>
+    <string name="onboarding_start_date">Дата выхода · %1$s</string>
+    <string name="onboarding_planned">Запланирована</string>
+    <string name="onboarding_in_progress">В процессе</string>
+    <string name="onboarding_ready">Готово к выходу</string>
+    <string name="onboarding_started">Сотрудник вышел</string>
+    <string name="onboarding_no_show">Сотрудник не вышел</string>
+    <string name="onboarding_cancelled">Отменена</string>
 </resources>

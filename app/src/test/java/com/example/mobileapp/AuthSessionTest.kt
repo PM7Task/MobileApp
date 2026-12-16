@@ -45,6 +45,9 @@ import com.example.mobileapp.domain.MessageEmailStatus
 import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
+import com.example.mobileapp.domain.OnboardingOrder
+import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingStatus
 import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.AccountNotification
 import com.example.mobileapp.domain.CommentDraft
@@ -1959,6 +1962,56 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun onboardingUsesSeparateContractsForCandidateAndAssignedStaff() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val id = UUID(0, 805)
+        val application = UUID(0, 806)
+        val offer = UUID(0, 807)
+        val member = UUID(0, 808)
+        val planned = """{"id":"$id","applicationId":"$application","vacancyTitle":"Android Engineer","startDate":"2027-01-15","status":"planned","createdAt":"2026-12-16T10:00:00Z"}"""
+        val ready = planned.replace("\"planned\"", "\"ready\"").dropLast(1) + ""","offerId":"$offer","version":2}"""
+        fun page(item: String, number: Int = 1) =
+            MockResponse().setBody("""{"items":[$item],"page":$number,"pageSize":20,"total":21}""")
+
+        val beforeCandidate = server.requestCount
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.staffOnboardings(candidate, 1, OnboardingQuery()))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.staffOnboarding(candidate, id))
+        assertEquals(beforeCandidate, server.requestCount)
+
+        server.enqueue(page(planned, number = 2))
+        val query = OnboardingQuery(" Android ", OnboardingStatus.Planned, OnboardingOrder.Latest)
+        val mine = (session.candidateOnboardings(candidate, 2, query) as AuthResult.Success).value.items.single()
+        assertEquals("/api/v1/me/onboarding?page=2&search=Android&status=planned&sort=-startDate", server.takeRequest().path)
+        assertEquals(id, mine.id)
+        assertEquals(application, mine.applicationId)
+        assertEquals(java.time.LocalDate.of(2027, 1, 15), mine.startDate)
+
+        server.enqueue(tokens("onboarding-manager", membership = member, role = "hiringManager"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(member))
+        server.takeRequest()
+        val manager = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.candidateOnboardings(manager, 1, OnboardingQuery()))
+
+        server.enqueue(page(ready))
+        val row = (session.staffOnboardings(manager, 1, OnboardingQuery(status = OnboardingStatus.Ready)) as AuthResult.Success).value.items.single()
+        assertEquals("/api/v1/onboardings?page=1&status=ready&sort=startDate", server.takeRequest().path)
+        assertEquals(OnboardingStatus.Ready, row.summary.status)
+        assertEquals(offer, row.offerId)
+        assertEquals(2, row.version)
+
+        server.enqueue(MockResponse().setBody(ready))
+        assertEquals(AuthResult.Success(row), session.staffOnboarding(manager, id))
+        assertEquals("/api/v1/onboardings/$id", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(ready.replace(id.toString(), UUID(0, 809).toString())))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.staffOnboarding(manager, id))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals(AuthResult.Failure(AuthIssue.NotFound), session.staffOnboarding(manager, id))
+        server.takeRequest()
     }
 
     @Test

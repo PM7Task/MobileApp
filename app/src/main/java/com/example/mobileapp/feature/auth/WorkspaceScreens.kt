@@ -64,6 +64,7 @@ internal fun WorkspaceScreen(
     onStaffApplications: (() -> Unit)? = null,
     onRecruitingDirectory: (() -> Unit)? = null,
     onOrganization: (() -> Unit)? = null,
+    onOnboarding: (() -> Unit)? = null,
 ) {
     var confirmLogout by remember { mutableStateOf(false) }
     AuthPage(workspaceTitle(account.context.role), state.busy) {
@@ -82,6 +83,7 @@ internal fun WorkspaceScreen(
         onPipelineTemplates?.let { AuthButton(R.string.pipeline_templates_title, !state.busy, it) }
         onCandidateMessages?.let { AuthButton(R.string.messages_title, !state.busy, it) }
         onCandidateOffers?.let { AuthButton(R.string.my_offers, !state.busy, it) }
+        onOnboarding?.let { AuthButton(R.string.onboarding_title, !state.busy, it) }
         onAssessments?.let { AuthButton(R.string.assessments_title, !state.busy, it) }
         onAssessmentTemplates?.let { AuthButton(R.string.assessment_templates_title, !state.busy, it) }
         onMessageTemplates?.let { AuthButton(R.string.message_templates_title, !state.busy, it) }

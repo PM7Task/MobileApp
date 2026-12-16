@@ -67,6 +67,12 @@ import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationEvent
 import com.example.mobileapp.domain.CommunicationOrder
+import com.example.mobileapp.domain.Onboarding
+import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingStatus
+import com.example.mobileapp.domain.StaffOnboarding
+import com.example.mobileapp.domain.canReadCandidateOnboarding
+import com.example.mobileapp.domain.canReadStaffOnboarding
 import com.example.mobileapp.domain.canReadCommunicationTimeline
 import com.example.mobileapp.domain.MessageDelivery
 import com.example.mobileapp.domain.MessageRef
@@ -645,6 +651,40 @@ internal class ApiAuthRepository(
                     it.subject == source.subject && it.body == body.trim())
             }
         }) { replyToMessage(accessToken.bearer(), source.id.toString(), ReplyMessageBody(body.trim())) }
+    }
+
+    override suspend fun candidateOnboardings(
+        accessToken: String, context: AuthContext, page: Int, query: OnboardingQuery,
+    ): AuthResult<AccountPage<Onboarding>> {
+        if (!context.canReadCandidateOnboarding) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || !query.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val search = query.search.trim().takeIf(String::isNotEmpty)
+        return request(200, { body: AccountPageResponse<CandidateOnboardingBody>? ->
+            body.toAccountPage(CandidateOnboardingBody::toOnboarding).also {
+                it.validateOnboardings(page, query, Onboarding::id, Onboarding::status)
+            }
+        }) { candidateOnboardings(accessToken.bearer(), page, search, query.status?.wireName, query.order.wireName) }
+    }
+
+    override suspend fun staffOnboardings(
+        accessToken: String, context: AuthContext, page: Int, query: OnboardingQuery,
+    ): AuthResult<AccountPage<StaffOnboarding>> {
+        if (!context.canReadStaffOnboarding) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || !query.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val search = query.search.trim().takeIf(String::isNotEmpty)
+        return request(200, { body: AccountPageResponse<StaffOnboardingBody>? ->
+            body.toAccountPage(StaffOnboardingBody::toStaffOnboarding).also {
+                it.validateOnboardings(page, query, { row -> row.summary.id }, { row -> row.summary.status })
+            }
+        }) { staffOnboardings(accessToken.bearer(), page, search, query.status?.wireName, query.order.wireName) }
+    }
+
+    override suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding> {
+        if (!context.canReadStaffOnboarding) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: StaffOnboardingBody? ->
+            requireNotNull(body).toStaffOnboarding().also { require(it.summary.id == id) }
+        }) { staffOnboarding(accessToken.bearer(), id.toString()) }
     }
 
     override suspend fun communicationTimeline(
@@ -1243,6 +1283,14 @@ private fun AccountTaskBody.toTask(role: UserRole): AccountTask {
     require(message != UUID(0, 0))
     if (taskKind == AccountTaskKind.FollowUpMessage) require(entity != null && message != null && deadline != null)
     return AccountTask(id, taskKind, entity, deadline, Instant.parse(updatedAt), overdue, message)
+}
+
+private fun <T> AccountPage<T>.validateOnboardings(
+    requestedPage: Int, query: OnboardingQuery, id: (T) -> UUID,
+    status: (T) -> OnboardingStatus,
+) {
+    require(page == requestedPage && items.size <= pageSize && total >= items.size &&
+        items.distinctBy(id).size == items.size && (query.status == null || items.all { status(it) == query.status }))
 }
 
 private fun <T, R> AccountPageResponse<T>?.toAccountPage(map: (T) -> R): AccountPage<R> {

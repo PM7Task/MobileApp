@@ -24,6 +24,7 @@ import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
+import com.example.mobileapp.domain.OnboardingQuery
 import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.MessageTemplateDraft
@@ -287,6 +288,15 @@ internal class SessionManager(
 
     suspend fun replyToMessage(expected: Account, source: ApplicationMessage, body: String) =
         accountContextRequest(expected) { repository.replyToMessage(it, expected.context, source, body) }
+
+    suspend fun candidateOnboardings(expected: Account, page: Int, query: OnboardingQuery) =
+        accountContextRequest(expected) { repository.candidateOnboardings(it, expected.context, page, query) }
+
+    suspend fun staffOnboardings(expected: Account, page: Int, query: OnboardingQuery) =
+        accountContextRequest(expected) { repository.staffOnboardings(it, expected.context, page, query) }
+
+    suspend fun staffOnboarding(expected: Account, id: UUID) =
+        accountContextRequest(expected) { repository.staffOnboarding(it, expected.context, id) }
 
     suspend fun communicationTimeline(expected: Account, application: UUID, page: Int, order: CommunicationOrder) =
         accountContextRequest(expected) { repository.communicationTimeline(it, expected.context, application, page, order) }

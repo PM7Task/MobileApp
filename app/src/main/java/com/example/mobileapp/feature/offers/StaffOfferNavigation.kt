@@ -28,6 +28,7 @@ import com.example.mobileapp.feature.auth.AuthFailure
 import com.example.mobileapp.feature.auth.AuthPage
 import com.example.mobileapp.feature.auth.AuthTextAction
 import com.example.mobileapp.feature.auth.AuthViewModel
+import com.example.mobileapp.feature.onboarding.openOnboarding
 import java.util.UUID
 
 private const val LIST = "staff-offers"
@@ -72,6 +73,7 @@ internal fun NavGraphBuilder.staffOfferRoutes(
             allowed = OfferApprovalAction.entries.filter { it.role == account.context.role }.toSet(),
             change = { offer, action, reason -> auth.changeOfferApproval(account, offer, action, reason) },
             send = if (isHr) ({ offer -> auth.sendOffer(account, offer) }) else null,
+            onOnboarding = navigation::openOnboarding,
         )
     }
     composable("$HISTORY/{id}") { entry ->
