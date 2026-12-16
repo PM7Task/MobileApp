@@ -2,11 +2,14 @@ package com.example.mobileapp.feature.messages
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -17,7 +20,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -31,6 +36,8 @@ import com.example.mobileapp.domain.AuthContext
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.MessageDelivery
 import com.example.mobileapp.domain.MessageDirection
+import com.example.mobileapp.domain.MessageEmailStatus
+import com.example.mobileapp.domain.canReadRecruiterMessages
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageOrder
 import com.example.mobileapp.domain.MessageQuery
@@ -64,7 +71,9 @@ internal fun ApplicationMessagesScreen(
         onCompose = if (send == null) null else ({ model.edit(MessageEditor()) }), chooseTemplate = chooseTemplate,
     ) else MessageDetails(selected, model, context, delivery, onApplication, onFollowUp, onLocalPermission)
     val draft = model.editor
-    if (draft != null) MessageEditorDialog(draft, model, onLocalPermission) { model.submit(send, reply) }
+    if (draft != null) MessageEditorDialog(
+        draft, model, context.canReadRecruiterMessages && send != null && draft.parent == null, onLocalPermission,
+    ) { model.submit(send, reply) }
 }
 
 @Composable
@@ -126,6 +135,7 @@ private fun MessageDetails(
     onLocalPermission: () -> Unit,
 ) {
     var retryDelivery by remember(message.id) { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { retryDelivery++ }
     val delivery by produceState<AuthResult<MessageDelivery>?>(null, message.id, retryDelivery) {
         value = null
         value = loadDelivery(message.id)
@@ -136,7 +146,22 @@ private fun MessageDetails(
         Text(applicationDate(message.createdAt))
         Text(message.body)
         when (val result = delivery) {
-            is AuthResult.Success -> Text(stringResource(R.string.message_delivered, applicationDate(result.value.deliveredAt)))
+            is AuthResult.Success -> {
+                Text(stringResource(R.string.message_delivered, applicationDate(result.value.deliveredAt)))
+                if (context.canReadRecruiterMessages) result.value.email?.let { email ->
+                    val sentAt = email.sentAt
+                    val status = when (email.status) {
+                        MessageEmailStatus.Pending -> stringResource(R.string.message_email_pending)
+                        MessageEmailStatus.Sent -> if (sentAt == null) stringResource(R.string.message_email_sent)
+                            else stringResource(R.string.message_email_sent_at, applicationDate(sentAt))
+                        MessageEmailStatus.Failed -> stringResource(R.string.message_email_failed)
+                    }
+                    Text(status)
+                    if (email.status == MessageEmailStatus.Pending) {
+                        AuthTextAction(R.string.message_delivery_retry, !model.busy) { retryDelivery++ }
+                    }
+                }
+            }
             is AuthResult.Failure -> {
                 AuthFailure(result, onLocalPermission)
                 AuthTextAction(R.string.message_delivery_retry, !model.busy) { retryDelivery++ }
@@ -152,7 +177,8 @@ private fun MessageDetails(
 
 @Composable
 private fun MessageEditorDialog(
-    draft: MessageEditor, model: ApplicationMessagesViewModel, onLocalPermission: () -> Unit, submit: () -> Unit,
+    draft: MessageEditor, model: ApplicationMessagesViewModel, canSendEmail: Boolean,
+    onLocalPermission: () -> Unit, submit: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = { model.edit(null) },
@@ -174,6 +200,16 @@ private fun MessageEditorDialog(
                         draft.body, { model.edit(draft.copy(body = it.take(8000))) }, Modifier.fillMaxWidth(),
                         enabled = !model.busy, label = { Text(stringResource(R.string.message_template_body)) }, minLines = 4,
                     )
+                }
+                if (canSendEmail) Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                        draft.sendEmail, enabled = !model.busy, role = Role.Checkbox,
+                        onValueChange = { model.edit(draft.copy(sendEmail = it)) },
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(draft.sendEmail, onCheckedChange = null, enabled = !model.busy)
+                    Text(stringResource(R.string.message_send_email))
                 }
             }
         },

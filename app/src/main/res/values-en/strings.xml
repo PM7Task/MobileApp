@@ -885,4 +885,11 @@
     <string name="communication_follow_up_scheduled">Message follow-up scheduled</string>
     <string name="communication_follow_up_rescheduled">Follow-up rescheduled</string>
     <string name="communication_follow_up_completed">Message follow-up completed</string>
+    <string name="message_send_email">Send a copy by email</string>
+    <string name="message_email_pending">Email · queued</string>
+    <string name="message_email_sent">Email · sent</string>
+    <string name="message_email_sent_at">Email · sent %1$s</string>
+    <string name="message_email_failed">Email · sending failed</string>
+    <string name="message_email_unavailable">Email is unavailable. Clear the checkbox to send the message in the app.</string>
+    <string name="message_candidate_email_unavailable">The candidate has no verified email address. Clear the checkbox to send the message in the app.</string>
 </resources>

@@ -41,7 +41,7 @@ internal data class SessionSummary(
 internal data class SessionPage(val items: List<SessionSummary>, val page: Int, val pageSize: Int, val total: Long)
 
 internal enum class AuthIssue {
-    InvalidInput, FollowUpChanged, InvalidCommentMention, MessageCandidateAccountRequired, MessageDirectionUnavailable, ResumeTooLarge, ResumeUnsupported, ResumeUnreadable, ResumeNotClean, ResumeSaveFailed, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
+    InvalidInput, FollowUpChanged, InvalidCommentMention, MessageCandidateAccountRequired, MessageCandidateEmailUnavailable, MessageEmailUnavailable, MessageDirectionUnavailable, ResumeTooLarge, ResumeUnsupported, ResumeUnreadable, ResumeNotClean, ResumeSaveFailed, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
     RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy, InvalidVacancyTransition, InvalidHiringManager,
     InvalidPublicationUrl, PublicationExists, InvalidRecruiter, ApplicationExists, IdempotencyConflict,
     RecruitingCandidateExists, InvalidPublication, MergeIdentityConflict, MergeApplicationConflict, VacancyNotOpen, InvalidPipeline, RejectionReasonRequired, AlreadyShortlisted, OfferExists, InvalidStageAssignee, InterviewScheduleConflict, InvalidInterviewParticipant, InterviewSlotTaken, InterviewSlotExists, InterviewVersionConflict, InterviewActionUnavailable, InvalidInterviewPlan, InvalidEvaluation, EvaluationExists, EvaluationIncomplete, EvaluationsMissing, InvalidAssessmentTemplate, AssessmentExists, AssessmentVersionConflict, AssessmentActionUnavailable, InvalidAssessmentAnswers, InvalidAssessmentScores,

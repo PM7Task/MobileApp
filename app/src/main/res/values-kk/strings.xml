@@ -885,4 +885,11 @@
     <string name="communication_follow_up_scheduled">Хабарлама бойынша тапсырма жасалды</string>
     <string name="communication_follow_up_rescheduled">Тапсырма мерзімі өзгертілді</string>
     <string name="communication_follow_up_completed">Хабарлама бойынша тапсырма аяқталды</string>
+    <string name="message_send_email">Көшірмені электрондық поштамен жіберу</string>
+    <string name="message_email_pending">Электрондық пошта · кезекте</string>
+    <string name="message_email_sent">Электрондық пошта · жіберілді</string>
+    <string name="message_email_sent_at">Электрондық пошта · жіберілді %1$s</string>
+    <string name="message_email_failed">Электрондық пошта · жіберу сәтсіз аяқталды</string>
+    <string name="message_email_unavailable">Электрондық пошта қолжетімсіз. Хабарламаны кабинетке жіберу үшін құсбелгіні алып тастаңыз.</string>
+    <string name="message_candidate_email_unavailable">Үміткердің расталған электрондық поштасы жоқ. Хабарламаны кабинетке жіберу үшін құсбелгіні алып тастаңыз.</string>
 </resources>

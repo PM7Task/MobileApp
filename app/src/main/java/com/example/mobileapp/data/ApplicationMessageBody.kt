@@ -2,6 +2,8 @@ package com.example.mobileapp.data
 
 import com.example.mobileapp.domain.ApplicationMessage
 import com.example.mobileapp.domain.MessageDelivery
+import com.example.mobileapp.domain.MessageEmailDelivery
+import com.example.mobileapp.domain.MessageEmailStatus
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.parseUuid
@@ -16,7 +18,7 @@ internal class MessageTemplateReferenceBody(val id: String, val version: Int)
 
 @Serializable
 internal class SendMessageBody(
-    val template: MessageTemplateReferenceBody? = null, val subject: String? = null, val body: String? = null,
+    val template: MessageTemplateReferenceBody?, val subject: String?, val body: String?, val sendEmail: Boolean = false,
 )
 
 @Serializable
@@ -37,16 +39,32 @@ internal class ApplicationMessageBody(
 }
 
 @Serializable
-internal class ApplicationMessageDeliveryBody(val messageId: String, val channel: String, val status: String, val deliveredAt: String) {
-    fun toDelivery(): MessageDelivery {
+internal class MessageEmailDeliveryBody(val status: String, val sentAt: String?) {
+    fun toEmailDelivery(): MessageEmailDelivery {
+        val emailStatus = requireNotNull(MessageEmailStatus.entries.firstOrNull { it.wireName == status })
+        val sent = sentAt?.let(Instant::parse)
+        require((emailStatus == MessageEmailStatus.Sent) == (sent != null))
+        return MessageEmailDelivery(emailStatus, sent)
+    }
+}
+
+@Serializable
+internal class ApplicationMessageDeliveryBody(
+    val messageId: String, val channel: String, val status: String, val deliveredAt: String,
+    val email: MessageEmailDeliveryBody? = null,
+) {
+    fun toDelivery(includeEmail: Boolean): MessageDelivery {
         require(channel == "inApp" && status == "delivered")
-        return MessageDelivery(messageUuid(messageId), Instant.parse(deliveredAt))
+        val emailDelivery = if (includeEmail) email?.toEmailDelivery() else null
+        return MessageDelivery(messageUuid(messageId), Instant.parse(deliveredAt), emailDelivery)
     }
 }
 
 internal fun MessageDraft.toRequest() = when (this) {
-    is MessageDraft.Text -> SendMessageBody(subject = subject.trim(), body = body.trim())
-    is MessageDraft.Template -> SendMessageBody(template = MessageTemplateReferenceBody(reference.id.toString(), reference.version))
+    is MessageDraft.Text -> SendMessageBody(null, subject.trim(), body.trim(), sendEmail)
+    is MessageDraft.Template -> SendMessageBody(
+        MessageTemplateReferenceBody(reference.id.toString(), reference.version), null, null, sendEmail,
+    )
 }
 
 private fun messageUuid(raw: String): UUID = parseUuid(raw).also { require(it != UUID(0, 0)) }

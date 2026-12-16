@@ -697,7 +697,7 @@ internal class ApiAuthRepository(
         if (!context.canReadCandidateMessages && !context.canReadRecruiterMessages) return AuthResult.Failure(AuthIssue.Forbidden)
         if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
         return request(200, { body: ApplicationMessageDeliveryBody? ->
-            requireNotNull(body).toDelivery().also { require(it.messageId == id) }
+            requireNotNull(body).toDelivery(context.canReadRecruiterMessages).also { require(it.messageId == id) }
         }) { messageDelivery(accessToken.bearer(), id.toString()) }
     }
 
@@ -1153,6 +1153,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
             "schedule_conflict" -> AuthIssue.InterviewScheduleConflict
             "already_shortlisted" -> AuthIssue.AlreadyShortlisted
             "candidate_account_required" -> AuthIssue.MessageCandidateAccountRequired
+            "candidate_email_unavailable" -> AuthIssue.MessageCandidateEmailUnavailable
             "invalid_message_direction" -> AuthIssue.MessageDirectionUnavailable
             "offer_exists" -> AuthIssue.OfferExists
             "invalid_transition" -> AuthIssue.InvalidVacancyTransition
@@ -1167,6 +1168,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         }
         413 -> AuthIssue.InvalidInput
         429 -> AuthIssue.RateLimited
+        503 -> if (problem?.code == "email_unavailable") AuthIssue.MessageEmailUnavailable else AuthIssue.Unavailable
         in 500..599 -> AuthIssue.Unavailable
         else -> AuthIssue.Unexpected
     }

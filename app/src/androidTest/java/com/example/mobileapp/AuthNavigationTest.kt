@@ -1606,6 +1606,37 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun recruiterCanRemoveEmailOptInAfterTransportRejection() {
+        val application = UUID(0, 797)
+        val message = ApplicationMessage(UUID(0, 798), application, null, MessageDirection.ToCandidate,
+            "Next step", "Hello", Instant.EPOCH)
+        val drafts = mutableListOf<MessageDraft>()
+        compose.setContent {
+            ApplicationMessagesScreen(
+                AuthContext(UUID(0, 799), UUID(0, 800), UserRole.Hr, emptySet()),
+                load = { page, _ -> AuthResult.Success(AccountPage(emptyList(), page, 20, 0)) },
+                reply = { _, _ -> AuthResult.Failure(AuthIssue.Unexpected) },
+                delivery = { AuthResult.Success(MessageDelivery(it, Instant.EPOCH)) },
+                send = { draft ->
+                    drafts += draft
+                    if (draft.sendEmail) AuthResult.Failure(AuthIssue.MessageEmailUnavailable)
+                    else AuthResult.Success(message)
+                },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        click(R.string.message_compose)
+        enter(R.string.message_template_subject, "Next step")
+        enter(R.string.message_template_body, "Hello")
+        text(R.string.message_send_email).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.message_send).performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.message_email_unavailable).performScrollTo().assertIsDisplayed()
+        text(R.string.message_send_email).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.message_send).performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(listOf(MessageDraft.Text("Next step", "Hello", true), MessageDraft.Text("Next step", "Hello")), drafts) }
+    }
+
+    @Test
     fun communicationTimelineOpensFollowUpForTheEventMessage() {
         val message = UUID(0, 789)
         var opened: UUID? = null

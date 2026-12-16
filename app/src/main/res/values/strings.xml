@@ -887,4 +887,11 @@
     <string name="communication_follow_up_scheduled">Создана задача по сообщению</string>
     <string name="communication_follow_up_rescheduled">Перенесён срок задачи</string>
     <string name="communication_follow_up_completed">Завершена задача по сообщению</string>
+    <string name="message_send_email">Отправить копию по электронной почте</string>
+    <string name="message_email_pending">Почта · в очереди</string>
+    <string name="message_email_sent">Почта · отправлено</string>
+    <string name="message_email_sent_at">Почта · отправлено %1$s</string>
+    <string name="message_email_failed">Почта · отправка не удалась</string>
+    <string name="message_email_unavailable">Почтовая отправка недоступна. Снимите отметку, чтобы отправить сообщение в кабинет.</string>
+    <string name="message_candidate_email_unavailable">У кандидата нет подтверждённого адреса. Снимите отметку, чтобы отправить сообщение в кабинет.</string>
 </resources>

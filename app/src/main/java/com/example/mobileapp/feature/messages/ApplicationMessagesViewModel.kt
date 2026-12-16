@@ -85,9 +85,10 @@ internal class ApplicationMessagesViewModel : ViewModel() {
 
 internal data class MessageEditor(
     val parent: ApplicationMessage? = null, val template: MessageTemplate? = null,
-    val subject: String = "", val body: String = "",
+    val subject: String = "", val body: String = "", val sendEmail: Boolean = false,
 ) {
     val valid: Boolean get() = template != null || validMessageBody(body) && (parent != null || validMessageSubject(subject))
 
-    fun toDraft(): MessageDraft = template?.let { MessageDraft.Template(it.ref) } ?: MessageDraft.Text(subject, body)
+    fun toDraft(): MessageDraft = template?.let { MessageDraft.Template(it.ref, sendEmail) }
+        ?: MessageDraft.Text(subject, body, sendEmail)
 }

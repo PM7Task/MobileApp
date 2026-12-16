@@ -1,6 +1,6 @@
 # Интеграция с API
 
-[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer acd9f36](https://github.com/PM7Task/TaskServer/blob/acd9f365f6250e3c2b6703d491a3c74d5b1077ff/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
+[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer 35e4114](https://github.com/PM7Task/TaskServer/blob/35e411480aff0ce09d0e6ee810cb5e1c78cb3c08/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
 
 | Операция | Запрос | Результат |
 | --- | --- | --- |
@@ -159,7 +159,9 @@ HR и администратор читают шаблоны сообщений 
 
 Назначенный HR читает переписку через `GET /api/v1/applications/{id}/messages`, кандидат — через `GET /api/v1/me/messages`. Оба списка передают `page`, `search` и `sort` (`-createdAt` или `createdAt`). Android выводит тему и тело обычным текстом. Доступ к сообщениям и откликам проверяет сервер.
 
-HR отправляет `POST /api/v1/applications/{id}/messages` с `{subject,body}` или `{template:{id,version}}`. Кандидат отвечает на `toCandidate`, назначенный HR — на `toRecruiter`, через `POST /api/v1/messages/{id}/reply` с `{body}`. После неопределённого результата Android обновляет историю и предлагает проверить её перед новой отправкой. Статус `delivered` на `GET /api/v1/messages/{id}/delivery` означает доступность сообщения в кабинете.
+HR отправляет `POST /api/v1/applications/{id}/messages` с текстом или `{template:{id,version}}`. Клиент передаёт `null` для полей альтернативного варианта, как указано в схеме. Кандидат отвечает на `toCandidate`, назначенный HR — на `toRecruiter`, через `POST /api/v1/messages/{id}/reply` с `{body}`. После неопределённого результата Android обновляет историю и предлагает проверить её перед новой отправкой. Статус `delivered` на `GET /api/v1/messages/{id}/delivery` означает доступность сообщения в кабинете.
+
+Для нового сообщения HR может передать `sendEmail: true` с текстом или версией шаблона. При `503 email_unavailable` или `409 candidate_email_unavailable` Android сохраняет черновик. В `GET /api/v1/messages/{id}/delivery` HR получает дополнительный `email` со статусом `pending`, `sent` или `failed`. Время `sentAt` отображается для `sent`, который означает принятие сообщения почтовым транспортом или запись письма в локальную папку в режиме разработки.
 
 Назначенные HR и руководитель читают `GET /api/v1/applications/{id}/comments` с `page`, `search` и `sort` (`-createdAt` или `createdAt`). `POST` на тот же маршрут принимает `{body,mentionMembershipIds}` и возвращает 201. Без упоминаний Android передаёт пустой массив. Android определяет варианты упоминаний по `owners` и `managerMembershipId` из карточки вакансии. Сервер проверяет назначения и активность членств. После `invalid_mention` клиент перечитывает назначения и сохраняет текст. Уведомление `applicationCommentMentioned` открывает список комментариев для HR и руководителя.
 

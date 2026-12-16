@@ -174,6 +174,8 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
         AuthIssue.FollowUpChanged -> R.string.follow_up_changed
         AuthIssue.InvalidCommentMention -> R.string.comment_invalid_mention
         AuthIssue.MessageCandidateAccountRequired -> R.string.message_candidate_account_required
+        AuthIssue.MessageCandidateEmailUnavailable -> R.string.message_candidate_email_unavailable
+        AuthIssue.MessageEmailUnavailable -> R.string.message_email_unavailable
         AuthIssue.MessageDirectionUnavailable -> R.string.message_direction_unavailable
         AuthIssue.ResumeTooLarge -> R.string.resume_file_too_large
         AuthIssue.ResumeUnsupported -> R.string.resume_file_unsupported

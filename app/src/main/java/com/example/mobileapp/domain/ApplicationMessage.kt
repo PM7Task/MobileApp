@@ -42,11 +42,21 @@ internal data class FollowUpChange(val current: MessageFollowUp?, val dueAt: Ins
     val complete: Boolean get() = dueAt == null
 }
 
-internal data class MessageDelivery(val messageId: UUID, val deliveredAt: Instant)
+internal enum class MessageEmailStatus(val wireName: String) {
+    Pending("pending"), Sent("sent"), Failed("failed"),
+}
+
+internal data class MessageEmailDelivery(val status: MessageEmailStatus, val sentAt: Instant?)
+
+internal data class MessageDelivery(
+    val messageId: UUID, val deliveredAt: Instant, val email: MessageEmailDelivery? = null,
+)
 
 internal sealed interface MessageDraft {
-    data class Text(val subject: String, val body: String) : MessageDraft
-    data class Template(val reference: VersionedTemplateRef) : MessageDraft
+    val sendEmail: Boolean
+
+    data class Text(val subject: String, val body: String, override val sendEmail: Boolean = false) : MessageDraft
+    data class Template(val reference: VersionedTemplateRef, override val sendEmail: Boolean = false) : MessageDraft
 }
 
 internal fun validMessageSubject(subject: String) = subject.isNotBlank() && subject.length <= 250 &&

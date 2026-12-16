@@ -41,6 +41,7 @@ import java.time.Instant
 import java.time.LocalDate
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
+import com.example.mobileapp.domain.MessageEmailStatus
 import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
@@ -1961,6 +1962,64 @@ class AuthSessionTest {
     }
 
     @Test
+    fun applicationEmailUsesPublishedOptInAndKeepsDeliveryPrivateToHr() = runTest {
+        val session = login()
+        val candidate = (session.state.value as SessionState.Active).account
+        val hrId = UUID(0, 790)
+        val application = UUID(0, 791)
+        val message = UUID(0, 792)
+        val template = UUID(0, 793)
+        val date = "2026-12-16T09:00:00Z"
+        val sendPath = "/api/v1/applications/$application/messages"
+        val deliveryPath = "/api/v1/messages/$message/delivery"
+        val sent = """{"id":"$message","applicationId":"$application","replyToId":null,"direction":"toCandidate","subject":"Next step","body":"Hello","createdAt":"$date"}"""
+        val draft = MessageDraft.Text("Next step", "Hello", sendEmail = true)
+        fun delivery(status: String, sentAt: String = "null") =
+            """{"messageId":"$message","channel":"inApp","status":"delivered","deliveredAt":"$date","email":{"status":"$status","sentAt":$sentAt}}"""
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.sendApplicationMessage(candidate, application, draft))
+        server.enqueue(MockResponse().setBody(delivery("pending")))
+        val candidateDelivery = (session.messageDelivery(candidate, message) as AuthResult.Success).value
+        assertEquals(null, candidateDelivery.email)
+        assertEquals(deliveryPath, server.takeRequest().path)
+
+        server.enqueue(tokens("mail-hr", membership = hrId, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(hrId))
+        server.takeRequest()
+        val hr = (session.state.value as SessionState.Active).account
+
+        server.enqueue(MockResponse().setResponseCode(503).setBody("""{"code":"email_unavailable"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.MessageEmailUnavailable), session.sendApplicationMessage(hr, application, draft))
+        val request = server.takeRequest()
+        assertEquals(sendPath, request.path)
+        assertEquals("""{"template":null,"subject":"Next step","body":"Hello","sendEmail":true}""", request.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"candidate_email_unavailable"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.MessageCandidateEmailUnavailable),
+            session.sendApplicationMessage(hr, application, MessageDraft.Template(VersionedTemplateRef(template, 2), sendEmail = true)))
+        assertEquals("""{"template":{"id":"$template","version":2},"subject":null,"body":null,"sendEmail":true}""",
+            server.takeRequest().body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(201).setBody(sent))
+        assertEquals(message, (session.sendApplicationMessage(hr, application, draft.copy(sendEmail = false)) as AuthResult.Success).value.id)
+        assertEquals("""{"template":null,"subject":"Next step","body":"Hello"}""", server.takeRequest().body.readUtf8())
+
+        for ((status, state, timestamp) in listOf(
+            Triple("pending", MessageEmailStatus.Pending, null),
+            Triple("sent", MessageEmailStatus.Sent, date),
+            Triple("failed", MessageEmailStatus.Failed, null),
+        )) {
+            server.enqueue(MockResponse().setBody(delivery(status, timestamp?.let { "\"$it\"" } ?: "null")))
+            val info = (session.messageDelivery(hr, message) as AuthResult.Success).value
+            assertEquals(state, info.email?.status)
+            assertEquals(timestamp?.let(Instant::parse), info.email?.sentAt)
+            assertEquals(deliveryPath, server.takeRequest().path)
+        }
+        server.enqueue(MockResponse().setBody(delivery("sent")))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.messageDelivery(hr, message))
+        server.takeRequest()
+    }
+
+    @Test
     fun communicationHistoryUsesPublishedRouteAndValidatesEachRole() = runTest {
         val session = login()
         val application = UUID(0, 780)
@@ -2174,7 +2233,7 @@ class AuthSessionTest {
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals(path, request.path)
-        assertEquals("""{"template":{"id":"$template","version":3}}""", request.body.readUtf8())
+        assertEquals("""{"template":{"id":"$template","version":3},"subject":null,"body":null}""", request.body.readUtf8())
         server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"candidate_account_required"}"""))
         assertEquals(AuthResult.Failure(AuthIssue.MessageCandidateAccountRequired),
             session.sendApplicationMessage(hr, application, MessageDraft.Text("Hello", "Body")))
