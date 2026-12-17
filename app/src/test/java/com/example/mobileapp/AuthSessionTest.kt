@@ -47,6 +47,10 @@ import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTemplateOrder
+import com.example.mobileapp.domain.OnboardingTemplateDraft
+import com.example.mobileapp.domain.OnboardingTemplateItem
+import com.example.mobileapp.domain.OnboardingTemplateOwner
 import com.example.mobileapp.domain.OnboardingTaskQuery
 import com.example.mobileapp.domain.OnboardingTaskOrder
 import com.example.mobileapp.domain.NewOnboardingTask
@@ -1965,6 +1969,83 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun onboardingTemplatesUseImmutableRevisionsAndVersionedApplication() = runTest {
+        val session = login()
+        val id = UUID(0, 833)
+        val onboarding = UUID(0, 834)
+        val assignee = UUID(0, 835)
+        val taskId = UUID(0, 836)
+        val timestamp = "2026-12-17T10:00:00Z"
+        val path = "/api/v1/templates/onboarding"
+        val applyPath = "/api/v1/onboardings/$onboarding/tasks/apply-template"
+        val draft = OnboardingTemplateDraft(" Start checklist ", listOf(
+            OnboardingTemplateItem(" Prepare laptop ", OnboardingTemplateOwner.HiringManager, true, "-2"),
+            OnboardingTemplateItem("Welcome", OnboardingTemplateOwner.Hr, false),
+        ))
+        val json = """{"name":"Start checklist","tasks":[{"title":"Prepare laptop","owner":"hiringManager","required":true,"dueDaysFromStart":-2},{"title":"Welcome","owner":"hr","required":false,"dueDaysFromStart":null}]}"""
+        fun template(version: Int) = """{"id":"$id","version":$version,"createdAt":"$timestamp","draft":$json}"""
+        fun active() = (session.state.value as SessionState.Active).account
+        suspend fun switch(role: String, membership: UUID) {
+            server.enqueue(tokens("onboarding-template-$role", membership = membership, role = role))
+            assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+            server.takeRequest()
+        }
+        val v1 = VersionedTemplateRef(id, 1)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.onboardingTemplates(active(), 1, "", OnboardingTemplateOrder.Recent))
+
+        switch("admin", UUID(0, 837))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.applyOnboardingTemplate(active(), onboarding, 4, v1))
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.saveOnboardingTemplate(active(), null,
+            draft.copy(tasks = listOf(draft.tasks.first().copy(dueDays = "366")))))
+        server.enqueue(MockResponse().setResponseCode(201).setBody(template(1)))
+        val created = (session.saveOnboardingTemplate(active(), null, draft) as AuthResult.Success).value
+        val create = server.takeRequest()
+        assertEquals(path, create.path)
+        assertEquals("POST", create.method)
+        assertEquals(json, create.body.readUtf8())
+        assertEquals(v1, created.ref)
+
+        server.enqueue(MockResponse().setBody(template(2)))
+        val updated = (session.saveOnboardingTemplate(active(), v1, draft) as AuthResult.Success).value
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("$path/$id", patch.path)
+        assertEquals("""{"version":1,"draft":$json}""", patch.body.readUtf8())
+        assertEquals(2, updated.ref.version)
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(AuthResult.Success(Unit), session.archiveOnboardingTemplate(active(), updated.ref))
+        val archive = server.takeRequest()
+        assertEquals("DELETE", archive.method)
+        assertEquals("$path/$id?version=2", archive.path)
+
+        switch("hr", assignee)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.saveOnboardingTemplate(active(), null, draft))
+        server.enqueue(MockResponse().setBody("""{"items":[{"id":"$id","name":"Start checklist","version":2,"updatedAt":"$timestamp"}],"page":1,"pageSize":20,"total":1}"""))
+        assertEquals(updated.ref, (session.onboardingTemplates(active(), 1, " Start ", OnboardingTemplateOrder.Oldest)
+            as AuthResult.Success).value.items.single().ref)
+        assertEquals("$path?page=1&search=Start&sort=updatedAt", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(template(1)))
+        assertEquals(AuthResult.Success(created), session.onboardingTemplate(active(), id, 1))
+        assertEquals("$path/$id?version=1", server.takeRequest().path)
+
+        val task = """{"id":"$taskId","assigneeMembershipId":"$assignee","title":"Prepare laptop","required":true,"dueDate":"2027-01-13","createdAt":"$timestamp","completedAt":null,"version":1}"""
+        val second = task.replace(taskId.toString(), UUID(0, 838).toString())
+            .replace("Prepare laptop", "Welcome").replace("\"required\":true", "\"required\":false").replace("\"2027-01-13\"", "null")
+        server.enqueue(MockResponse().setResponseCode(201).setBody(
+            """{"templateId":"$id","templateVersion":1,"onboardingVersion":5,"tasks":[$task,$second]}"""))
+        assertEquals(AuthResult.Success(Unit), session.applyOnboardingTemplate(active(), onboarding, 4, v1))
+        val sent = server.takeRequest()
+        assertEquals(applyPath, sent.path)
+        assertEquals("POST", sent.method)
+        assertEquals("""{"templateId":"$id","templateVersion":1,"onboardingVersion":4}""", sent.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"template_already_applied"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.OnboardingTemplateAlreadyApplied),
+            session.applyOnboardingTemplate(active(), onboarding, 5, v1))
+        server.takeRequest()
     }
 
     @Test

@@ -1,6 +1,6 @@
 # Интеграция с API
 
-[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer 033c3cb](https://github.com/PM7Task/TaskServer/blob/033c3cbd60dee583ec9533cc3aee36f26fb2a442/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
+[Локальный OpenAPI v1](openapi.json) побайтово совпадает со [снимком TaskServer cee159c](https://github.com/PM7Task/TaskServer/blob/cee159cf71d7973f5e035d82db1fe7741a6135b7/docs/openapi.json). [Общий контракт](SHARED_CONTRACT.md) описывает семантику. Клиентские операции сверяются со снимком и проверяются транспортными тестами.
 
 | Операция | Запрос | Результат |
 | --- | --- | --- |
@@ -174,6 +174,8 @@ HR отправляет `POST /api/v1/applications/{id}/messages` с текст�
 Кандидат читает свои записи через `GET /api/v1/me/onboarding`. Назначенные HR и руководитель читают `GET /api/v1/onboardings` и `GET /api/v1/onboardings/{id}`. Обе версии списка передают `page`, необязательные `search` и `status`, а также `sort` со значениями `startDate` или `-startDate`. Дата выхода читается как календарная дата `YYYY-MM-DD`. Служебные ответы содержат дополнительно `offerId` и `version`. Из принятого оффера можно перейти в список адаптаций текущей роли. Служебная карточка открывается из списка по `id`.
 
 HR и руководитель читают `GET /api/v1/onboardings/{id}/tasks` с `page`, `search` и `sort` (`createdAt` или `-createdAt`). HR создаёт через `POST` с `{title,assigneeMembershipId,required,dueDate?}`. Варианты ответственного берутся из назначений вакансии. `PATCH /api/v1/onboardings/{id}/tasks/{taskId}` принимает `{version,completed}`. HR может изменить задачу в доступном чек-листе, руководитель — только назначенную ему. После записи или конфликта приложение перечитывает задачу в списке и карточку адаптации. Готовность рассчитывает сервер.
+
+HR и администратор читают `GET /api/v1/templates/onboarding` и `GET /api/v1/templates/onboarding/{id}?version=N`. Администратор создаёт через `POST`, сохраняет редакцию через `PATCH` с `{version,draft}` и архивирует через `DELETE` с `version` в query. В задаче шаблона роль `owner` равна `hr` или `hiringManager`, а `dueDaysFromStart` содержит от −365 до 365 дней либо `null`. HR применяет выбранную редакцию через `POST /api/v1/onboardings/{id}/tasks/apply-template` с `{templateId,templateVersion,onboardingVersion}`. Назначения, календарные сроки и готовность вычисляет сервер. После 201, конфликта или неподтверждённого результата экран перечитывает чек-лист и карточку при возврате.
 
 Коды из приглашения и восстановления вводятся вручную. Локальная доставка требует серверной настройки `AuthDelivery__Directory`. Содержимое кодов и пароли хранятся в памяти формы. `ProblemDetails` обрабатывается по статусу, коду и ключам полей.
 

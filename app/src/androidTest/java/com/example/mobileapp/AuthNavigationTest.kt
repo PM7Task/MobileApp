@@ -141,12 +141,18 @@ import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTemplateOrder
+import com.example.mobileapp.domain.OnboardingTemplateDraft
+import com.example.mobileapp.domain.OnboardingTemplateItem
+import com.example.mobileapp.domain.OnboardingTemplate
+import com.example.mobileapp.domain.OnboardingTemplateSummary
 import com.example.mobileapp.domain.OnboardingTaskQuery
 import com.example.mobileapp.domain.OnboardingTask
 import com.example.mobileapp.domain.NewOnboardingTask
 import com.example.mobileapp.domain.OnboardingStatus
 import com.example.mobileapp.domain.StaffOnboarding
 import com.example.mobileapp.feature.onboarding.StaffOnboardingDetailScreen
+import com.example.mobileapp.feature.onboarding.OnboardingTemplateScreen
 import com.example.mobileapp.feature.onboarding.OnboardingChecklistScreen
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
@@ -1615,6 +1621,31 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun onboardingTemplateAppliesTheRevisionShownInConfirmation() {
+        val ref = VersionedTemplateRef(UUID(0, 839), 2)
+        val template = OnboardingTemplate(ref, Instant.EPOCH,
+            OnboardingTemplateDraft("Starter", listOf(OnboardingTemplateItem("Prepare laptop"))))
+        val sent = mutableListOf<VersionedTemplateRef>()
+        var returned = false
+        compose.setContent {
+            OnboardingTemplateScreen(
+                load = { AuthResult.Success(template) }, save = null, archive = null,
+                onCreated = {}, onBack = {}, onLocalPermission = {},
+                apply = { selected -> sent += selected; AuthResult.Success(Unit) },
+                onApplied = { returned = true },
+            )
+        }
+        click(R.string.onboarding_template_apply)
+        compose.onNodeWithText(context.getString(R.string.onboarding_template_confirm, "Starter", 2)).assertIsDisplayed()
+        compose.onNode(hasText(context.getString(R.string.onboarding_template_apply)) and hasClickAction() and hasAnyAncestor(isDialog()))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle {
+            assertEquals(listOf(ref), sent)
+            assertTrue(returned)
+        }
+    }
+
+    @Test
     fun onboardingChecklistRefreshesReadinessAfterCompletion() {
         val member = UUID(0, 827)
         val onboarding = Onboarding(UUID(0, 828), UUID(0, 829), "Android Engineer",
@@ -2581,6 +2612,21 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun setOnboardingTaskCompletion(accessToken: String, context: AuthContext, id: UUID, task: OnboardingTask, completed: Boolean): AuthResult<OnboardingTask> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun onboardingTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OnboardingTemplateOrder): AuthResult<AccountPage<OnboardingTemplateSummary>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun onboardingTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<OnboardingTemplate> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun saveOnboardingTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OnboardingTemplateDraft): AuthResult<OnboardingTemplate> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun archiveOnboardingTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun applyOnboardingTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int, ref: VersionedTemplateRef): AuthResult<Unit> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding> =

@@ -171,6 +171,7 @@ internal fun AuthFailure(failure: AuthResult.Failure?, onLocalPermission: () -> 
     if (failure == null) return
     val label = when (failure.issue) {
         AuthIssue.InvalidInput -> R.string.auth_invalid_input
+        AuthIssue.OnboardingTemplateAlreadyApplied -> R.string.onboarding_template_already_applied
         AuthIssue.FollowUpChanged -> R.string.follow_up_changed
         AuthIssue.InvalidCommentMention -> R.string.comment_invalid_mention
         AuthIssue.MessageCandidateAccountRequired -> R.string.message_candidate_account_required

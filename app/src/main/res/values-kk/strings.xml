@@ -926,4 +926,16 @@
     <string name="onboarding_task_complete">Орындалды деп белгілеу</string>
     <string name="onboarding_task_reopen">Қайта ашу</string>
     <string name="onboarding_task_unconfirmed">Сақтау расталмады. Жаңартылған тізімді тексеріңіз.</string>
+    <string name="onboarding_templates">Бейімделу үлгілері</string>
+    <string name="onboarding_template_detail">Тізім үлгісі</string>
+    <string name="onboarding_template_name">Үлгі атауы</string>
+    <string name="onboarding_template_offset">Жұмысқа шығу күнінен бастап күн саны</string>
+    <string name="onboarding_template_offset_value">Жұмысқа шығу күнінен бастап күн саны · %1$d</string>
+    <string name="onboarding_template_offset_range">−365 пен 365 аралығындағы күн санын енгізіңіз</string>
+    <string name="onboarding_template_remove_task">Тапсырманы үлгіден алып тастау</string>
+    <string name="onboarding_template_choose">Үлгіні таңдау</string>
+    <string name="onboarding_template_apply">Үлгіні қолдану</string>
+    <string name="onboarding_template_confirm">«%1$s» үлгісінің %2$d нұсқасындағы тапсырмалар қосылсын ба?</string>
+    <string name="onboarding_template_already_applied">Үлгінің бұл нұсқасы қолданылған</string>
+    <string name="onboarding_template_onboarding_conflict">Бейімделу жазбасы өзгерді. Тізімге оралып, деректерді тексеріңіз.</string>
 </resources>

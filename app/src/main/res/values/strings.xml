@@ -928,4 +928,16 @@
     <string name="onboarding_task_complete">Отметить выполненной</string>
     <string name="onboarding_task_reopen">Открыть повторно</string>
     <string name="onboarding_task_unconfirmed">Сохранение не подтверждено. Проверьте обновлённый чек-лист.</string>
+    <string name="onboarding_templates">Шаблоны адаптации</string>
+    <string name="onboarding_template_detail">Шаблон чек-листа</string>
+    <string name="onboarding_template_name">Название шаблона</string>
+    <string name="onboarding_template_offset">Дней от даты выхода</string>
+    <string name="onboarding_template_offset_value">Срок в днях от даты выхода · %1$d</string>
+    <string name="onboarding_template_offset_range">Допустимо от −365 до 365 дней</string>
+    <string name="onboarding_template_remove_task">Удалить задачу из шаблона</string>
+    <string name="onboarding_template_choose">Выбрать шаблон</string>
+    <string name="onboarding_template_apply">Применить шаблон</string>
+    <string name="onboarding_template_confirm">Добавить задачи из шаблона «%1$s», версия %2$d?</string>
+    <string name="onboarding_template_already_applied">Эта редакция шаблона уже применена</string>
+    <string name="onboarding_template_onboarding_conflict">Карточка адаптации изменилась. Вернитесь к чек-листу и проверьте данные.</string>
 </resources>

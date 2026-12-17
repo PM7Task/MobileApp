@@ -926,4 +926,16 @@
     <string name="onboarding_task_complete">Mark complete</string>
     <string name="onboarding_task_reopen">Reopen</string>
     <string name="onboarding_task_unconfirmed">Saving could not be confirmed. Check the refreshed checklist.</string>
+    <string name="onboarding_templates">Onboarding templates</string>
+    <string name="onboarding_template_detail">Checklist template</string>
+    <string name="onboarding_template_name">Template name</string>
+    <string name="onboarding_template_offset">Days from the start date</string>
+    <string name="onboarding_template_offset_value">Days from the start date · %1$d</string>
+    <string name="onboarding_template_offset_range">Enter −365 to 365 days</string>
+    <string name="onboarding_template_remove_task">Remove task from template</string>
+    <string name="onboarding_template_choose">Choose template</string>
+    <string name="onboarding_template_apply">Apply template</string>
+    <string name="onboarding_template_confirm">Add tasks from the %1$s template, version %2$d?</string>
+    <string name="onboarding_template_already_applied">This template revision has already been applied</string>
+    <string name="onboarding_template_onboarding_conflict">The onboarding record changed. Return to the checklist and review its details.</string>
 </resources>

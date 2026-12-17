@@ -62,6 +62,7 @@ internal fun OnboardingChecklistScreen(
     setCompletion: suspend (OnboardingTask, Boolean) -> AuthResult<OnboardingTask>,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
+    onChooseTemplate: ((Int) -> Unit)? = null,
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     var search by rememberSaveable { mutableStateOf("") }
@@ -137,6 +138,9 @@ internal fun OnboardingChecklistScreen(
                 AuthFailure(failure, onLocalPermission)
                 AuthFailure(onboardingResult as? AuthResult.Failure, onLocalPermission)
                 onboarding?.let { Text(stringResource(onboardingStatusLabel(it.summary.status))) }
+                if (canEdit && onChooseTemplate != null) {
+                    AuthButton(R.string.onboarding_template_choose, !saving) { onChooseTemplate(onboarding.version) }
+                }
                 if (canEdit && context.role == UserRole.Hr) {
                     AuthFailure(participantsResult as? AuthResult.Failure, onLocalPermission)
                     if (participants.isNotEmpty()) AuthButton(R.string.onboarding_task_add, !saving) { draft = TaskEditor() }

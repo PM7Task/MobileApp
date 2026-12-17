@@ -235,6 +235,30 @@ internal interface AuthApi {
         @Query("search") search: String?, @Query("status") status: String?, @Query("sort") sort: String):
         Response<AccountPageResponse<StaffOnboardingBody>>
 
+    @GET("api/v1/templates/onboarding")
+    suspend fun onboardingTemplates(@Header("Authorization") bearer: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<OnboardingTemplateSummaryBody>>
+
+    @GET("api/v1/templates/onboarding/{id}")
+    suspend fun onboardingTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Query("version") version: Int?): Response<OnboardingTemplateBody>
+
+    @POST("api/v1/templates/onboarding")
+    suspend fun createOnboardingTemplate(@Header("Authorization") bearer: String,
+        @Body draft: OnboardingTemplateDraftBody): Response<OnboardingTemplateBody>
+
+    @PATCH("api/v1/templates/onboarding/{id}")
+    suspend fun updateOnboardingTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body draft: UpdateOnboardingTemplateBody): Response<OnboardingTemplateBody>
+
+    @DELETE("api/v1/templates/onboarding/{id}")
+    suspend fun archiveOnboardingTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Query("version") version: Int): Response<Unit>
+
+    @POST("api/v1/onboardings/{id}/tasks/apply-template")
+    suspend fun applyOnboardingTemplate(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body template: ApplyOnboardingTemplateBody): Response<AppliedOnboardingTemplateBody>
+
     @GET("api/v1/onboardings/{id}/tasks")
     suspend fun onboardingTasks(@Header("Authorization") bearer: String, @Path("id") id: String, @Query("page") page: Int,
         @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<OnboardingTaskBody>>

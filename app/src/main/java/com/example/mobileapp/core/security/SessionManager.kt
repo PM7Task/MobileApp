@@ -25,6 +25,8 @@ import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTemplateOrder
+import com.example.mobileapp.domain.OnboardingTemplateDraft
 import com.example.mobileapp.domain.OnboardingTaskQuery
 import com.example.mobileapp.domain.OnboardingTask
 import com.example.mobileapp.domain.NewOnboardingTask
@@ -306,6 +308,21 @@ internal class SessionManager(
 
     suspend fun setOnboardingTaskCompletion(expected: Account, id: UUID, task: OnboardingTask, completed: Boolean) =
         accountContextRequest(expected) { repository.setOnboardingTaskCompletion(it, expected.context, id, task, completed) }
+
+    suspend fun onboardingTemplates(expected: Account, page: Int, search: String, order: OnboardingTemplateOrder) =
+        accountContextRequest(expected) { repository.onboardingTemplates(it, expected.context, page, search, order) }
+
+    suspend fun onboardingTemplate(expected: Account, id: UUID, version: Int?) =
+        accountContextRequest(expected) { repository.onboardingTemplate(it, expected.context, id, version) }
+
+    suspend fun saveOnboardingTemplate(expected: Account, ref: VersionedTemplateRef?, draft: OnboardingTemplateDraft) =
+        accountContextRequest(expected) { repository.saveOnboardingTemplate(it, expected.context, ref, draft) }
+
+    suspend fun archiveOnboardingTemplate(expected: Account, ref: VersionedTemplateRef) =
+        accountContextRequest(expected) { repository.archiveOnboardingTemplate(it, expected.context, ref) }
+
+    suspend fun applyOnboardingTemplate(expected: Account, id: UUID, version: Int, ref: VersionedTemplateRef) =
+        accountContextRequest(expected) { repository.applyOnboardingTemplate(it, expected.context, id, version, ref) }
 
     suspend fun staffOnboarding(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.staffOnboarding(it, expected.context, id) }

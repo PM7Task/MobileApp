@@ -41,7 +41,7 @@ internal data class SessionSummary(
 internal data class SessionPage(val items: List<SessionSummary>, val page: Int, val pageSize: Int, val total: Long)
 
 internal enum class AuthIssue {
-    InvalidInput, FollowUpChanged, InvalidCommentMention, MessageCandidateAccountRequired, MessageCandidateEmailUnavailable, MessageEmailUnavailable, MessageDirectionUnavailable, ResumeTooLarge, ResumeUnsupported, ResumeUnreadable, ResumeNotClean, ResumeSaveFailed, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
+    InvalidInput, OnboardingTemplateAlreadyApplied, FollowUpChanged, InvalidCommentMention, MessageCandidateAccountRequired, MessageCandidateEmailUnavailable, MessageEmailUnavailable, MessageDirectionUnavailable, ResumeTooLarge, ResumeUnsupported, ResumeUnreadable, ResumeNotClean, ResumeSaveFailed, RegistrationFailed, Unauthorized, ContextRequired, Forbidden, NotFound,
     RateLimited, Unavailable, Network, Unexpected, NotConfigured, LocalPermission, Storage, Conflict, DepartmentHierarchy, InvalidVacancyTransition, InvalidHiringManager,
     InvalidPublicationUrl, PublicationExists, InvalidRecruiter, ApplicationExists, IdempotencyConflict,
     RecruitingCandidateExists, InvalidPublication, MergeIdentityConflict, MergeApplicationConflict, VacancyNotOpen, InvalidPipeline, RejectionReasonRequired, AlreadyShortlisted, OfferExists, InvalidStageAssignee, InterviewScheduleConflict, InvalidInterviewParticipant, InterviewSlotTaken, InterviewSlotExists, InterviewVersionConflict, InterviewActionUnavailable, InvalidInterviewPlan, InvalidEvaluation, EvaluationExists, EvaluationIncomplete, EvaluationsMissing, InvalidAssessmentTemplate, AssessmentExists, AssessmentVersionConflict, AssessmentActionUnavailable, InvalidAssessmentAnswers, InvalidAssessmentScores,
@@ -107,6 +107,11 @@ internal interface AuthRepository {
     suspend fun onboardingTasks(accessToken: String, context: AuthContext, id: UUID, page: Int, query: OnboardingTaskQuery): AuthResult<AccountPage<OnboardingTask>>
     suspend fun createOnboardingTask(accessToken: String, context: AuthContext, id: UUID, task: NewOnboardingTask): AuthResult<OnboardingTask>
     suspend fun setOnboardingTaskCompletion(accessToken: String, context: AuthContext, id: UUID, task: OnboardingTask, completed: Boolean): AuthResult<OnboardingTask>
+    suspend fun onboardingTemplates(accessToken: String, context: AuthContext, page: Int, search: String, order: OnboardingTemplateOrder): AuthResult<AccountPage<OnboardingTemplateSummary>>
+    suspend fun onboardingTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int?): AuthResult<OnboardingTemplate>
+    suspend fun saveOnboardingTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OnboardingTemplateDraft): AuthResult<OnboardingTemplate>
+    suspend fun archiveOnboardingTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit>
+    suspend fun applyOnboardingTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int, ref: VersionedTemplateRef): AuthResult<Unit>
     suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding>
     suspend fun communicationTimeline(accessToken: String, context: AuthContext, application: UUID, page: Int,
         order: CommunicationOrder): AuthResult<AccountPage<CommunicationEvent>>

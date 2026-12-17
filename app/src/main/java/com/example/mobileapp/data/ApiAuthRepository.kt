@@ -69,6 +69,11 @@ import com.example.mobileapp.domain.CommunicationEvent
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTemplate
+import com.example.mobileapp.domain.OnboardingTemplateDraft
+import com.example.mobileapp.domain.OnboardingTemplateOrder
+import com.example.mobileapp.domain.OnboardingTemplateSummary
+import com.example.mobileapp.domain.canReadOnboardingTemplates
 import com.example.mobileapp.domain.OnboardingStatus
 import com.example.mobileapp.domain.OnboardingTask
 import com.example.mobileapp.domain.OnboardingTaskQuery
@@ -725,6 +730,67 @@ internal class ApiAuthRepository(
         }) { setOnboardingTaskCompletion(accessToken.bearer(), id.toString(), task.id.toString(), body) }
     }
 
+    override suspend fun onboardingTemplates(
+        accessToken: String, context: AuthContext, page: Int, search: String, order: OnboardingTemplateOrder,
+    ): AuthResult<AccountPage<OnboardingTemplateSummary>> {
+        if (!context.canReadOnboardingTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (page < 1 || search.length > 128 || '\u0000' in search) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: AccountPageResponse<OnboardingTemplateSummaryBody>? ->
+            body.toAccountPage(OnboardingTemplateSummaryBody::toSummary).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy { item -> item.ref.id }.size == it.items.size)
+            }
+        }) { onboardingTemplates(accessToken.bearer(), page, search.trim().takeIf(String::isNotEmpty), order.wireName) }
+    }
+
+    override suspend fun onboardingTemplate(
+        accessToken: String, context: AuthContext, id: UUID, version: Int?,
+    ): AuthResult<OnboardingTemplate> {
+        if (!context.canReadOnboardingTemplates) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || version != null && version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: OnboardingTemplateBody? ->
+            requireNotNull(body).toTemplate().also { require(it.ref.id == id && (version == null || it.ref.version == version)) }
+        }) { onboardingTemplate(accessToken.bearer(), id.toString(), version) }
+    }
+
+    override suspend fun saveOnboardingTemplate(
+        accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OnboardingTemplateDraft,
+    ): AuthResult<OnboardingTemplate> {
+        if (!context.canReadOnboardingTemplates || context.role != UserRole.Admin) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!draft.valid || ref != null && (ref.id == UUID(0, 0) || ref.version <= 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val normalized = draft.normalized()
+        val body = normalized.toBody()
+        return request(if (ref == null) 201 else 200, { response: OnboardingTemplateBody? ->
+            requireNotNull(response).toTemplate().also {
+                require(it.draft == normalized && (ref == null && it.ref.version == 1 ||
+                    ref != null && it.ref.id == ref.id && it.ref.version.toLong() == ref.version.toLong() + 1))
+            }
+        }) {
+            if (ref == null) createOnboardingTemplate(accessToken.bearer(), body)
+            else updateOnboardingTemplate(accessToken.bearer(), ref.id.toString(), UpdateOnboardingTemplateBody(ref.version, body))
+        }
+    }
+
+    override suspend fun archiveOnboardingTemplate(
+        accessToken: String, context: AuthContext, ref: VersionedTemplateRef,
+    ): AuthResult<Unit> {
+        if (!context.canReadOnboardingTemplates || context.role != UserRole.Admin) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (ref.id == UUID(0, 0) || ref.version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(204, { _: Unit? -> Unit }) { archiveOnboardingTemplate(accessToken.bearer(), ref.id.toString(), ref.version) }
+    }
+
+    override suspend fun applyOnboardingTemplate(
+        accessToken: String, context: AuthContext, id: UUID, version: Int, ref: VersionedTemplateRef,
+    ): AuthResult<Unit> {
+        if (!context.canReadStaffOnboarding || context.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || version <= 0 || ref.id == UUID(0, 0) || ref.version <= 0)
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        val body = ApplyOnboardingTemplateBody(ref.id.toString(), ref.version, version)
+        return request(201, { response: AppliedOnboardingTemplateBody? ->
+            requireNotNull(response).validate(ref, version)
+        }) { applyOnboardingTemplate(accessToken.bearer(), id.toString(), body) }
+    }
+
     override suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding> {
         if (!context.canReadStaffOnboarding) return AuthResult.Failure(AuthIssue.Forbidden)
         if (id == UUID(0, 0)) return AuthResult.Failure(AuthIssue.InvalidInput)
@@ -1230,6 +1296,7 @@ internal fun Response<*>.toFailure(problem: ProblemResponse?): AuthResult.Failur
         403 -> if (problem?.code == "context_required") AuthIssue.ContextRequired else AuthIssue.Forbidden
         404 -> AuthIssue.NotFound
         409 -> when (problem?.code) {
+            "template_already_applied" -> AuthIssue.OnboardingTemplateAlreadyApplied
             "assessment_exists" -> AuthIssue.AssessmentExists
             "evaluations_missing" -> AuthIssue.EvaluationsMissing
             "evaluation_exists" -> AuthIssue.EvaluationExists

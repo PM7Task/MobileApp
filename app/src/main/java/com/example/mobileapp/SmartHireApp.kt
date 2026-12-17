@@ -62,6 +62,9 @@ import com.example.mobileapp.feature.messages.messageTemplateRoutes
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
 import com.example.mobileapp.feature.offers.candidateOfferRoutes
 import com.example.mobileapp.feature.onboarding.onboardingRoutes
+import com.example.mobileapp.feature.onboarding.ONBOARDING_TEMPLATES
+import com.example.mobileapp.feature.onboarding.onboardingTemplateRoutes
+import com.example.mobileapp.domain.canReadOnboardingTemplates
 import com.example.mobileapp.feature.onboarding.openOnboarding
 import com.example.mobileapp.domain.canReadCandidateOnboarding
 import com.example.mobileapp.domain.canReadStaffOnboarding
@@ -450,6 +453,9 @@ private fun WorkspaceNavigation(
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
                 onCandidateMessages = if (account.context.canReadCandidateMessages) ({ navigation.open(CANDIDATE_MESSAGES) }) else null,
                 onCandidateOffers = if (account.context.role == UserRole.Candidate) ({ navigation.openCandidateOffers() }) else null,
+                onOnboardingTemplates = if (account.context.canReadOnboardingTemplates) {
+                    { navigation.open(ONBOARDING_TEMPLATES) }
+                } else null,
                 onOnboarding = if (account.context.canReadCandidateOnboarding || account.context.canReadStaffOnboarding)
                     navigation::openOnboarding else null,
                 onAssessments = if (account.context.role.canReadAssessments) ({ navigation.openAssessments() }) else null,
@@ -539,6 +545,7 @@ private fun WorkspaceNavigation(
         }
         offerTemplateRoutes(navigation, account, auth, onLocalPermission)
         messageTemplateRoutes(navigation, account, auth, onLocalPermission)
+        onboardingTemplateRoutes(navigation, account, auth, onLocalPermission)
         if (account.context.role.canReadAssessmentTemplates) {
             val canWrite = account.context.role == UserRole.Admin
             composable(ASSESSMENT_TEMPLATES) {

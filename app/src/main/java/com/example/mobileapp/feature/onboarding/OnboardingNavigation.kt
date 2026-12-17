@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.UserRole
 import com.example.mobileapp.domain.VacancyParticipant
 import com.example.mobileapp.domain.canReadCandidateOnboarding
 import com.example.mobileapp.domain.canReadStaffOnboarding
@@ -16,7 +17,7 @@ import com.example.mobileapp.feature.auth.AuthViewModel
 import java.util.UUID
 
 private const val LIST = "onboarding-list"
-private const val CHECKLIST = "onboarding-checklist"
+internal const val CHECKLIST = "onboarding-checklist"
 private const val STAFF_DETAIL = "staff-onboarding"
 
 internal fun NavController.openOnboarding() = navigate(LIST) { launchSingleTop = true }
@@ -68,6 +69,9 @@ internal fun NavGraphBuilder.onboardingRoutes(
                 createTask = { auth.createOnboardingTask(account, id, it) },
                 setCompletion = { task, completed -> auth.setOnboardingTaskCompletion(account, id, task, completed) },
                 onBack = back, onLocalPermission = onLocalPermission,
+                onChooseTemplate = if (account.context.role == UserRole.Hr) ({ version ->
+                    navigation.openOnboardingTemplatePicker(id, version)
+                }) else null,
             )
         }
     }

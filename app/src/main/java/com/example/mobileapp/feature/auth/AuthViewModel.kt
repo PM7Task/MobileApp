@@ -31,6 +31,8 @@ import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTemplateOrder
+import com.example.mobileapp.domain.OnboardingTemplateDraft
 import com.example.mobileapp.domain.OnboardingTaskQuery
 import com.example.mobileapp.domain.OnboardingTask
 import com.example.mobileapp.domain.NewOnboardingTask
@@ -303,6 +305,21 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun setOnboardingTaskCompletion(expected: Account, id: UUID, task: OnboardingTask, completed: Boolean) =
         manager.setOnboardingTaskCompletion(expected, id, task, completed)
+
+    suspend fun onboardingTemplates(expected: Account, page: Int, search: String, order: OnboardingTemplateOrder) =
+        manager.onboardingTemplates(expected, page, search, order)
+
+    suspend fun onboardingTemplate(expected: Account, id: UUID, version: Int?) =
+        manager.onboardingTemplate(expected, id, version)
+
+    suspend fun saveOnboardingTemplate(expected: Account, ref: VersionedTemplateRef?, draft: OnboardingTemplateDraft) =
+        manager.saveOnboardingTemplate(expected, ref, draft)
+
+    suspend fun archiveOnboardingTemplate(expected: Account, ref: VersionedTemplateRef) =
+        manager.archiveOnboardingTemplate(expected, ref)
+
+    suspend fun applyOnboardingTemplate(expected: Account, id: UUID, version: Int, ref: VersionedTemplateRef) =
+        manager.applyOnboardingTemplate(expected, id, version, ref)
 
     suspend fun staffOnboarding(expected: Account, id: UUID) =
         manager.staffOnboarding(expected, id)
