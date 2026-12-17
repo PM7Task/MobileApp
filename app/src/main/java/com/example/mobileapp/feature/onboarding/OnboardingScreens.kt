@@ -91,6 +91,7 @@ internal fun StaffOnboardingDetailScreen(
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
     onApplication: ((UUID) -> Unit)? = null,
+    onChecklist: (() -> Unit)? = null,
 ) {
     var revision by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { revision++ }
@@ -106,6 +107,7 @@ internal fun StaffOnboardingDetailScreen(
                 onApplication?.let { open ->
                     AuthTextAction(R.string.offer_open_application) { open(result.value.summary.applicationId) }
                 }
+                onChecklist?.let { AuthButton(R.string.onboarding_checklist, onClick = it) }
                 AuthTextAction(R.string.staff_reload) { revision++ }
             }
             is AuthResult.Failure -> {
@@ -127,7 +129,7 @@ private fun OnboardingSummary(item: Onboarding) {
     Text(stringResource(R.string.onboarding_start_date, dateFormat.format(item.startDate)))
 }
 
-private fun onboardingStatusLabel(status: OnboardingStatus): Int = when (status) {
+internal fun onboardingStatusLabel(status: OnboardingStatus): Int = when (status) {
     OnboardingStatus.Planned -> R.string.onboarding_planned
     OnboardingStatus.InProgress -> R.string.onboarding_in_progress
     OnboardingStatus.Ready -> R.string.onboarding_ready

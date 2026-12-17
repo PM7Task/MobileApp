@@ -907,4 +907,23 @@
     <string name="onboarding_started">Қызметкер жұмысқа шықты</string>
     <string name="onboarding_no_show">Қызметкер жұмысқа шықпады</string>
     <string name="onboarding_cancelled">Күші жойылды</string>
+    <string name="onboarding_checklist">Бейімделу тізімі</string>
+    <string name="onboarding_checklist_empty">Тапсырмалар табылмады</string>
+    <string name="onboarding_task_add">Тапсырма қосу</string>
+    <string name="onboarding_task_search">Тапсырмаларды іздеу</string>
+    <string name="onboarding_task_title">Тапсырма атауы</string>
+    <string name="onboarding_task_assignee">Жауапты адам</string>
+    <string name="onboarding_task_assignee_select">Жауапты адамды таңдау</string>
+    <string name="onboarding_task_assignee_value">Жауапты адам · %1$s</string>
+    <string name="onboarding_task_assignees_unavailable">Жауапты адамдар тізімі қолжетімсіз</string>
+    <string name="onboarding_task_assignee_changed">Тағайындау өзгерді. Жауапты адамды қайта таңдаңыз.</string>
+    <string name="onboarding_task_required">Міндетті тапсырма</string>
+    <string name="onboarding_task_optional">Қосымша тапсырма</string>
+    <string name="onboarding_task_due">Мерзімі, ЖЖЖЖ-АА-КК</string>
+    <string name="onboarding_task_due_value">Мерзімі · %1$s</string>
+    <string name="onboarding_task_completed">Орындалды</string>
+    <string name="onboarding_task_open">Ашық</string>
+    <string name="onboarding_task_complete">Орындалды деп белгілеу</string>
+    <string name="onboarding_task_reopen">Қайта ашу</string>
+    <string name="onboarding_task_unconfirmed">Сақтау расталмады. Жаңартылған тізімді тексеріңіз.</string>
 </resources>

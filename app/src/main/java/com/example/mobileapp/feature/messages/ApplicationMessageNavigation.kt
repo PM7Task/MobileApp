@@ -7,7 +7,7 @@ import androidx.navigation.compose.composable
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.AuthResult
-import com.example.mobileapp.domain.CommentParticipant
+import com.example.mobileapp.domain.VacancyParticipant
 import com.example.mobileapp.domain.canReadApplicationComments
 import com.example.mobileapp.domain.canReadCommunicationTimeline
 import com.example.mobileapp.domain.canReadCandidateMessages
@@ -97,7 +97,7 @@ internal fun NavGraphBuilder.applicationCommentRoutes(
     navigation: NavController,
     account: Account,
     auth: AuthViewModel,
-    loadParticipants: (suspend (UUID) -> AuthResult<List<CommentParticipant>>)?,
+    loadParticipants: (suspend (UUID) -> AuthResult<List<VacancyParticipant>>)?,
     onLocalPermission: () -> Unit,
 ) {
     if (!account.context.canReadApplicationComments) return

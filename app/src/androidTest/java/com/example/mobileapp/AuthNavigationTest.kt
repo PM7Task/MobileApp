@@ -141,9 +141,13 @@ import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTaskQuery
+import com.example.mobileapp.domain.OnboardingTask
+import com.example.mobileapp.domain.NewOnboardingTask
 import com.example.mobileapp.domain.OnboardingStatus
 import com.example.mobileapp.domain.StaffOnboarding
 import com.example.mobileapp.feature.onboarding.StaffOnboardingDetailScreen
+import com.example.mobileapp.feature.onboarding.OnboardingChecklistScreen
 import com.example.mobileapp.domain.MessageDirection
 import com.example.mobileapp.domain.MessageDraft
 import com.example.mobileapp.domain.MessageQuery
@@ -151,7 +155,7 @@ import com.example.mobileapp.feature.messages.ApplicationMessagesScreen
 import com.example.mobileapp.feature.messages.MessageFollowUpScreen
 import com.example.mobileapp.feature.messages.CommunicationTimelineScreen
 import com.example.mobileapp.feature.messages.ApplicationCommentsScreen
-import com.example.mobileapp.domain.CommentParticipant
+import com.example.mobileapp.domain.VacancyParticipant
 import com.example.mobileapp.domain.MessageTemplate
 import com.example.mobileapp.domain.MessageTemplateDraft
 import com.example.mobileapp.domain.MessageTemplateOrder
@@ -1611,6 +1615,38 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun onboardingChecklistRefreshesReadinessAfterCompletion() {
+        val member = UUID(0, 827)
+        val onboarding = Onboarding(UUID(0, 828), UUID(0, 829), "Android Engineer",
+            java.time.LocalDate.of(2027, 1, 15), OnboardingStatus.InProgress, Instant.EPOCH)
+        var task = OnboardingTask(UUID(0, 830), member, "Prepare laptop", true, null, Instant.EPOCH, null, 1)
+        val changes = mutableListOf<Boolean>()
+        compose.setContent {
+            OnboardingChecklistScreen(
+                context = AuthContext(UUID(0, 831), member, UserRole.HiringManager, emptySet()),
+                loadOnboarding = {
+                    val status = if (task.completedAt == null) OnboardingStatus.InProgress else OnboardingStatus.Ready
+                    AuthResult.Success(StaffOnboarding(onboarding.copy(status = status), UUID(0, 832), task.version + 1))
+                },
+                loadTasks = { page, _ -> AuthResult.Success(AccountPage(listOf(task), page, 20, 1)) },
+                loadParticipants = null,
+                createTask = { AuthResult.Failure(AuthIssue.Forbidden) },
+                setCompletion = { item, completed ->
+                    changes += completed
+                    task = item.copy(version = item.version + 1, completedAt = Instant.EPOCH)
+                    AuthResult.Success(task)
+                },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        text(R.string.onboarding_task_add).assertDoesNotExist()
+        click(R.string.onboarding_task_complete)
+        text(R.string.onboarding_ready).performScrollTo().assertIsDisplayed()
+        text(R.string.onboarding_task_reopen).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(true), changes) }
+    }
+
+    @Test
     fun staffOnboardingCardShowsReadinessAndOpensApplication() {
         val application = UUID(0, 802)
         val item = StaffOnboarding(
@@ -1712,7 +1748,7 @@ class AuthNavigationTest {
         compose.setContent {
             ApplicationCommentsScreen(
                 load = { page, _ -> AuthResult.Success(AccountPage(emptyList(), page, 20, 0)) },
-                loadParticipants = { AuthResult.Success(listOf(CommentParticipant(recruiter, UserRole.Hr))) },
+                loadParticipants = { AuthResult.Success(listOf(VacancyParticipant(recruiter, UserRole.Hr))) },
                 create = { draft -> drafts += draft; AuthResult.Failure(AuthIssue.InvalidCommentMention) },
                 onBack = {}, onLocalPermission = {},
             )
@@ -2536,6 +2572,15 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun staffOnboardings(accessToken: String, context: AuthContext, page: Int, query: OnboardingQuery): AuthResult<AccountPage<StaffOnboarding>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun onboardingTasks(accessToken: String, context: AuthContext, id: UUID, page: Int, query: OnboardingTaskQuery): AuthResult<AccountPage<OnboardingTask>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun createOnboardingTask(accessToken: String, context: AuthContext, id: UUID, task: NewOnboardingTask): AuthResult<OnboardingTask> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun setOnboardingTaskCompletion(accessToken: String, context: AuthContext, id: UUID, task: OnboardingTask, completed: Boolean): AuthResult<OnboardingTask> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding> =

@@ -34,4 +34,27 @@ internal data class Onboarding(
     val status: OnboardingStatus, val createdAt: Instant,
 )
 
+internal val OnboardingStatus.canEditChecklist: Boolean
+    get() = this == OnboardingStatus.Planned || this == OnboardingStatus.InProgress || this == OnboardingStatus.Ready
+
+internal enum class OnboardingTaskOrder(val wireName: String) {
+    Oldest("createdAt"), Latest("-createdAt"),
+}
+
+internal data class OnboardingTaskQuery(val search: String = "", val order: OnboardingTaskOrder = OnboardingTaskOrder.Oldest) {
+    val valid: Boolean get() = search.length <= 128 && '\u0000' !in search
+}
+
+internal data class OnboardingTask(
+    val id: UUID, val assigneeMembershipId: UUID, val title: String, val required: Boolean, val dueDate: LocalDate?,
+    val createdAt: Instant, val completedAt: Instant?, val version: Int,
+) {
+    fun canChangeCompletion(context: AuthContext): Boolean = context.canReadStaffOnboarding &&
+        (context.role == UserRole.Hr || context.membershipId == assigneeMembershipId)
+}
+
+internal data class NewOnboardingTask(val title: String, val assignee: UUID, val required: Boolean, val dueDate: LocalDate?) {
+    val valid: Boolean get() = validMessageSubject(title) && assignee != UUID(0, 0) && (dueDate == null || dueDate.year in 1..9999)
+}
+
 internal data class StaffOnboarding(val summary: Onboarding, val offerId: UUID, val version: Int)

@@ -17,12 +17,3 @@ internal data class CommentDraft(val body: String = "", val mentions: Set<UUID> 
     val valid: Boolean get() = body.length <= MAX_COMMENT_LENGTH && validMessageBody(body) &&
         mentions.size <= 10 && UUID(0, 0) !in mentions
 }
-
-internal data class CommentParticipant(val id: UUID, val role: UserRole)
-
-internal fun StaffVacancyDetails.commentParticipants(): List<CommentParticipant> {
-    val manager = managerMembershipId?.let { CommentParticipant(it, UserRole.HiringManager) }
-    val recruiter = (owners - listOfNotNull(managerMembershipId).toSet()).singleOrNull()
-        ?.let { CommentParticipant(it, UserRole.Hr) }
-    return listOfNotNull(recruiter, manager)
-}

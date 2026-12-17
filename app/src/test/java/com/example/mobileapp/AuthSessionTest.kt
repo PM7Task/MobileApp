@@ -47,6 +47,9 @@ import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTaskQuery
+import com.example.mobileapp.domain.OnboardingTaskOrder
+import com.example.mobileapp.domain.NewOnboardingTask
 import com.example.mobileapp.domain.OnboardingStatus
 import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.AccountNotification
@@ -1962,6 +1965,62 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun onboardingChecklistUsesServerAssignmentsAndOptimisticVersions() = runTest {
+        val session = login()
+        val id = UUID(0, 820)
+        val member = UUID(0, 821)
+        val hrId = UUID(0, 822)
+        val taskId = UUID(0, 823)
+        val path = "/api/v1/onboardings/$id/tasks"
+        val date = java.time.LocalDate.of(2027, 1, 15)
+        val draft = NewOnboardingTask(" Prepare laptop ", member, true, date)
+        val timestamp = "2026-12-17T10:00:00Z"
+        fun task(version: Int, completedAt: String = "null") =
+            """{"id":"$taskId","assigneeMembershipId":"$member","title":"Prepare laptop","required":true,"dueDate":"$date","createdAt":"$timestamp","completedAt":$completedAt,"version":$version}"""
+        fun active() = (session.state.value as SessionState.Active).account
+        suspend fun switch(role: String, membership: UUID) {
+            server.enqueue(tokens("checklist-$role", membership = membership, role = role))
+            assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+            server.takeRequest()
+        }
+
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.onboardingTasks(active(), id, 1, OnboardingTaskQuery()))
+        switch("hr", hrId)
+        server.enqueue(MockResponse().setResponseCode(201).setBody(task(1)))
+        val created = (session.createOnboardingTask(active(), id, draft) as AuthResult.Success).value
+        val post = server.takeRequest()
+        assertEquals(path, post.path)
+        assertEquals("POST", post.method)
+        assertEquals("""{"title":"Prepare laptop","assigneeMembershipId":"$member","required":true,"dueDate":"$date"}""", post.body.readUtf8())
+
+        switch("hiringManager", member)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.createOnboardingTask(active(), id, draft))
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden),
+            session.setOnboardingTaskCompletion(active(), id, created.copy(assigneeMembershipId = hrId), true))
+        server.enqueue(MockResponse().setBody("""{"items":[${task(1)}],"page":2,"pageSize":20,"total":21}"""))
+        val listed = (session.onboardingTasks(active(), id, 2, OnboardingTaskQuery(" laptop ", OnboardingTaskOrder.Latest))
+            as AuthResult.Success).value.items.single()
+        assertEquals(created, listed)
+        assertEquals("$path?page=2&search=laptop&sort=-createdAt", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody(task(2, "\"$timestamp\"")))
+        val completed = (session.setOnboardingTaskCompletion(active(), id, listed, true) as AuthResult.Success).value
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("$path/$taskId", patch.path)
+        assertEquals("""{"version":1,"completed":true}""", patch.body.readUtf8())
+        assertEquals(Instant.parse(timestamp), completed.completedAt)
+
+        server.enqueue(MockResponse().setBody(task(3)))
+        val reopened = (session.setOnboardingTaskCompletion(active(), id, completed, false) as AuthResult.Success).value
+        assertEquals(null, reopened.completedAt)
+        assertEquals("""{"version":2,"completed":false}""", server.takeRequest().body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), session.setOnboardingTaskCompletion(active(), id, listed, true))
+        server.takeRequest()
     }
 
     @Test

@@ -52,7 +52,8 @@ import com.example.mobileapp.feature.messages.openCommunicationTimeline
 import com.example.mobileapp.domain.canReadCommunicationTimeline
 import com.example.mobileapp.feature.messages.openApplicationComments
 import com.example.mobileapp.domain.canReadApplicationComments
-import com.example.mobileapp.domain.commentParticipants
+import com.example.mobileapp.domain.assignedParticipants
+import com.example.mobileapp.domain.VacancyParticipant
 import com.example.mobileapp.feature.messages.openRecruiterMessages
 import com.example.mobileapp.feature.messages.openMessageFollowUp
 import com.example.mobileapp.domain.MessageRef
@@ -362,6 +363,18 @@ private fun WorkspaceNavigation(
         )
         val canReadStaffApplications = staffScope?.canBrowse == true && staffApplications != null
         val canReadDirectory = staffScope?.role == UserRole.Hr && recruitingDirectory != null && staffApplications != null
+        val loadAssignedParticipants: (suspend (UUID) -> AuthResult<List<VacancyParticipant>>)? =
+            if (staffScope?.canBrowse == true && staffApplications != null && staffVacancies != null) {
+                { id ->
+                    when (val application = staffApplications.detail(staffScope, id)) {
+                        is AuthResult.Failure -> application
+                        is AuthResult.Success -> when (val vacancy = staffVacancies.detail(staffScope, application.value.vacancyId)) {
+                            is AuthResult.Failure -> vacancy
+                            is AuthResult.Success -> AuthResult.Success(vacancy.value.assignedParticipants())
+                        }
+                    }
+                }
+            } else null
         staffVacancyRoutes(navigation, staffVacancies, staffScope, auth, onLocalPermission, staffApplications, canReadDirectory)
         if (staffScope?.canReadTemplates == true && staffVacancies != null) {
             pipelineTemplateRoutes(navigation, staffScope, staffVacancies, onLocalPermission)
@@ -380,15 +393,7 @@ private fun WorkspaceNavigation(
                 onScheduleInterview = { id -> navigation.open("$SCHEDULE_INTERVIEW/$id") })
             applicationCommentRoutes(
                 navigation, account, auth,
-                loadParticipants = if (staffVacancies == null) null else ({ id ->
-                    when (val application = staffApplications.detail(staffScope, id)) {
-                        is AuthResult.Failure -> application
-                        is AuthResult.Success -> when (val vacancy = staffVacancies.detail(staffScope, application.value.vacancyId)) {
-                            is AuthResult.Failure -> vacancy
-                            is AuthResult.Success -> AuthResult.Success(vacancy.value.commentParticipants())
-                        }
-                    }
-                }),
+                loadParticipants = loadAssignedParticipants,
                 onLocalPermission = onLocalPermission,
             )
             if (staffScope.role == UserRole.Hr) composable("$SCHEDULE_INTERVIEW/{id}") { entry ->
@@ -411,7 +416,8 @@ private fun WorkspaceNavigation(
                 loadVacancies = staffVacancies?.let { model -> { page -> model.list(staffScope, StaffVacancyQuery(), page) } },
             )
         }
-        onboardingRoutes(navigation, account, auth, candidateApplications != null, canReadStaffApplications, onLocalPermission)
+        onboardingRoutes(navigation, account, auth, candidateApplications != null, canReadStaffApplications, onLocalPermission,
+            loadParticipants = loadAssignedParticipants)
         candidateOfferRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
         applicationMessageRoutes(navigation, account, auth, candidateApplications != null, onLocalPermission)
         communicationTimelineRoutes(navigation, account, auth, onLocalPermission)

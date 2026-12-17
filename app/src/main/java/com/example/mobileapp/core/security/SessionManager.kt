@@ -25,6 +25,9 @@ import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTaskQuery
+import com.example.mobileapp.domain.OnboardingTask
+import com.example.mobileapp.domain.NewOnboardingTask
 import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.MessageTemplateDraft
@@ -294,6 +297,15 @@ internal class SessionManager(
 
     suspend fun staffOnboardings(expected: Account, page: Int, query: OnboardingQuery) =
         accountContextRequest(expected) { repository.staffOnboardings(it, expected.context, page, query) }
+
+    suspend fun onboardingTasks(expected: Account, id: UUID, page: Int, query: OnboardingTaskQuery) =
+        accountContextRequest(expected) { repository.onboardingTasks(it, expected.context, id, page, query) }
+
+    suspend fun createOnboardingTask(expected: Account, id: UUID, task: NewOnboardingTask) =
+        accountContextRequest(expected) { repository.createOnboardingTask(it, expected.context, id, task) }
+
+    suspend fun setOnboardingTaskCompletion(expected: Account, id: UUID, task: OnboardingTask, completed: Boolean) =
+        accountContextRequest(expected) { repository.setOnboardingTaskCompletion(it, expected.context, id, task, completed) }
 
     suspend fun staffOnboarding(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.staffOnboarding(it, expected.context, id) }

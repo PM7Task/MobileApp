@@ -70,6 +70,9 @@ import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
 import com.example.mobileapp.domain.OnboardingStatus
+import com.example.mobileapp.domain.OnboardingTask
+import com.example.mobileapp.domain.OnboardingTaskQuery
+import com.example.mobileapp.domain.NewOnboardingTask
 import com.example.mobileapp.domain.StaffOnboarding
 import com.example.mobileapp.domain.canReadCandidateOnboarding
 import com.example.mobileapp.domain.canReadStaffOnboarding
@@ -677,6 +680,49 @@ internal class ApiAuthRepository(
                 it.validateOnboardings(page, query, { row -> row.summary.id }, { row -> row.summary.status })
             }
         }) { staffOnboardings(accessToken.bearer(), page, search, query.status?.wireName, query.order.wireName) }
+    }
+
+    override suspend fun onboardingTasks(
+        accessToken: String, context: AuthContext, id: UUID, page: Int, query: OnboardingTaskQuery,
+    ): AuthResult<AccountPage<OnboardingTask>> {
+        if (!context.canReadStaffOnboarding) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || page < 1 || !query.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val search = query.search.trim().takeIf(String::isNotEmpty)
+        return request(200, { body: AccountPageResponse<OnboardingTaskBody>? ->
+            body.toAccountPage(OnboardingTaskBody::toTask).also {
+                require(it.page == page && it.items.size <= it.pageSize && it.total >= it.items.size &&
+                    it.items.distinctBy(OnboardingTask::id).size == it.items.size)
+            }
+        }) { onboardingTasks(accessToken.bearer(), id.toString(), page, search, query.order.wireName) }
+    }
+
+    override suspend fun createOnboardingTask(
+        accessToken: String, context: AuthContext, id: UUID, task: NewOnboardingTask,
+    ): AuthResult<OnboardingTask> {
+        if (!context.canReadStaffOnboarding || context.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || !task.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val body = CreateOnboardingTaskBody(task.title.trim(), task.assignee.toString(), task.required, task.dueDate?.toString())
+        return request(201, { response: OnboardingTaskBody? ->
+            requireNotNull(response).toTask().also {
+                require(it.version == 1 && it.completedAt == null && it.title == body.title &&
+                    it.assigneeMembershipId == task.assignee && it.required == task.required && it.dueDate == task.dueDate)
+            }
+        }) { createOnboardingTask(accessToken.bearer(), id.toString(), body) }
+    }
+
+    override suspend fun setOnboardingTaskCompletion(
+        accessToken: String, context: AuthContext, id: UUID, task: OnboardingTask, completed: Boolean,
+    ): AuthResult<OnboardingTask> {
+        if (!task.canChangeCompletion(context)) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (id == UUID(0, 0) || task.id == UUID(0, 0) || task.version < 1) return AuthResult.Failure(AuthIssue.InvalidInput)
+        val expectedVersion = task.version.toLong() + if (completed != (task.completedAt != null)) 1 else 0
+        val body = CompleteOnboardingTaskBody(task.version, completed)
+        return request(200, { response: OnboardingTaskBody? ->
+            requireNotNull(response).toTask().also {
+                require(it.version.toLong() == expectedVersion && (it.completedAt != null) == completed &&
+                    it.copy(version = task.version, completedAt = task.completedAt) == task)
+            }
+        }) { setOnboardingTaskCompletion(accessToken.bearer(), id.toString(), task.id.toString(), body) }
     }
 
     override suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding> {

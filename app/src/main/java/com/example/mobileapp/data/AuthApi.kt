@@ -235,6 +235,18 @@ internal interface AuthApi {
         @Query("search") search: String?, @Query("status") status: String?, @Query("sort") sort: String):
         Response<AccountPageResponse<StaffOnboardingBody>>
 
+    @GET("api/v1/onboardings/{id}/tasks")
+    suspend fun onboardingTasks(@Header("Authorization") bearer: String, @Path("id") id: String, @Query("page") page: Int,
+        @Query("search") search: String?, @Query("sort") sort: String): Response<AccountPageResponse<OnboardingTaskBody>>
+
+    @POST("api/v1/onboardings/{id}/tasks")
+    suspend fun createOnboardingTask(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body task: CreateOnboardingTaskBody): Response<OnboardingTaskBody>
+
+    @PATCH("api/v1/onboardings/{id}/tasks/{taskId}")
+    suspend fun setOnboardingTaskCompletion(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Path("taskId") task: String, @Body completion: CompleteOnboardingTaskBody): Response<OnboardingTaskBody>
+
     @GET("api/v1/onboardings/{id}")
     suspend fun staffOnboarding(@Header("Authorization") bearer: String, @Path("id") id: String): Response<StaffOnboardingBody>
 

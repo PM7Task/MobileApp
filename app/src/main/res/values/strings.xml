@@ -909,4 +909,23 @@
     <string name="onboarding_started">Сотрудник вышел</string>
     <string name="onboarding_no_show">Сотрудник не вышел</string>
     <string name="onboarding_cancelled">Отменена</string>
+    <string name="onboarding_checklist">Чек-лист адаптации</string>
+    <string name="onboarding_checklist_empty">Задачи не найдены</string>
+    <string name="onboarding_task_add">Добавить задачу</string>
+    <string name="onboarding_task_search">Поиск по задачам</string>
+    <string name="onboarding_task_title">Название задачи</string>
+    <string name="onboarding_task_assignee">Ответственный</string>
+    <string name="onboarding_task_assignee_select">Выбрать ответственного</string>
+    <string name="onboarding_task_assignee_value">Ответственный · %1$s</string>
+    <string name="onboarding_task_assignees_unavailable">Список ответственных недоступен</string>
+    <string name="onboarding_task_assignee_changed">Назначение изменилось. Выберите ответственного ещё раз.</string>
+    <string name="onboarding_task_required">Обязательная задача</string>
+    <string name="onboarding_task_optional">Необязательная задача</string>
+    <string name="onboarding_task_due">Срок, ГГГГ-ММ-ДД</string>
+    <string name="onboarding_task_due_value">Срок · %1$s</string>
+    <string name="onboarding_task_completed">Выполнена</string>
+    <string name="onboarding_task_open">Открыта</string>
+    <string name="onboarding_task_complete">Отметить выполненной</string>
+    <string name="onboarding_task_reopen">Открыть повторно</string>
+    <string name="onboarding_task_unconfirmed">Сохранение не подтверждено. Проверьте обновлённый чек-лист.</string>
 </resources>

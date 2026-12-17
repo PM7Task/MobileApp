@@ -907,4 +907,23 @@
     <string name="onboarding_started">Started</string>
     <string name="onboarding_no_show">No-show</string>
     <string name="onboarding_cancelled">Cancelled</string>
+    <string name="onboarding_checklist">Onboarding checklist</string>
+    <string name="onboarding_checklist_empty">No tasks found</string>
+    <string name="onboarding_task_add">Add task</string>
+    <string name="onboarding_task_search">Search tasks</string>
+    <string name="onboarding_task_title">Task title</string>
+    <string name="onboarding_task_assignee">Assignee</string>
+    <string name="onboarding_task_assignee_select">Choose assignee</string>
+    <string name="onboarding_task_assignee_value">Assignee · %1$s</string>
+    <string name="onboarding_task_assignees_unavailable">Assignees are unavailable</string>
+    <string name="onboarding_task_assignee_changed">The assignment changed. Select an assignee again.</string>
+    <string name="onboarding_task_required">Required task</string>
+    <string name="onboarding_task_optional">Optional task</string>
+    <string name="onboarding_task_due">Due date, YYYY-MM-DD</string>
+    <string name="onboarding_task_due_value">Due · %1$s</string>
+    <string name="onboarding_task_completed">Completed</string>
+    <string name="onboarding_task_open">Open</string>
+    <string name="onboarding_task_complete">Mark complete</string>
+    <string name="onboarding_task_reopen">Reopen</string>
+    <string name="onboarding_task_unconfirmed">Saving could not be confirmed. Check the refreshed checklist.</string>
 </resources>

@@ -31,6 +31,9 @@ import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingTaskQuery
+import com.example.mobileapp.domain.OnboardingTask
+import com.example.mobileapp.domain.NewOnboardingTask
 import com.example.mobileapp.domain.MessageRef
 import com.example.mobileapp.domain.FollowUpChange
 import com.example.mobileapp.domain.MessageTemplateDraft
@@ -291,6 +294,15 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun staffOnboardings(expected: Account, page: Int, query: OnboardingQuery) =
         manager.staffOnboardings(expected, page, query)
+
+    suspend fun onboardingTasks(expected: Account, id: UUID, page: Int, query: OnboardingTaskQuery) =
+        manager.onboardingTasks(expected, id, page, query)
+
+    suspend fun createOnboardingTask(expected: Account, id: UUID, task: NewOnboardingTask) =
+        manager.createOnboardingTask(expected, id, task)
+
+    suspend fun setOnboardingTaskCompletion(expected: Account, id: UUID, task: OnboardingTask, completed: Boolean) =
+        manager.setOnboardingTaskCompletion(expected, id, task, completed)
 
     suspend fun staffOnboarding(expected: Account, id: UUID) =
         manager.staffOnboarding(expected, id)

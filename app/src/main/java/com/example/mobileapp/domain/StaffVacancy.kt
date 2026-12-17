@@ -53,6 +53,15 @@ internal data class StaffVacancySummary(
     val departmentId: UUID?,
 )
 
+internal data class VacancyParticipant(val id: UUID, val role: UserRole)
+
+internal fun StaffVacancyDetails.assignedParticipants(): List<VacancyParticipant> {
+    val manager = managerMembershipId?.let { VacancyParticipant(it, UserRole.HiringManager) }
+    val recruiter = (owners - listOfNotNull(managerMembershipId).toSet()).singleOrNull()
+        ?.let { VacancyParticipant(it, UserRole.Hr) }
+    return listOfNotNull(recruiter, manager)
+}
+
 internal data class StaffVacancyDetails(
     val summary: StaffVacancySummary,
     val content: VacancyDetails,

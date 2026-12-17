@@ -33,7 +33,7 @@ import com.example.mobileapp.domain.ApplicationComment
 import com.example.mobileapp.domain.AuthIssue
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.CommentDraft
-import com.example.mobileapp.domain.CommentParticipant
+import com.example.mobileapp.domain.VacancyParticipant
 import com.example.mobileapp.domain.MAX_COMMENT_LENGTH
 import com.example.mobileapp.domain.MessageOrder
 import com.example.mobileapp.domain.MessageQuery
@@ -52,7 +52,7 @@ import java.util.UUID
 @Composable
 internal fun ApplicationCommentsScreen(
     load: suspend (Int, MessageQuery) -> AuthResult<AccountPage<ApplicationComment>>,
-    loadParticipants: (suspend () -> AuthResult<List<CommentParticipant>>)?,
+    loadParticipants: (suspend () -> AuthResult<List<VacancyParticipant>>)?,
     create: suspend (CommentDraft) -> AuthResult<ApplicationComment>,
     onBack: () -> Unit,
     onLocalPermission: () -> Unit,
@@ -62,7 +62,7 @@ internal fun ApplicationCommentsScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     BackHandler(model.busy) {}
     val participants = key(model.participantsRevision) {
-        val result by produceState<AuthResult<List<CommentParticipant>>?>(null) {
+        val result by produceState<AuthResult<List<VacancyParticipant>>?>(null) {
             value = loadParticipants?.invoke()
         }
         result
@@ -151,11 +151,11 @@ internal fun ApplicationCommentsScreen(
     )
 }
 
-private val CommentParticipant.label: Int
+private val VacancyParticipant.label: Int
     get() = if (role == UserRole.Hr) R.string.comment_recruiter else R.string.comment_manager
 
 @Composable
-private fun participantName(id: UUID, choices: List<CommentParticipant>): String =
+private fun participantName(id: UUID, choices: List<VacancyParticipant>): String =
     choices.firstOrNull { it.id == id }?.let { stringResource(it.label) } ?: id.toString()
 
 internal class ApplicationCommentsViewModel : ViewModel() {

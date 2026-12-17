@@ -5,6 +5,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.Account
+import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.VacancyParticipant
 import com.example.mobileapp.domain.canReadCandidateOnboarding
 import com.example.mobileapp.domain.canReadStaffOnboarding
 import com.example.mobileapp.domain.parseUuid
@@ -14,6 +16,7 @@ import com.example.mobileapp.feature.auth.AuthViewModel
 import java.util.UUID
 
 private const val LIST = "onboarding-list"
+private const val CHECKLIST = "onboarding-checklist"
 private const val STAFF_DETAIL = "staff-onboarding"
 
 internal fun NavController.openOnboarding() = navigate(LIST) { launchSingleTop = true }
@@ -23,6 +26,7 @@ internal fun NavController.openStaffOnboarding(id: UUID) = navigate("$STAFF_DETA
 internal fun NavGraphBuilder.onboardingRoutes(
     navigation: NavController, account: Account, auth: AuthViewModel,
     canOpenCandidateApplication: Boolean, canOpenStaffApplication: Boolean, onLocalPermission: () -> Unit,
+    loadParticipants: (suspend (UUID) -> AuthResult<List<VacancyParticipant>>)? = null,
 ) {
     val back: () -> Unit = { navigation.popBackStack() }
     if (account.context.canReadCandidateOnboarding) {
@@ -51,6 +55,19 @@ internal fun NavGraphBuilder.onboardingRoutes(
                 load = { auth.staffOnboarding(account, id) },
                 onBack = back, onLocalPermission = onLocalPermission,
                 onApplication = if (canOpenStaffApplication) navigation::openStaffApplication else null,
+                onChecklist = { navigation.navigate("$CHECKLIST/$id") { launchSingleTop = true } },
+            )
+        }
+        composable("$CHECKLIST/{id}") { entry ->
+            val id = entry.arguments?.getString("id")?.let { runCatching { parseUuid(it) }.getOrNull() }
+            if (id != null) OnboardingChecklistScreen(
+                context = account.context,
+                loadOnboarding = { auth.staffOnboarding(account, id) },
+                loadTasks = { page, query -> auth.onboardingTasks(account, id, page, query) },
+                loadParticipants = loadParticipants,
+                createTask = { auth.createOnboardingTask(account, id, it) },
+                setCompletion = { task, completed -> auth.setOnboardingTaskCompletion(account, id, task, completed) },
+                onBack = back, onLocalPermission = onLocalPermission,
             )
         }
     }
