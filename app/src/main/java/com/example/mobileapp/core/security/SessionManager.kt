@@ -25,6 +25,8 @@ import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingDetailsChanges
+import com.example.mobileapp.domain.StaffOnboarding
 import com.example.mobileapp.domain.OnboardingTemplateOrder
 import com.example.mobileapp.domain.OnboardingTemplateDraft
 import com.example.mobileapp.domain.OnboardingTaskQuery
@@ -323,6 +325,9 @@ internal class SessionManager(
 
     suspend fun applyOnboardingTemplate(expected: Account, id: UUID, version: Int, ref: VersionedTemplateRef) =
         accountContextRequest(expected) { repository.applyOnboardingTemplate(it, expected.context, id, version, ref) }
+
+    suspend fun updateOnboarding(expected: Account, source: StaffOnboarding, changes: OnboardingDetailsChanges) =
+        accountContextRequest(expected) { repository.updateOnboarding(it, expected.context, source, changes) }
 
     suspend fun staffOnboarding(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.staffOnboarding(it, expected.context, id) }

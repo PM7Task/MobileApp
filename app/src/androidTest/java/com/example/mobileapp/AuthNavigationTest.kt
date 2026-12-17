@@ -141,6 +141,8 @@ import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingContact
+import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.OnboardingTemplateOrder
 import com.example.mobileapp.domain.OnboardingTemplateDraft
 import com.example.mobileapp.domain.OnboardingTemplateItem
@@ -1678,6 +1680,32 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun onboardingDetailsEditorClearsContactsWithoutChangingTheDate() {
+        val item = StaffOnboarding(
+            Onboarding(UUID(0, 840), UUID(0, 841), "Android Engineer", java.time.LocalDate.of(2027, 1, 15),
+                OnboardingStatus.Ready, Instant.EPOCH, listOf(OnboardingContact("HR", "hr@example.invalid"))),
+            UUID(0, 842), 2,
+        )
+        val writes = mutableListOf<OnboardingDetailsChanges>()
+        compose.setContent {
+            StaffOnboardingDetailScreen(
+                load = { AuthResult.Success(item) }, onBack = {}, onLocalPermission = {},
+                update = { source, changes ->
+                    writes += changes
+                    AuthResult.Success(source.copy(summary = source.summary.copy(contacts = changes.contacts.orEmpty()), version = 3))
+                },
+            )
+        }
+        compose.onNodeWithText("hr@example.invalid").assertIsDisplayed()
+        click(R.string.onboarding_edit_details)
+        text(R.string.profile_save).assertIsNotEnabled()
+        click(R.string.onboarding_remove_contact)
+        click(R.string.profile_save)
+        compose.onNodeWithText("hr@example.invalid").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(OnboardingDetailsChanges(contacts = emptyList())), writes) }
+    }
+
+    @Test
     fun staffOnboardingCardShowsReadinessAndOpensApplication() {
         val application = UUID(0, 802)
         val item = StaffOnboarding(
@@ -2628,6 +2656,9 @@ class AuthNavigationTest {
 
         override suspend fun applyOnboardingTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int, ref: VersionedTemplateRef): AuthResult<Unit> =
             AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun updateOnboarding(accessToken: String, context: AuthContext, source: StaffOnboarding,
+            changes: OnboardingDetailsChanges): AuthResult<StaffOnboarding> = AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding> =
             AuthResult.Failure(AuthIssue.Unexpected)

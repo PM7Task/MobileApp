@@ -938,4 +938,15 @@
     <string name="onboarding_template_confirm">Add tasks from the %1$s template, version %2$d?</string>
     <string name="onboarding_template_already_applied">This template revision has already been applied</string>
     <string name="onboarding_template_onboarding_conflict">The onboarding record changed. Return to the checklist and review its details.</string>
+    <string name="onboarding_contacts">Start contacts</string>
+    <string name="onboarding_edit_details">Edit start date and contacts</string>
+    <string name="onboarding_edit_date">Planned start date, YYYY-MM-DD</string>
+    <string name="onboarding_date_invalid">Enter a date in YYYY-MM-DD format.</string>
+    <string name="onboarding_contact_name">Contact name</string>
+    <string name="onboarding_contact_invalid">Enter a name and a valid email or phone number.</string>
+    <string name="onboarding_add_contact">Add contact</string>
+    <string name="onboarding_remove_contact">Remove contact</string>
+    <string name="onboarding_details_conflict">The record changed. Review the refreshed details.</string>
+    <string name="onboarding_details_closed">Start date and contacts cannot be edited in this status.</string>
+    <string name="onboarding_details_unconfirmed">Saving could not be confirmed. Check the refreshed record.</string>
 </resources>

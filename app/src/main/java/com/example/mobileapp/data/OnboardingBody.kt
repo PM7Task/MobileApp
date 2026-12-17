@@ -1,6 +1,8 @@
 package com.example.mobileapp.data
 
 import com.example.mobileapp.domain.Onboarding
+import com.example.mobileapp.domain.OnboardingContact
+import com.example.mobileapp.domain.MAX_ONBOARDING_CONTACTS
 import com.example.mobileapp.domain.OnboardingStatus
 import com.example.mobileapp.domain.OnboardingTask
 import com.example.mobileapp.domain.validMessageSubject
@@ -14,29 +16,41 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal class CandidateOnboardingBody(
     val id: String, val applicationId: String, val vacancyTitle: String, val startDate: String,
-    val status: String, val createdAt: String,
+    val status: String, val createdAt: String, val contacts: List<OnboardingContactBody> = emptyList(),
 ) {
-    fun toOnboarding(): Onboarding = onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt)
+    fun toOnboarding(): Onboarding = onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt, contacts)
 }
 
 @Serializable
 internal class StaffOnboardingBody(
     val id: String, val applicationId: String, val offerId: String, val vacancyTitle: String, val startDate: String,
-    val status: String, val version: Int, val createdAt: String,
+    val status: String, val version: Int, val createdAt: String, val contacts: List<OnboardingContactBody> = emptyList(),
 ) {
     fun toStaffOnboarding(): StaffOnboarding {
         require(version > 0)
-        return StaffOnboarding(onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt), onboardingId(offerId), version)
+        return StaffOnboarding(onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt, contacts), onboardingId(offerId), version)
     }
 }
 
 private fun onboarding(
     id: String, applicationId: String, title: String, date: String, status: String, createdAt: String,
+    contacts: List<OnboardingContactBody>,
 ): Onboarding {
-    require(title.isNotBlank())
+    require(title.isNotBlank() && contacts.size <= MAX_ONBOARDING_CONTACTS)
     val state = requireNotNull(OnboardingStatus.entries.firstOrNull { it.wireName == status })
-    return Onboarding(onboardingId(id), onboardingId(applicationId), title, LocalDate.parse(date), state, Instant.parse(createdAt))
+    return Onboarding(onboardingId(id), onboardingId(applicationId), title, LocalDate.parse(date), state, Instant.parse(createdAt),
+        contacts.map { it.toContact() })
 }
+
+@Serializable
+internal class OnboardingContactBody(val name: String, val email: String? = null, val phone: String? = null) {
+    fun toContact(): OnboardingContact = OnboardingContact(name, email, phone).also { require(it.valid) }
+}
+
+@Serializable
+internal class UpdateOnboardingBody(
+    val version: Int, val startDate: String? = null, val contacts: List<OnboardingContactBody>? = null,
+)
 
 @Serializable
 internal class CreateOnboardingTaskBody(

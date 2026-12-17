@@ -37,7 +37,7 @@ internal fun NavGraphBuilder.onboardingRoutes(
                 onBack = back, onLocalPermission = onLocalPermission,
             ) { item ->
                 val open = if (canOpenCandidateApplication) ({ navigation.openApplication(item.applicationId) }) else null
-                OnboardingCard(item, R.string.offer_open_application, open)
+                OnboardingCard(item, R.string.offer_open_application, open, showContacts = true)
             }
         }
     }
@@ -47,7 +47,7 @@ internal fun NavGraphBuilder.onboardingRoutes(
                 load = { page, query -> auth.staffOnboardings(account, page, query) },
                 onBack = back, onLocalPermission = onLocalPermission,
             ) { item ->
-                OnboardingCard(item.summary, R.string.onboarding_detail) { navigation.openStaffOnboarding(item.summary.id) }
+                OnboardingCard(item.summary, R.string.onboarding_detail, onOpen = { navigation.openStaffOnboarding(item.summary.id) })
             }
         }
         composable("$STAFF_DETAIL/{id}") { entry ->
@@ -57,6 +57,9 @@ internal fun NavGraphBuilder.onboardingRoutes(
                 onBack = back, onLocalPermission = onLocalPermission,
                 onApplication = if (canOpenStaffApplication) navigation::openStaffApplication else null,
                 onChecklist = { navigation.navigate("$CHECKLIST/$id") { launchSingleTop = true } },
+                update = if (account.context.role == UserRole.Hr) ({ source, changes ->
+                    auth.updateOnboarding(account, source, changes)
+                }) else null,
             )
         }
         composable("$CHECKLIST/{id}") { entry ->

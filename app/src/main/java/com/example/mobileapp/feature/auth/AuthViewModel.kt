@@ -31,6 +31,8 @@ import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingDetailsChanges
+import com.example.mobileapp.domain.StaffOnboarding
 import com.example.mobileapp.domain.OnboardingTemplateOrder
 import com.example.mobileapp.domain.OnboardingTemplateDraft
 import com.example.mobileapp.domain.OnboardingTaskQuery
@@ -320,6 +322,9 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun applyOnboardingTemplate(expected: Account, id: UUID, version: Int, ref: VersionedTemplateRef) =
         manager.applyOnboardingTemplate(expected, id, version, ref)
+
+    suspend fun updateOnboarding(expected: Account, source: StaffOnboarding, changes: OnboardingDetailsChanges) =
+        manager.updateOnboarding(expected, source, changes)
 
     suspend fun staffOnboarding(expected: Account, id: UUID) =
         manager.staffOnboarding(expected, id)

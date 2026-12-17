@@ -69,6 +69,8 @@ import com.example.mobileapp.domain.CommunicationEvent
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingDetailsChanges
+import com.example.mobileapp.domain.canEditChecklist
 import com.example.mobileapp.domain.OnboardingTemplate
 import com.example.mobileapp.domain.OnboardingTemplateDraft
 import com.example.mobileapp.domain.OnboardingTemplateOrder
@@ -789,6 +791,26 @@ internal class ApiAuthRepository(
         return request(201, { response: AppliedOnboardingTemplateBody? ->
             requireNotNull(response).validate(ref, version)
         }) { applyOnboardingTemplate(accessToken.bearer(), id.toString(), body) }
+    }
+
+    override suspend fun updateOnboarding(
+        accessToken: String, context: AuthContext, source: StaffOnboarding, changes: OnboardingDetailsChanges,
+    ): AuthResult<StaffOnboarding> {
+        if (!context.canReadStaffOnboarding || context.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!source.summary.status.canEditChecklist) return AuthResult.Failure(AuthIssue.InvalidVacancyTransition)
+        if (source.summary.id == UUID(0, 0) || source.version <= 0 || !changes.valid)
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        val contacts = changes.contacts?.map { it.normalized() }
+        val expected = source.summary.copy(startDate = changes.startDate ?: source.summary.startDate,
+            contacts = contacts ?: source.summary.contacts)
+        val expectedVersion = source.version.toLong() + if (expected == source.summary) 0 else 1
+        val body = UpdateOnboardingBody(source.version, changes.startDate?.toString(),
+            contacts?.map { OnboardingContactBody(it.name, it.email, it.phone) })
+        return request(200, { response: StaffOnboardingBody? ->
+            requireNotNull(response).toStaffOnboarding().also {
+                require(it.summary == expected && it.offerId == source.offerId && it.version.toLong() == expectedVersion)
+            }
+        }) { updateOnboarding(accessToken.bearer(), source.summary.id.toString(), body) }
     }
 
     override suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding> {

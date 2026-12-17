@@ -271,6 +271,10 @@ internal interface AuthApi {
     suspend fun setOnboardingTaskCompletion(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Path("taskId") task: String, @Body completion: CompleteOnboardingTaskBody): Response<OnboardingTaskBody>
 
+    @PATCH("api/v1/onboardings/{id}")
+    suspend fun updateOnboarding(@Header("Authorization") bearer: String, @Path("id") id: String,
+        @Body changes: UpdateOnboardingBody): Response<StaffOnboardingBody>
+
     @GET("api/v1/onboardings/{id}")
     suspend fun staffOnboarding(@Header("Authorization") bearer: String, @Path("id") id: String): Response<StaffOnboardingBody>
 

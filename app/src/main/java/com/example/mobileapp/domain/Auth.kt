@@ -112,6 +112,8 @@ internal interface AuthRepository {
     suspend fun saveOnboardingTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef?, draft: OnboardingTemplateDraft): AuthResult<OnboardingTemplate>
     suspend fun archiveOnboardingTemplate(accessToken: String, context: AuthContext, ref: VersionedTemplateRef): AuthResult<Unit>
     suspend fun applyOnboardingTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int, ref: VersionedTemplateRef): AuthResult<Unit>
+    suspend fun updateOnboarding(accessToken: String, context: AuthContext, source: StaffOnboarding,
+        changes: OnboardingDetailsChanges): AuthResult<StaffOnboarding>
     suspend fun staffOnboarding(accessToken: String, context: AuthContext, id: UUID): AuthResult<StaffOnboarding>
     suspend fun communicationTimeline(accessToken: String, context: AuthContext, application: UUID, page: Int,
         order: CommunicationOrder): AuthResult<AccountPage<CommunicationEvent>>

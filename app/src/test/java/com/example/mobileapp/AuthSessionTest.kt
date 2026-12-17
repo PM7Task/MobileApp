@@ -47,6 +47,8 @@ import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.OnboardingContact
+import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.OnboardingTemplateOrder
 import com.example.mobileapp.domain.OnboardingTemplateDraft
 import com.example.mobileapp.domain.OnboardingTemplateItem
@@ -1969,6 +1971,68 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun onboardingDetailsUpdatesKeepOmittedFieldsAndCanClearContacts() = runTest {
+        val session = login()
+        val id = UUID(0, 843)
+        val application = UUID(0, 844)
+        val offer = UUID(0, 845)
+        val path = "/api/v1/onboardings/$id"
+        val base = """{"id":"$id","applicationId":"$application","vacancyTitle":"Engineer","startDate":"2027-01-15","status":"ready","createdAt":"2026-12-17T10:00:00Z""""
+        val contact = """{"name":"HR","email":"hr@example.invalid","phone":null}"""
+        val phoneContact = """{"name":"Manager","email":null,"phone":"+7 (700) 123-45-67"}"""
+        fun row(version: Int, contacts: String, date: String = "2027-01-15") =
+            base.replace("2027-01-15", date) + ""","offerId":"$offer","version":$version,"contacts":[$contacts]}"""
+        fun active() = (session.state.value as SessionState.Active).account
+        suspend fun switch(role: String, membership: UUID) {
+            server.enqueue(tokens("onboarding-details-$role", membership = membership, role = role))
+            assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+            server.takeRequest()
+        }
+
+        server.enqueue(MockResponse().setBody("""{"items":[$base,"contacts":[$contact]}],"page":1,"pageSize":20,"total":1}"""))
+        val mine = (session.candidateOnboardings(active(), 1, OnboardingQuery()) as AuthResult.Success).value.items.single()
+        assertEquals(listOf(OnboardingContact("HR", "hr@example.invalid")), mine.contacts)
+        server.takeRequest()
+
+        switch("hiringManager", UUID(0, 846))
+        server.enqueue(MockResponse().setBody(row(2, contact)))
+        val source = (session.staffOnboarding(active(), id) as AuthResult.Success).value
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.updateOnboarding(active(), source, OnboardingDetailsChanges(contacts = emptyList())))
+
+        switch("hr", UUID(0, 847))
+        val date = java.time.LocalDate.of(2027, 1, 18)
+        server.enqueue(MockResponse().setBody(row(3, contact, date.toString())))
+        val moved = (session.updateOnboarding(active(), source, OnboardingDetailsChanges(startDate = date)) as AuthResult.Success).value
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals(path, patch.path)
+        assertEquals("""{"version":2,"startDate":"$date"}""", patch.body.readUtf8())
+        assertEquals(source.summary.contacts, moved.summary.contacts)
+
+        val replacement = listOf(OnboardingContact(" Manager ", phone = " +7 (700) 123-45-67 "), moved.summary.contacts.single())
+        server.enqueue(MockResponse().setBody(row(4, "$phoneContact,$contact", date.toString())))
+        val updated = (session.updateOnboarding(active(), moved, OnboardingDetailsChanges(contacts = replacement)) as AuthResult.Success).value
+        assertEquals("""{"version":3,"contacts":[{"name":"Manager","phone":"+7 (700) 123-45-67"},{"name":"HR","email":"hr@example.invalid"}]}""",
+            server.takeRequest().body.readUtf8())
+        assertEquals(date, updated.summary.startDate)
+
+        server.enqueue(MockResponse().setBody(row(5, "", date.toString())))
+        val cleared = (session.updateOnboarding(active(), updated, OnboardingDetailsChanges(contacts = emptyList())) as AuthResult.Success).value
+        assertEquals("""{"version":4,"contacts":[]}""", server.takeRequest().body.readUtf8())
+        assertEquals(emptyList<OnboardingContact>(), cleared.summary.contacts)
+
+        server.enqueue(MockResponse().setBody(row(5, "", date.toString())))
+        assertEquals(AuthResult.Success(cleared), session.updateOnboarding(active(), cleared, OnboardingDetailsChanges(startDate = date)))
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), session.updateOnboarding(active(), source, OnboardingDetailsChanges(startDate = date)))
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.updateOnboarding(active(), cleared,
+            OnboardingDetailsChanges(contacts = listOf(OnboardingContact("HR", phone = "+---")))))
     }
 
     @Test

@@ -1,30 +1,39 @@
 package com.example.mobileapp.feature.onboarding
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.mobileapp.R
 import com.example.mobileapp.domain.AccountPage
 import com.example.mobileapp.domain.AuthResult
+import com.example.mobileapp.domain.AuthIssue
+import com.example.mobileapp.domain.OnboardingContact
+import com.example.mobileapp.domain.OnboardingDetailsChanges
+import com.example.mobileapp.domain.MAX_ONBOARDING_CONTACTS
+import com.example.mobileapp.domain.canEditChecklist
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingOrder
 import com.example.mobileapp.domain.OnboardingQuery
@@ -37,6 +46,7 @@ import com.example.mobileapp.feature.auth.AuthPage
 import com.example.mobileapp.feature.auth.AuthTextAction
 import com.example.mobileapp.feature.auth.AuthTextField
 import com.example.mobileapp.feature.vacancies.StaffPicker
+import com.example.mobileapp.feature.offers.parseOfferDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
@@ -76,10 +86,11 @@ internal fun <T> OnboardingListScreen(
 }
 
 @Composable
-internal fun OnboardingCard(item: Onboarding, label: Int, onOpen: (() -> Unit)?) {
+internal fun OnboardingCard(item: Onboarding, label: Int, onOpen: (() -> Unit)?, showContacts: Boolean = false) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             OnboardingSummary(item)
+            if (showContacts) OnboardingContacts(item.contacts)
             if (onOpen != null) AuthTextAction(label, onClick = onOpen)
         }
     }
@@ -92,31 +103,78 @@ internal fun StaffOnboardingDetailScreen(
     onLocalPermission: () -> Unit,
     onApplication: ((UUID) -> Unit)? = null,
     onChecklist: (() -> Unit)? = null,
+    update: (suspend (StaffOnboarding, OnboardingDetailsChanges) -> AuthResult<StaffOnboarding>)? = null,
 ) {
-    var revision by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { revision++ }
-    val result = key(revision) {
-        val response by produceState<AuthResult<StaffOnboarding>?>(null) { value = load() }
-        response
-    }
-    AuthPage(R.string.onboarding_detail, result == null) {
-        when (result) {
-            is AuthResult.Success -> {
-                OnboardingSummary(result.value.summary)
-                Text(stringResource(R.string.templates_version, result.value.version))
-                onApplication?.let { open ->
-                    AuthTextAction(R.string.offer_open_application) { open(result.value.summary.applicationId) }
-                }
-                onChecklist?.let { AuthButton(R.string.onboarding_checklist, onClick = it) }
-                AuthTextAction(R.string.staff_reload) { revision++ }
-            }
-            is AuthResult.Failure -> {
-                AuthFailure(result, onLocalPermission)
-                AuthTextAction(R.string.auth_retry) { revision++ }
-            }
-            null -> Unit
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val model = remember(owner) { ViewModelProvider(owner)[OnboardingDetailsViewModel::class.java] }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refresh(load) }
+    val item = model.details
+    val draft = model.draft
+    BackHandler(model.busy || draft != null) { if (!model.busy) model.edit(null) }
+    AuthPage(if (draft != null) R.string.onboarding_edit_details else R.string.onboarding_detail, model.busy) {
+        if (model.unconfirmed) Text(stringResource(R.string.onboarding_details_unconfirmed))
+        when (model.failure?.issue) {
+            AuthIssue.Conflict -> Text(stringResource(R.string.onboarding_details_conflict))
+            AuthIssue.InvalidVacancyTransition -> Text(stringResource(R.string.onboarding_details_closed))
+            else -> AuthFailure(model.failure, onLocalPermission)
         }
-        AuthTextAction(R.string.appearance_back, onClick = onBack)
+        if (item != null && draft != null && update != null) {
+            OnboardingDetailsEditor(draft, model.busy, model::edit)
+            AuthButton(R.string.profile_save, !model.busy && draft.changesFrom(item) != null) { model.save(update, load) }
+            AuthTextAction(R.string.auth_cancel, !model.busy) { model.edit(null) }
+        } else {
+            if (item != null) {
+                OnboardingSummary(item.summary)
+                OnboardingContacts(item.summary.contacts)
+                Text(stringResource(R.string.templates_version, item.version))
+                if (update != null && item.summary.status.canEditChecklist) {
+                    AuthButton(R.string.onboarding_edit_details, !model.busy, model::startEdit)
+                }
+                onApplication?.let { open ->
+                    AuthTextAction(R.string.offer_open_application, !model.busy) { open(item.summary.applicationId) }
+                }
+                onChecklist?.let { AuthButton(R.string.onboarding_checklist, !model.busy, it) }
+                AuthTextAction(R.string.staff_reload, !model.busy) { model.refresh(load) }
+            } else if (model.failure != null) AuthTextAction(R.string.auth_retry, !model.busy) { model.refresh(load) }
+            AuthTextAction(R.string.appearance_back, !model.busy, onBack)
+        }
+    }
+}
+
+@Composable
+private fun OnboardingContacts(contacts: List<OnboardingContact>) {
+    if (contacts.isEmpty()) return
+    Text(stringResource(R.string.onboarding_contacts), style = MaterialTheme.typography.titleSmall)
+    contacts.forEach { contact ->
+        Text(contact.name)
+        contact.email?.let { Text(it) }
+        contact.phone?.let { Text(it) }
+    }
+}
+
+@Composable
+private fun OnboardingDetailsEditor(
+    draft: OnboardingDetailsDraft, busy: Boolean, edit: (OnboardingDetailsDraft) -> Unit,
+) {
+    AuthTextField(draft.date, { edit(draft.copy(date = it.take(10))) }, R.string.onboarding_edit_date, busy, null)
+    if (parseOfferDate(draft.date) == null) Text(stringResource(R.string.onboarding_date_invalid))
+    Text(stringResource(R.string.onboarding_contacts), style = MaterialTheme.typography.titleMedium)
+    draft.contacts.forEachIndexed { index, contact ->
+        fun update(value: OnboardingContact) =
+            edit(draft.copy(contacts = draft.contacts.toMutableList().apply { set(index, value) }))
+        HorizontalDivider()
+        AuthTextField(contact.name, { update(contact.copy(name = it.take(160))) }, R.string.onboarding_contact_name, busy, null)
+        AuthTextField(contact.email.orEmpty(), { update(contact.copy(email = it.take(254))) }, R.string.auth_email,
+            busy, null, KeyboardType.Email)
+        AuthTextField(contact.phone.orEmpty(), { update(contact.copy(phone = it.take(40))) }, R.string.candidate_phone,
+            busy, null, KeyboardType.Phone)
+        if (!contact.normalized().valid) Text(stringResource(R.string.onboarding_contact_invalid))
+        AuthTextAction(R.string.onboarding_remove_contact, !busy) {
+            edit(draft.copy(contacts = draft.contacts.toMutableList().apply { removeAt(index) }))
+        }
+    }
+    if (draft.contacts.size < MAX_ONBOARDING_CONTACTS) AuthTextAction(R.string.onboarding_add_contact, !busy) {
+        edit(draft.copy(contacts = draft.contacts + OnboardingContact()))
     }
 }
 

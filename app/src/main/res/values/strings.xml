@@ -940,4 +940,15 @@
     <string name="onboarding_template_confirm">Добавить задачи из шаблона «%1$s», версия %2$d?</string>
     <string name="onboarding_template_already_applied">Эта редакция шаблона уже применена</string>
     <string name="onboarding_template_onboarding_conflict">Карточка адаптации изменилась. Вернитесь к чек-листу и проверьте данные.</string>
+    <string name="onboarding_contacts">Контакты для выхода</string>
+    <string name="onboarding_edit_details">Изменить дату выхода и контакты</string>
+    <string name="onboarding_edit_date">Плановая дата выхода, ГГГГ-ММ-ДД</string>
+    <string name="onboarding_date_invalid">Введите дату в формате ГГГГ-ММ-ДД.</string>
+    <string name="onboarding_contact_name">Имя контактного лица</string>
+    <string name="onboarding_contact_invalid">Укажите имя и корректный email или телефон.</string>
+    <string name="onboarding_add_contact">Добавить контакт</string>
+    <string name="onboarding_remove_contact">Удалить контакт</string>
+    <string name="onboarding_details_conflict">Карточка изменилась. Проверьте обновлённые данные.</string>
+    <string name="onboarding_details_closed">Изменение даты выхода и контактов недоступно в текущем статусе.</string>
+    <string name="onboarding_details_unconfirmed">Сохранение не подтверждено. Проверьте обновлённую карточку.</string>
 </resources>

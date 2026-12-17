@@ -938,4 +938,15 @@
     <string name="onboarding_template_confirm">«%1$s» үлгісінің %2$d нұсқасындағы тапсырмалар қосылсын ба?</string>
     <string name="onboarding_template_already_applied">Үлгінің бұл нұсқасы қолданылған</string>
     <string name="onboarding_template_onboarding_conflict">Бейімделу жазбасы өзгерді. Тізімге оралып, деректерді тексеріңіз.</string>
+    <string name="onboarding_contacts">Жұмысқа шығу байланыстары</string>
+    <string name="onboarding_edit_details">Шығу күні мен байланыстарды өзгерту</string>
+    <string name="onboarding_edit_date">Жоспарланған шығу күні, ЖЖЖЖ-АА-КК</string>
+    <string name="onboarding_date_invalid">Күнді ЖЖЖЖ-АА-КК пішімінде енгізіңіз.</string>
+    <string name="onboarding_contact_name">Байланысатын адамның аты</string>
+    <string name="onboarding_contact_invalid">Атын және жарамды электрондық пошта мекенжайын немесе телефон нөмірін енгізіңіз.</string>
+    <string name="onboarding_add_contact">Байланыс қосу</string>
+    <string name="onboarding_remove_contact">Байланысты жою</string>
+    <string name="onboarding_details_conflict">Жазба өзгерді. Жаңартылған деректерді тексеріңіз.</string>
+    <string name="onboarding_details_closed">Бұл күйде шығу күні мен байланыстарды өзгерту мүмкін емес.</string>
+    <string name="onboarding_details_unconfirmed">Сақтау расталмады. Жаңартылған жазбаны тексеріңіз.</string>
 </resources>
