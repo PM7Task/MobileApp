@@ -60,6 +60,9 @@ internal fun NavGraphBuilder.onboardingRoutes(
                 update = if (account.context.role == UserRole.Hr) ({ source, changes ->
                     auth.updateOnboarding(account, source, changes)
                 }) else null,
+                confirmStart = if (account.context.role == UserRole.Hr) ({ source ->
+                    auth.confirmOnboardingStart(account, source)
+                }) else null,
                 recordNoShow = if (account.context.role == UserRole.Hr) ({ source, reason ->
                     auth.recordOnboardingNoShow(account, source, reason)
                 }) else null,

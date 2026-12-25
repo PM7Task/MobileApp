@@ -1681,6 +1681,35 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun onboardingStartRequiresConfirmationAndClosesEditing() {
+        val item = StaffOnboarding(
+            Onboarding(UUID(0, 865), UUID(0, 866), "Engineer", java.time.LocalDate.of(2020, 1, 15),
+                OnboardingStatus.Ready, Instant.EPOCH),
+            UUID(0, 867), 2,
+        )
+        val calls = mutableListOf<StaffOnboarding>()
+        compose.setContent {
+            StaffOnboardingDetailScreen(
+                load = { AuthResult.Success(item) }, onBack = {}, onLocalPermission = {},
+                update = { source, _ -> AuthResult.Success(source) },
+                confirmStart = { source ->
+                    calls += source
+                    AuthResult.Success(source.copy(summary = source.summary.copy(
+                        status = OnboardingStatus.Started, startedAt = Instant.EPOCH), version = 3))
+                },
+            )
+        }
+        click(R.string.onboarding_confirm_start)
+        text(R.string.onboarding_confirm_start_message).assertIsDisplayed()
+        compose.runOnIdle { assertTrue(calls.isEmpty()) }
+        compose.onNode(hasText(context.getString(R.string.onboarding_confirm_start)) and
+            hasClickAction() and hasAnyAncestor(isDialog())).performSemanticsAction(SemanticsActions.OnClick)
+        text(R.string.onboarding_started).assertIsDisplayed()
+        text(R.string.onboarding_edit_details).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(item), calls) }
+    }
+
+    @Test
     fun onboardingNoShowRequiresReasonAndClosesEditing() {
         val item = StaffOnboarding(
             Onboarding(UUID(0, 855), UUID(0, 856), "Engineer", java.time.LocalDate.of(2020, 1, 15),
@@ -2686,6 +2715,9 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun applyOnboardingTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int, ref: VersionedTemplateRef): AuthResult<Unit> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun confirmOnboardingStart(accessToken: String, context: AuthContext, source: StaffOnboarding): AuthResult<StaffOnboarding> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun recordOnboardingNoShow(accessToken: String, context: AuthContext, source: StaffOnboarding, reason: String): AuthResult<StaffOnboarding> =

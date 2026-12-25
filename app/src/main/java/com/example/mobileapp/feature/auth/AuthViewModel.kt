@@ -323,6 +323,9 @@ internal class AuthViewModel @Inject constructor(
     suspend fun applyOnboardingTemplate(expected: Account, id: UUID, version: Int, ref: VersionedTemplateRef) =
         manager.applyOnboardingTemplate(expected, id, version, ref)
 
+    suspend fun confirmOnboardingStart(expected: Account, source: StaffOnboarding) =
+        manager.confirmOnboardingStart(expected, source)
+
     suspend fun recordOnboardingNoShow(expected: Account, source: StaffOnboarding, reason: String) =
         manager.recordOnboardingNoShow(expected, source, reason)
 

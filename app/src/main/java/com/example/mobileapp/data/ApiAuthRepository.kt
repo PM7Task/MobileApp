@@ -794,6 +794,23 @@ internal class ApiAuthRepository(
         }) { applyOnboardingTemplate(accessToken.bearer(), id.toString(), body) }
     }
 
+    override suspend fun confirmOnboardingStart(
+        accessToken: String, context: AuthContext, source: StaffOnboarding,
+    ): AuthResult<StaffOnboarding> {
+        if (!context.canReadStaffOnboarding || context.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (source.summary.id == UUID(0, 0) || source.version <= 0) return AuthResult.Failure(AuthIssue.InvalidInput)
+        if (source.summary.status !in setOf(OnboardingStatus.Planned, OnboardingStatus.Ready))
+            return AuthResult.Failure(AuthIssue.InvalidVacancyTransition)
+        return request(200, { response: StaffOnboardingBody? ->
+            requireNotNull(response).toStaffOnboarding().also {
+                val started = requireNotNull(it.summary.startedAt)
+                require(started >= source.summary.createdAt && it.offerId == source.offerId &&
+                    it.summary == source.summary.copy(status = OnboardingStatus.Started, startedAt = started) &&
+                    it.version.toLong() == source.version.toLong() + 1 && it.noShow == null)
+            }
+        }) { confirmOnboardingStart(accessToken.bearer(), source.summary.id.toString(), ConfirmOnboardingStartBody(source.version)) }
+    }
+
     override suspend fun recordOnboardingNoShow(
         accessToken: String, context: AuthContext, source: StaffOnboarding, reason: String,
     ): AuthResult<StaffOnboarding> {

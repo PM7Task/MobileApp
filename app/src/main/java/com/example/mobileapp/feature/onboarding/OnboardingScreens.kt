@@ -111,11 +111,13 @@ internal fun StaffOnboardingDetailScreen(
     onApplication: ((UUID) -> Unit)? = null,
     onChecklist: (() -> Unit)? = null,
     update: (suspend (StaffOnboarding, OnboardingDetailsChanges) -> AuthResult<StaffOnboarding>)? = null,
+    confirmStart: (suspend (StaffOnboarding) -> AuthResult<StaffOnboarding>)? = null,
     recordNoShow: (suspend (StaffOnboarding, String) -> AuthResult<StaffOnboarding>)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[OnboardingDetailsViewModel::class.java] }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refresh(load) }
+    var showStartConfirmation by rememberSaveable { mutableStateOf(false) }
     val item = model.details
     val draft = model.draft
     BackHandler(model.busy || draft != null) { if (!model.busy) model.edit(null) }
@@ -123,7 +125,7 @@ internal fun StaffOnboardingDetailScreen(
         if (model.unconfirmed) Text(stringResource(R.string.onboarding_details_unconfirmed))
         if (model.noShowReason == null) when (model.failure?.issue) {
             AuthIssue.Conflict -> Text(stringResource(R.string.onboarding_details_conflict))
-            AuthIssue.InvalidVacancyTransition -> Text(stringResource(R.string.onboarding_details_closed))
+            AuthIssue.InvalidVacancyTransition -> Text(stringResource(R.string.onboarding_transition_unavailable))
             else -> AuthFailure(model.failure, onLocalPermission)
         }
         if (item != null && draft != null && update != null) {
@@ -142,6 +144,9 @@ internal fun StaffOnboardingDetailScreen(
                 if (update != null && item.summary.status.canEditChecklist) {
                     AuthButton(R.string.onboarding_edit_details, !model.busy, model::startEdit)
                 }
+                if (confirmStart != null && item.canConfirmStart(LocalDate.now(ZoneOffset.UTC))) {
+                    AuthButton(R.string.onboarding_confirm_start, !model.busy) { showStartConfirmation = true }
+                }
                 if (recordNoShow != null && item.canRecordNoShow(LocalDate.now(ZoneOffset.UTC))) {
                     AuthTextAction(R.string.onboarding_record_no_show, !model.busy) { model.editNoShow("") }
                 }
@@ -153,6 +158,20 @@ internal fun StaffOnboardingDetailScreen(
             } else if (model.failure != null) AuthTextAction(R.string.auth_retry, !model.busy) { model.refresh(load) }
             AuthTextAction(R.string.appearance_back, !model.busy, onBack)
         }
+    }
+    if (showStartConfirmation && confirmStart != null && item?.canConfirmStart(LocalDate.now(ZoneOffset.UTC)) == true) {
+        AlertDialog(
+            onDismissRequest = { showStartConfirmation = false },
+            title = { Text(stringResource(R.string.onboarding_confirm_start)) },
+            text = { Text(stringResource(R.string.onboarding_confirm_start_message)) },
+            confirmButton = {
+                AuthTextAction(R.string.onboarding_confirm_start, !model.busy) {
+                    showStartConfirmation = false
+                    model.confirmStart(confirmStart, load)
+                }
+            },
+            dismissButton = { AuthTextAction(R.string.auth_cancel) { showStartConfirmation = false } },
+        )
     }
     val reason = model.noShowReason
     if (reason != null && recordNoShow != null) AlertDialog(
@@ -221,6 +240,7 @@ private fun OnboardingSummary(item: Onboarding) {
     Text(item.vacancyTitle, style = MaterialTheme.typography.titleMedium)
     Text(stringResource(onboardingStatusLabel(item.status)))
     Text(stringResource(R.string.onboarding_start_date, dateFormat.format(item.startDate)))
+    item.startedAt?.let { Text(stringResource(R.string.onboarding_actual_start, applicationDate(it))) }
 }
 
 internal fun onboardingStatusLabel(status: OnboardingStatus): Int = when (status) {

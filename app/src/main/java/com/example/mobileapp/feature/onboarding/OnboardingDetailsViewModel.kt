@@ -94,6 +94,15 @@ internal class OnboardingDetailsViewModel : ViewModel() {
         write(load) { record(source, reason) }
     }
 
+    fun confirmStart(
+        confirm: suspend (StaffOnboarding) -> AuthResult<StaffOnboarding>,
+        load: suspend () -> AuthResult<StaffOnboarding>,
+    ) {
+        val source = details ?: return
+        if (busy || !source.canConfirmStart(LocalDate.now(ZoneOffset.UTC))) return
+        write(load) { confirm(source) }
+    }
+
     private fun write(load: suspend () -> AuthResult<StaffOnboarding>, submit: suspend () -> AuthResult<StaffOnboarding>) {
         busy = true
         failure = null

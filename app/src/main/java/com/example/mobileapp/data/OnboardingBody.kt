@@ -19,19 +19,21 @@ import kotlinx.serialization.Serializable
 internal class CandidateOnboardingBody(
     val id: String, val applicationId: String, val vacancyTitle: String, val startDate: String,
     val status: String, val createdAt: String, val contacts: List<OnboardingContactBody> = emptyList(),
+    val startedAt: String? = null,
 ) {
-    fun toOnboarding(): Onboarding = onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt, contacts)
+    fun toOnboarding(): Onboarding = onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt, contacts, startedAt)
 }
 
 @Serializable
 internal class StaffOnboardingBody(
     val id: String, val applicationId: String, val offerId: String, val vacancyTitle: String, val startDate: String,
     val status: String, val version: Int, val createdAt: String, val contacts: List<OnboardingContactBody> = emptyList(),
+    val startedAt: String? = null,
     val noShowAt: String? = null, val noShowReason: String? = null,
 ) {
     fun toStaffOnboarding(): StaffOnboarding {
         require(version > 0)
-        val summary = onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt, contacts)
+        val summary = onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt, contacts, startedAt)
         require((noShowAt == null) == (noShowReason == null))
         val noShow = noShowAt?.let { time ->
             val reason = requireNotNull(noShowReason)
@@ -44,18 +46,23 @@ internal class StaffOnboardingBody(
 
 private fun onboarding(
     id: String, applicationId: String, title: String, date: String, status: String, createdAt: String,
-    contacts: List<OnboardingContactBody>,
+    contacts: List<OnboardingContactBody>, startedAt: String?,
 ): Onboarding {
     require(title.isNotBlank() && contacts.size <= MAX_ONBOARDING_CONTACTS)
     val state = requireNotNull(OnboardingStatus.entries.firstOrNull { it.wireName == status })
     return Onboarding(onboardingId(id), onboardingId(applicationId), title, LocalDate.parse(date), state, Instant.parse(createdAt),
-        contacts.map { it.toContact() })
+        contacts.map { it.toContact() }, startedAt?.let(Instant::parse).also {
+            require(it == null || state == OnboardingStatus.Started)
+        })
 }
 
 @Serializable
 internal class OnboardingContactBody(val name: String, val email: String? = null, val phone: String? = null) {
     fun toContact(): OnboardingContact = OnboardingContact(name, email, phone).also { require(it.valid) }
 }
+
+@Serializable
+internal class ConfirmOnboardingStartBody(val version: Int)
 
 @Serializable
 internal class OnboardingNoShowBody(val version: Int, val reason: String)

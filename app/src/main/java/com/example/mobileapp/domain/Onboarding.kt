@@ -32,6 +32,7 @@ internal data class OnboardingQuery(
 internal data class Onboarding(
     val id: UUID, val applicationId: UUID, val vacancyTitle: String, val startDate: LocalDate,
     val status: OnboardingStatus, val createdAt: Instant, val contacts: List<OnboardingContact> = emptyList(),
+    val startedAt: Instant? = null,
 )
 
 internal val OnboardingStatus.canEditChecklist: Boolean
@@ -95,6 +96,9 @@ internal data class OnboardingNoShow(val at: Instant, val reason: String)
 internal data class StaffOnboarding(
     val summary: Onboarding, val offerId: UUID, val version: Int, val noShow: OnboardingNoShow? = null,
 ) {
+    fun canConfirmStart(todayUtc: LocalDate): Boolean = summary.startDate <= todayUtc &&
+        (summary.status == OnboardingStatus.Planned || summary.status == OnboardingStatus.Ready)
+
     fun canRecordNoShow(todayUtc: LocalDate): Boolean =
         summary.status.canEditChecklist && summary.startDate <= todayUtc
 }

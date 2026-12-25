@@ -1974,6 +1974,54 @@ class AuthSessionTest {
     }
 
     @Test
+    fun onboardingStartSendsVersionAndReadsActualStartForBothRoles() = runTest {
+        val session = login()
+        val id = UUID(0, 860)
+        val application = UUID(0, 861)
+        val offer = UUID(0, 862)
+        val at = "2026-12-20T10:00:00Z"
+        val path = "/api/v1/onboardings/$id"
+        val base = """{"id":"$id","applicationId":"$application","vacancyTitle":"Engineer","startDate":"2026-12-20","status":"ready","createdAt":"$at","contacts":[]}"""
+        val started = base.replace("ready", "started").dropLast(1) + ""","startedAt":"$at"}"""
+        val sourceJson = base.dropLast(1) + ""","offerId":"$offer","version":3}"""
+        val resultJson = started.dropLast(1) + ""","offerId":"$offer","version":4}"""
+        fun active() = (session.state.value as SessionState.Active).account
+        suspend fun switch(role: String, member: Long) {
+            val membership = UUID(0, member)
+            server.enqueue(tokens("onboarding-start-$role", membership = membership, role = role))
+            assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+            server.takeRequest()
+        }
+
+        server.enqueue(MockResponse().setBody("""{"items":[$started],"page":1,"pageSize":20,"total":1}"""))
+        val mine = (session.candidateOnboardings(active(), 1, OnboardingQuery()) as AuthResult.Success).value.items.single()
+        assertEquals(Instant.parse(at), mine.startedAt)
+        server.takeRequest()
+
+        switch("hiringManager", 863)
+        server.enqueue(MockResponse().setBody(sourceJson))
+        val source = (session.staffOnboarding(active(), id) as AuthResult.Success).value
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.confirmOnboardingStart(active(), source))
+        assertEquals(false, source.canConfirmStart(java.time.LocalDate.of(2026, 12, 19)))
+        assertEquals(true, source.canConfirmStart(java.time.LocalDate.of(2026, 12, 20)))
+
+        switch("hr", 864)
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), session.confirmOnboardingStart(active(), source))
+        server.takeRequest()
+        server.enqueue(MockResponse().setBody(resultJson))
+        val result = (session.confirmOnboardingStart(active(), source) as AuthResult.Success).value
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("$path/start", request.path)
+        assertEquals("""{"version":3}""", request.body.readUtf8())
+        assertEquals(mine, result.summary)
+        assertEquals(4, result.version)
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidVacancyTransition), session.confirmOnboardingStart(active(), result))
+    }
+
+    @Test
     fun onboardingNoShowUsesPublishedRouteAndStaffOnlyReason() = runTest {
         val session = login()
         val id = UUID(0, 850)

@@ -947,9 +947,12 @@
     <string name="onboarding_add_contact">Байланыс қосу</string>
     <string name="onboarding_remove_contact">Байланысты жою</string>
     <string name="onboarding_details_conflict">Жазба өзгерді. Жаңартылған деректерді тексеріңіз.</string>
-    <string name="onboarding_details_closed">Бұл күйде шығу күні мен байланыстарды өзгерту мүмкін емес.</string>
     <string name="onboarding_details_unconfirmed">Сақтау расталмады. Жаңартылған жазбаны тексеріңіз.</string>
     <string name="onboarding_record_no_show">Жұмысқа шықпағанын тіркеу</string>
     <string name="onboarding_no_show_reason">Жұмысқа шықпау себебі</string>
     <string name="onboarding_no_show_recorded">Жұмысқа шықпағаны тіркелді · %1$s</string>
+    <string name="onboarding_confirm_start">Жұмысқа шығуды растау</string>
+    <string name="onboarding_confirm_start_message">Жұмысқа шығуды растау керек пе? Өтінім жұмысқа қабылдау кезеңіне өтеді, бейімделу тізімін өзгерту жабылады.</string>
+    <string name="onboarding_actual_start">Нақты шығу · %1$s</string>
+    <string name="onboarding_transition_unavailable">Бұл әрекет қолжетімсіз. Бейімделу мен өтінімнің ағымдағы күйін тексеріңіз.</string>
 </resources>
