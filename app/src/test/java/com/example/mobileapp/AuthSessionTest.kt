@@ -1974,6 +1974,53 @@ class AuthSessionTest {
     }
 
     @Test
+    fun onboardingNoShowUsesPublishedRouteAndStaffOnlyReason() = runTest {
+        val session = login()
+        val id = UUID(0, 850)
+        val application = UUID(0, 851)
+        val offer = UUID(0, 852)
+        val at = "2026-12-20T10:00:00Z"
+        val path = "/api/v1/onboardings/$id"
+        val base = """{"id":"$id","applicationId":"$application","vacancyTitle":"Engineer","startDate":"2026-12-20","status":"ready","createdAt":"$at","contacts":[]}"""
+        val sourceJson = base.dropLast(1) + ""","offerId":"$offer","version":3}"""
+        fun active() = (session.state.value as SessionState.Active).account
+        suspend fun switch(role: String, member: Long) {
+            val membership = UUID(0, member)
+            server.enqueue(tokens("onboarding-no-show-$role", membership = membership, role = role))
+            assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+            server.takeRequest()
+        }
+        server.enqueue(MockResponse().setBody("""{"items":[${base.replace("ready", "noShow")}],"page":1,"pageSize":20,"total":1}"""))
+        val mine = (session.candidateOnboardings(active(), 1, OnboardingQuery()) as AuthResult.Success).value.items.single()
+        assertEquals(OnboardingStatus.NoShow, mine.status)
+        server.takeRequest()
+
+        switch("hiringManager", 853)
+        server.enqueue(MockResponse().setBody(sourceJson))
+        val source = (session.staffOnboarding(active(), id) as AuthResult.Success).value
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.recordOnboardingNoShow(active(), source, "Absent"))
+
+        switch("hr", 854)
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.recordOnboardingNoShow(active(), source, " "))
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"version_conflict"}"""))
+        assertEquals(AuthResult.Failure(AuthIssue.Conflict), session.recordOnboardingNoShow(active(), source, "Absent"))
+        server.takeRequest()
+
+        val closedJson = sourceJson.replace("ready", "noShow").replace("\"version\":3", "\"version\":4").dropLast(1) +
+            ""","noShowAt":"$at","noShowReason":"Absent"}"""
+        server.enqueue(MockResponse().setBody(closedJson))
+        val result = (session.recordOnboardingNoShow(active(), source, " Absent ") as AuthResult.Success).value
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("$path/no-show", request.path)
+        assertEquals("""{"version":3,"reason":"Absent"}""", request.body.readUtf8())
+        assertEquals(OnboardingStatus.NoShow, result.summary.status)
+        assertEquals(Instant.parse(at), result.noShow?.at)
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidVacancyTransition), session.recordOnboardingNoShow(active(), result, "Again"))
+    }
+
+    @Test
     fun onboardingDetailsUpdatesKeepOmittedFieldsAndCanClearContacts() = runTest {
         val session = login()
         val id = UUID(0, 843)

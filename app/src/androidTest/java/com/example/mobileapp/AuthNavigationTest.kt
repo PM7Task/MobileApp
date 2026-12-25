@@ -142,6 +142,7 @@ import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
 import com.example.mobileapp.domain.OnboardingContact
+import com.example.mobileapp.domain.OnboardingNoShow
 import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.OnboardingTemplateOrder
 import com.example.mobileapp.domain.OnboardingTemplateDraft
@@ -1680,6 +1681,36 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun onboardingNoShowRequiresReasonAndClosesEditing() {
+        val item = StaffOnboarding(
+            Onboarding(UUID(0, 855), UUID(0, 856), "Engineer", java.time.LocalDate.of(2020, 1, 15),
+                OnboardingStatus.Ready, Instant.EPOCH),
+            UUID(0, 857), 2,
+        )
+        val reasons = mutableListOf<String>()
+        compose.setContent {
+            StaffOnboardingDetailScreen(
+                load = { AuthResult.Success(item) }, onBack = {}, onLocalPermission = {},
+                update = { source, _ -> AuthResult.Success(source) },
+                recordNoShow = { source, reason ->
+                    reasons += reason
+                    AuthResult.Success(source.copy(summary = source.summary.copy(status = OnboardingStatus.NoShow),
+                        version = 3, noShow = OnboardingNoShow(Instant.EPOCH, reason)))
+                },
+            )
+        }
+        click(R.string.onboarding_record_no_show)
+        val confirm = compose.onNode(hasText(context.getString(R.string.onboarding_record_no_show)) and
+            hasClickAction() and hasAnyAncestor(isDialog()))
+        confirm.assertIsNotEnabled()
+        enter(R.string.onboarding_no_show_reason, "Absent")
+        confirm.performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Absent").assertIsDisplayed()
+        text(R.string.onboarding_edit_details).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf("Absent"), reasons) }
+    }
+
+    @Test
     fun onboardingDetailsEditorClearsContactsWithoutChangingTheDate() {
         val item = StaffOnboarding(
             Onboarding(UUID(0, 840), UUID(0, 841), "Android Engineer", java.time.LocalDate.of(2027, 1, 15),
@@ -2655,6 +2686,9 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun applyOnboardingTemplate(accessToken: String, context: AuthContext, id: UUID, version: Int, ref: VersionedTemplateRef): AuthResult<Unit> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun recordOnboardingNoShow(accessToken: String, context: AuthContext, source: StaffOnboarding, reason: String): AuthResult<StaffOnboarding> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun updateOnboarding(accessToken: String, context: AuthContext, source: StaffOnboarding,

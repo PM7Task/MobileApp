@@ -60,6 +60,9 @@ internal fun NavGraphBuilder.onboardingRoutes(
                 update = if (account.context.role == UserRole.Hr) ({ source, changes ->
                     auth.updateOnboarding(account, source, changes)
                 }) else null,
+                recordNoShow = if (account.context.role == UserRole.Hr) ({ source, reason ->
+                    auth.recordOnboardingNoShow(account, source, reason)
+                }) else null,
             )
         }
         composable("$CHECKLIST/{id}") { entry ->

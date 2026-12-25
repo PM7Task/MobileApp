@@ -9,6 +9,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -34,6 +36,11 @@ import com.example.mobileapp.domain.OnboardingContact
 import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.MAX_ONBOARDING_CONTACTS
 import com.example.mobileapp.domain.canEditChecklist
+import com.example.mobileapp.domain.validOnboardingNoShowReason
+import com.example.mobileapp.domain.MAX_ONBOARDING_NO_SHOW_REASON
+import com.example.mobileapp.feature.applications.applicationDate
+import java.time.LocalDate
+import java.time.ZoneOffset
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingOrder
 import com.example.mobileapp.domain.OnboardingQuery
@@ -104,6 +111,7 @@ internal fun StaffOnboardingDetailScreen(
     onApplication: ((UUID) -> Unit)? = null,
     onChecklist: (() -> Unit)? = null,
     update: (suspend (StaffOnboarding, OnboardingDetailsChanges) -> AuthResult<StaffOnboarding>)? = null,
+    recordNoShow: (suspend (StaffOnboarding, String) -> AuthResult<StaffOnboarding>)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[OnboardingDetailsViewModel::class.java] }
@@ -113,7 +121,7 @@ internal fun StaffOnboardingDetailScreen(
     BackHandler(model.busy || draft != null) { if (!model.busy) model.edit(null) }
     AuthPage(if (draft != null) R.string.onboarding_edit_details else R.string.onboarding_detail, model.busy) {
         if (model.unconfirmed) Text(stringResource(R.string.onboarding_details_unconfirmed))
-        when (model.failure?.issue) {
+        if (model.noShowReason == null) when (model.failure?.issue) {
             AuthIssue.Conflict -> Text(stringResource(R.string.onboarding_details_conflict))
             AuthIssue.InvalidVacancyTransition -> Text(stringResource(R.string.onboarding_details_closed))
             else -> AuthFailure(model.failure, onLocalPermission)
@@ -126,9 +134,16 @@ internal fun StaffOnboardingDetailScreen(
             if (item != null) {
                 OnboardingSummary(item.summary)
                 OnboardingContacts(item.summary.contacts)
+                item.noShow?.let { event ->
+                    Text(stringResource(R.string.onboarding_no_show_recorded, applicationDate(event.at)))
+                    Text(event.reason)
+                }
                 Text(stringResource(R.string.templates_version, item.version))
                 if (update != null && item.summary.status.canEditChecklist) {
                     AuthButton(R.string.onboarding_edit_details, !model.busy, model::startEdit)
+                }
+                if (recordNoShow != null && item.canRecordNoShow(LocalDate.now(ZoneOffset.UTC))) {
+                    AuthTextAction(R.string.onboarding_record_no_show, !model.busy) { model.editNoShow("") }
                 }
                 onApplication?.let { open ->
                     AuthTextAction(R.string.offer_open_application, !model.busy) { open(item.summary.applicationId) }
@@ -139,6 +154,27 @@ internal fun StaffOnboardingDetailScreen(
             AuthTextAction(R.string.appearance_back, !model.busy, onBack)
         }
     }
+    val reason = model.noShowReason
+    if (reason != null && recordNoShow != null) AlertDialog(
+        onDismissRequest = { model.editNoShow(null) },
+        title = { Text(stringResource(R.string.onboarding_record_no_show)) },
+        text = {
+            Column {
+                AuthFailure(model.failure, onLocalPermission)
+                OutlinedTextField(
+                    reason, { model.editNoShow(it.take(MAX_ONBOARDING_NO_SHOW_REASON)) },
+                    enabled = !model.busy, label = { Text(stringResource(R.string.onboarding_no_show_reason)) },
+                    maxLines = 5,
+                )
+            }
+        },
+        confirmButton = {
+            AuthTextAction(R.string.onboarding_record_no_show, !model.busy && validOnboardingNoShowReason(reason)) {
+                model.recordNoShow(recordNoShow, load)
+            }
+        },
+        dismissButton = { AuthTextAction(R.string.auth_cancel, !model.busy) { model.editNoShow(null) } },
+    )
 }
 
 @Composable

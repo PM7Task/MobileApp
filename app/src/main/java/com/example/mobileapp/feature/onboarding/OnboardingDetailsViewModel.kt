@@ -11,6 +11,9 @@ import com.example.mobileapp.domain.OnboardingContact
 import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.StaffOnboarding
 import com.example.mobileapp.domain.canEditChecklist
+import com.example.mobileapp.domain.validOnboardingNoShowReason
+import java.time.LocalDate
+import java.time.ZoneOffset
 import com.example.mobileapp.feature.offers.parseOfferDate
 import kotlinx.coroutines.launch
 
@@ -28,6 +31,8 @@ internal class OnboardingDetailsViewModel : ViewModel() {
         private set
     var draft by mutableStateOf<OnboardingDetailsDraft?>(null)
         private set
+    var noShowReason by mutableStateOf<String?>(null)
+        private set
     var busy by mutableStateOf(false)
         private set
     var failure by mutableStateOf<AuthResult.Failure?>(null)
@@ -36,7 +41,7 @@ internal class OnboardingDetailsViewModel : ViewModel() {
         private set
 
     fun refresh(load: suspend () -> AuthResult<StaffOnboarding>) {
-        if (busy || draft != null) return
+        if (busy || draft != null || noShowReason != null) return
         busy = true
         failure = null
         viewModelScope.launch {
@@ -69,21 +74,44 @@ internal class OnboardingDetailsViewModel : ViewModel() {
         val source = details ?: return
         val changes = draft?.changesFrom(source) ?: return
         if (busy || !source.summary.status.canEditChecklist) return
+        write(load) { update(source, changes) }
+    }
+
+    fun editNoShow(reason: String?) {
+        if (busy) return
+        noShowReason = reason
+        failure = null
+        unconfirmed = false
+    }
+
+    fun recordNoShow(
+        record: suspend (StaffOnboarding, String) -> AuthResult<StaffOnboarding>,
+        load: suspend () -> AuthResult<StaffOnboarding>,
+    ) {
+        val source = details ?: return
+        val reason = noShowReason ?: return
+        if (busy || !source.canRecordNoShow(LocalDate.now(ZoneOffset.UTC)) || !validOnboardingNoShowReason(reason)) return
+        write(load) { record(source, reason) }
+    }
+
+    private fun write(load: suspend () -> AuthResult<StaffOnboarding>, submit: suspend () -> AuthResult<StaffOnboarding>) {
         busy = true
         failure = null
         unconfirmed = false
         viewModelScope.launch {
             try {
-                when (val result = update(source, changes)) {
+                when (val result = submit()) {
                     is AuthResult.Success -> {
                         details = result.value
                         draft = null
+                        noShowReason = null
                     }
                     is AuthResult.Failure -> {
                         val issue = result.issue
                         unconfirmed = issue in uncertain
                         if (unconfirmed || issue in stale) {
                             draft = null
+                            noShowReason = null
                             read(load)
                             if (failure == null && !unconfirmed) failure = result
                         } else {

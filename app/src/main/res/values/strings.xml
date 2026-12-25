@@ -951,4 +951,7 @@
     <string name="onboarding_details_conflict">Карточка изменилась. Проверьте обновлённые данные.</string>
     <string name="onboarding_details_closed">Изменение даты выхода и контактов недоступно в текущем статусе.</string>
     <string name="onboarding_details_unconfirmed">Сохранение не подтверждено. Проверьте обновлённую карточку.</string>
+    <string name="onboarding_record_no_show">Зафиксировать невыход</string>
+    <string name="onboarding_no_show_reason">Причина невыхода</string>
+    <string name="onboarding_no_show_recorded">Невыход зафиксирован · %1$s</string>
 </resources>

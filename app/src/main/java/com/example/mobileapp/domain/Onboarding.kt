@@ -85,4 +85,16 @@ internal data class OnboardingDetailsChanges(
         (contacts == null || contacts.size <= MAX_ONBOARDING_CONTACTS && contacts.all { it.normalized().valid })
 }
 
-internal data class StaffOnboarding(val summary: Onboarding, val offerId: UUID, val version: Int)
+internal const val MAX_ONBOARDING_NO_SHOW_REASON = 1000
+
+internal fun validOnboardingNoShowReason(reason: String): Boolean =
+    reason.isNotBlank() && reason.length <= MAX_ONBOARDING_NO_SHOW_REASON && '\u0000' !in reason
+
+internal data class OnboardingNoShow(val at: Instant, val reason: String)
+
+internal data class StaffOnboarding(
+    val summary: Onboarding, val offerId: UUID, val version: Int, val noShow: OnboardingNoShow? = null,
+) {
+    fun canRecordNoShow(todayUtc: LocalDate): Boolean =
+        summary.status.canEditChecklist && summary.startDate <= todayUtc
+}

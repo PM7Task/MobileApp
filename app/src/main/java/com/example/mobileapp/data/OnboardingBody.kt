@@ -2,6 +2,8 @@ package com.example.mobileapp.data
 
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingContact
+import com.example.mobileapp.domain.OnboardingNoShow
+import com.example.mobileapp.domain.validOnboardingNoShowReason
 import com.example.mobileapp.domain.MAX_ONBOARDING_CONTACTS
 import com.example.mobileapp.domain.OnboardingStatus
 import com.example.mobileapp.domain.OnboardingTask
@@ -25,10 +27,18 @@ internal class CandidateOnboardingBody(
 internal class StaffOnboardingBody(
     val id: String, val applicationId: String, val offerId: String, val vacancyTitle: String, val startDate: String,
     val status: String, val version: Int, val createdAt: String, val contacts: List<OnboardingContactBody> = emptyList(),
+    val noShowAt: String? = null, val noShowReason: String? = null,
 ) {
     fun toStaffOnboarding(): StaffOnboarding {
         require(version > 0)
-        return StaffOnboarding(onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt, contacts), onboardingId(offerId), version)
+        val summary = onboarding(id, applicationId, vacancyTitle, startDate, status, createdAt, contacts)
+        require((noShowAt == null) == (noShowReason == null))
+        val noShow = noShowAt?.let { time ->
+            val reason = requireNotNull(noShowReason)
+            require(summary.status == OnboardingStatus.NoShow && validOnboardingNoShowReason(reason))
+            OnboardingNoShow(Instant.parse(time), reason)
+        }
+        return StaffOnboarding(summary, onboardingId(offerId), version, noShow)
     }
 }
 
@@ -46,6 +56,9 @@ private fun onboarding(
 internal class OnboardingContactBody(val name: String, val email: String? = null, val phone: String? = null) {
     fun toContact(): OnboardingContact = OnboardingContact(name, email, phone).also { require(it.valid) }
 }
+
+@Serializable
+internal class OnboardingNoShowBody(val version: Int, val reason: String)
 
 @Serializable
 internal class UpdateOnboardingBody(

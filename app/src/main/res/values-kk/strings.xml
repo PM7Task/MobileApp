@@ -949,4 +949,7 @@
     <string name="onboarding_details_conflict">Жазба өзгерді. Жаңартылған деректерді тексеріңіз.</string>
     <string name="onboarding_details_closed">Бұл күйде шығу күні мен байланыстарды өзгерту мүмкін емес.</string>
     <string name="onboarding_details_unconfirmed">Сақтау расталмады. Жаңартылған жазбаны тексеріңіз.</string>
+    <string name="onboarding_record_no_show">Жұмысқа шықпағанын тіркеу</string>
+    <string name="onboarding_no_show_reason">Жұмысқа шықпау себебі</string>
+    <string name="onboarding_no_show_recorded">Жұмысқа шықпағаны тіркелді · %1$s</string>
 </resources>

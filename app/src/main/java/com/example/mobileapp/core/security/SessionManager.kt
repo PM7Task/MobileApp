@@ -326,6 +326,9 @@ internal class SessionManager(
     suspend fun applyOnboardingTemplate(expected: Account, id: UUID, version: Int, ref: VersionedTemplateRef) =
         accountContextRequest(expected) { repository.applyOnboardingTemplate(it, expected.context, id, version, ref) }
 
+    suspend fun recordOnboardingNoShow(expected: Account, source: StaffOnboarding, reason: String) =
+        accountContextRequest(expected) { repository.recordOnboardingNoShow(it, expected.context, source, reason) }
+
     suspend fun updateOnboarding(expected: Account, source: StaffOnboarding, changes: OnboardingDetailsChanges) =
         accountContextRequest(expected) { repository.updateOnboarding(it, expected.context, source, changes) }
 

@@ -71,6 +71,7 @@ import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
 import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.canEditChecklist
+import com.example.mobileapp.domain.validOnboardingNoShowReason
 import com.example.mobileapp.domain.OnboardingTemplate
 import com.example.mobileapp.domain.OnboardingTemplateDraft
 import com.example.mobileapp.domain.OnboardingTemplateOrder
@@ -791,6 +792,23 @@ internal class ApiAuthRepository(
         return request(201, { response: AppliedOnboardingTemplateBody? ->
             requireNotNull(response).validate(ref, version)
         }) { applyOnboardingTemplate(accessToken.bearer(), id.toString(), body) }
+    }
+
+    override suspend fun recordOnboardingNoShow(
+        accessToken: String, context: AuthContext, source: StaffOnboarding, reason: String,
+    ): AuthResult<StaffOnboarding> {
+        if (!context.canReadStaffOnboarding || context.role != UserRole.Hr) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (source.summary.id == UUID(0, 0) || source.version <= 0 || !validOnboardingNoShowReason(reason))
+            return AuthResult.Failure(AuthIssue.InvalidInput)
+        if (!source.summary.status.canEditChecklist) return AuthResult.Failure(AuthIssue.InvalidVacancyTransition)
+        val body = OnboardingNoShowBody(source.version, reason.trim())
+        return request(200, { response: StaffOnboardingBody? ->
+            requireNotNull(response).toStaffOnboarding().also {
+                require(it.summary == source.summary.copy(status = OnboardingStatus.NoShow) &&
+                    it.offerId == source.offerId && it.version.toLong() == source.version.toLong() + 1 &&
+                    it.noShow?.reason == body.reason)
+            }
+        }) { recordOnboardingNoShow(accessToken.bearer(), source.summary.id.toString(), body) }
     }
 
     override suspend fun updateOnboarding(

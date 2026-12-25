@@ -949,4 +949,7 @@
     <string name="onboarding_details_conflict">The record changed. Review the refreshed details.</string>
     <string name="onboarding_details_closed">Start date and contacts cannot be edited in this status.</string>
     <string name="onboarding_details_unconfirmed">Saving could not be confirmed. Check the refreshed record.</string>
+    <string name="onboarding_record_no_show">Record no-show</string>
+    <string name="onboarding_no_show_reason">No-show reason</string>
+    <string name="onboarding_no_show_recorded">No-show recorded · %1$s</string>
 </resources>
