@@ -43,8 +43,8 @@ internal fun HiringAnalyticsScreen(
 ) {
     val defaultTo = remember { LocalDate.now(ZoneOffset.UTC).plusDays(1) }
     val defaults = remember(defaultTo) { arrayListOf(defaultTo.minusDays(30).toString(), defaultTo.toString(), "", "", "") }
-    var fields by rememberSaveable { mutableStateOf(defaults) }
-    var applied by rememberSaveable { mutableStateOf(defaults) }
+    var fields by rememberSaveable { mutableStateOf<List<String>>(defaults) }
+    var applied by rememberSaveable { mutableStateOf<List<String>>(defaults) }
     var refresh by remember { mutableIntStateOf(0) }
     val proposed = remember(fields) { fields.toFilter() }
     val filter = remember(applied) { requireNotNull(applied.toFilter()) }
