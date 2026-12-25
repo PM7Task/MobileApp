@@ -151,6 +151,10 @@ internal interface AuthApi {
     @GET("api/v1/me/documents")
     suspend fun resumeDocuments(@Header("Authorization") bearer: String, @Query("page") page: Int): Response<AccountPageResponse<ResumeDocumentBody>>
 
+    @GET("api/v1/onboardings/{onboardingId}/documents")
+    suspend fun onboardingDocuments(@Header("Authorization") bearer: String, @Path("onboardingId") onboarding: String,
+        @Query("page") page: Int): Response<AccountPageResponse<ResumeDocumentBody>>
+
     @GET("api/v1/documents/{id}")
     suspend fun resumeDocument(@Header("Authorization") bearer: String, @Path("id") id: String): Response<ResumeDocumentBody>
 
@@ -164,7 +168,8 @@ internal interface AuthApi {
     @Multipart
     @POST("api/v1/documents")
     suspend fun uploadResume(@Header("Authorization") bearer: String, @Part file: MultipartBody.Part,
-        @Part("purpose") purpose: RequestBody, @Part("ownerId") owner: RequestBody): Response<ResumeDocumentBody>
+        @Part("purpose") purpose: RequestBody, @Part("ownerId") owner: RequestBody,
+        @Part("onboardingId") onboarding: RequestBody?): Response<ResumeDocumentBody>
 
     @POST("api/v1/offers/{id}/send")
     suspend fun sendOffer(@Header("Authorization") bearer: String, @Path("id") id: String,

@@ -7,6 +7,10 @@ import com.example.mobileapp.R
 import com.example.mobileapp.domain.Account
 import com.example.mobileapp.domain.AuthResult
 import com.example.mobileapp.domain.UserRole
+import com.example.mobileapp.domain.canEditChecklist
+import com.example.mobileapp.domain.canReadOnboardingDocuments
+import com.example.mobileapp.feature.documents.ResumeDocumentsScreen
+import com.example.mobileapp.feature.documents.ResumeDocumentScreen
 import com.example.mobileapp.domain.VacancyParticipant
 import com.example.mobileapp.domain.canReadCandidateOnboarding
 import com.example.mobileapp.domain.canReadStaffOnboarding
@@ -18,6 +22,8 @@ import java.util.UUID
 
 private const val LIST = "onboarding-list"
 internal const val CHECKLIST = "onboarding-checklist"
+private const val DOCUMENTS = "onboarding-documents"
+private const val DOCUMENT = "onboarding-document"
 private const val STAFF_DETAIL = "staff-onboarding"
 
 internal fun NavController.openOnboarding() = navigate(LIST) { launchSingleTop = true }
@@ -30,14 +36,42 @@ internal fun NavGraphBuilder.onboardingRoutes(
     loadParticipants: (suspend (UUID) -> AuthResult<List<VacancyParticipant>>)? = null,
 ) {
     val back: () -> Unit = { navigation.popBackStack() }
-    if (account.context.canReadCandidateOnboarding) {
+    val candidate = account.context.canReadCandidateOnboarding
+    fun openDocuments(id: UUID, upload: Boolean) =
+        navigation.navigate("$DOCUMENTS/$id/$upload") { launchSingleTop = true }
+    if (account.context.canReadOnboardingDocuments) {
+        composable("$DOCUMENTS/{id}/{upload}") { entry ->
+            val id = entry.arguments?.getString("id")?.asOnboardingUuid()
+            if (id != null) ResumeDocumentsScreen(
+                load = { page -> auth.onboardingDocuments(account, id, page) },
+                upload = if (candidate && entry.arguments?.getString("upload") == "true") {
+                    { file, progress -> auth.uploadResume(account, file, progress, id) }
+                } else null,
+                onDocument = { document -> navigation.navigate("$DOCUMENT/$id/$document") { launchSingleTop = true } },
+                onBack = back, onLocalPermission = onLocalPermission, onboarding = true,
+            )
+        }
+        composable("$DOCUMENT/{id}/{document}") { entry ->
+            val id = entry.arguments?.getString("id")?.asOnboardingUuid()
+            val document = entry.arguments?.getString("document")?.asOnboardingUuid()
+            if (id != null && document != null) ResumeDocumentScreen(
+                load = { auth.resumeDocument(account, document, id) },
+                onBack = back, onLocalPermission = onLocalPermission,
+                download = { auth.downloadResume(account, it) },
+                remove = if (candidate) ({ auth.deleteResume(account, it.id) }) else null,
+                onboarding = true,
+            )
+        }
+    }
+    if (candidate) {
         composable(LIST) {
             OnboardingListScreen(
                 load = { page, query -> auth.candidateOnboardings(account, page, query) },
                 onBack = back, onLocalPermission = onLocalPermission,
             ) { item ->
                 val open = if (canOpenCandidateApplication) ({ navigation.openApplication(item.applicationId) }) else null
-                OnboardingCard(item, R.string.offer_open_application, open, showContacts = true)
+                OnboardingCard(item, R.string.offer_open_application, open, showContacts = true,
+                    onDocuments = { openDocuments(item.id, item.status.canEditChecklist) })
             }
         }
     }
@@ -56,6 +90,7 @@ internal fun NavGraphBuilder.onboardingRoutes(
                 load = { auth.staffOnboarding(account, id) },
                 onBack = back, onLocalPermission = onLocalPermission,
                 onApplication = if (canOpenStaffApplication) navigation::openStaffApplication else null,
+                onDocuments = if (account.context.role == UserRole.Hr) ({ item -> openDocuments(item.summary.id, false) }) else null,
                 onChecklist = { navigation.navigate("$CHECKLIST/$id") { launchSingleTop = true } },
                 update = if (account.context.role == UserRole.Hr) ({ source, changes ->
                     auth.updateOnboarding(account, source, changes)
@@ -85,3 +120,5 @@ internal fun NavGraphBuilder.onboardingRoutes(
         }
     }
 }
+
+private fun String.asOnboardingUuid(): UUID? = runCatching { parseUuid(this) }.getOrNull()

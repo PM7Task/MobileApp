@@ -1681,6 +1681,22 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun staffOnboardingDocumentOffersDownloadAfterScanWithoutDelete() {
+        val document = ResumeDocument(UUID(0, 876), "id.pdf", ResumeFormat.Pdf, 4,
+            DocumentScanStatus.Clean, Instant.EPOCH, UUID(0, 877))
+        compose.setContent {
+            ResumeDocumentScreen(
+                load = { AuthResult.Success(document) },
+                onBack = {}, onLocalPermission = {},
+                download = { AuthResult.Success("%PDF".encodeToByteArray()) },
+                onboarding = true,
+            )
+        }
+        text(R.string.onboarding_document_download).performScrollTo().assertIsDisplayed()
+        text(R.string.onboarding_document_delete).assertDoesNotExist()
+    }
+
+    @Test
     fun onboardingStartRequiresConfirmationAndClosesEditing() {
         val item = StaffOnboarding(
             Onboarding(UUID(0, 865), UUID(0, 866), "Engineer", java.time.LocalDate.of(2020, 1, 15),
@@ -2633,7 +2649,10 @@ class AuthNavigationTest {
         override suspend fun resumeDocuments(accessToken: String, context: AuthContext, page: Int): AuthResult<AccountPage<ResumeDocument>> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
-        override suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID): AuthResult<ResumeDocument> =
+        override suspend fun onboardingDocuments(accessToken: String, context: AuthContext, onboarding: UUID, page: Int): AuthResult<AccountPage<ResumeDocument>> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID, onboarding: UUID?): AuthResult<ResumeDocument> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun deleteResume(accessToken: String, context: AuthContext, id: UUID): AuthResult<Unit> =
@@ -2642,7 +2661,7 @@ class AuthNavigationTest {
         override suspend fun downloadResume(accessToken: String, context: AuthContext, document: ResumeDocument): AuthResult<ByteArray> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
-        override suspend fun uploadResume(accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit): AuthResult<ResumeDocument> =
+        override suspend fun uploadResume(accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit, onboarding: UUID?): AuthResult<ResumeDocument> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer> =

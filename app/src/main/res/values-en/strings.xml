@@ -955,4 +955,13 @@
     <string name="onboarding_confirm_start_message">Confirm the actual start? The application will move to Hired and the checklist will close for editing.</string>
     <string name="onboarding_actual_start">Actual start · %1$s</string>
     <string name="onboarding_transition_unavailable">This action is unavailable. Check the current onboarding and application status.</string>
+    <string name="onboarding_documents">Onboarding documents</string>
+    <string name="onboarding_document_detail">Onboarding document</string>
+    <string name="onboarding_document_upload">Choose and upload document</string>
+    <string name="onboarding_document_uploaded">Document uploaded and awaiting a scan</string>
+    <string name="onboarding_documents_empty">No documents yet</string>
+    <string name="onboarding_document_download">Download document</string>
+    <string name="onboarding_document_preview">Preview document</string>
+    <string name="onboarding_document_delete">Delete document</string>
+    <string name="onboarding_document_delete_confirm">Delete this onboarding document?</string>
 </resources>

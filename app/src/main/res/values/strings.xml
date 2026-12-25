@@ -957,4 +957,13 @@
     <string name="onboarding_confirm_start_message">Подтвердить фактический выход? Отклик перейдёт на этап найма, а чек-лист закроется для изменений.</string>
     <string name="onboarding_actual_start">Фактический выход · %1$s</string>
     <string name="onboarding_transition_unavailable">Действие недоступно. Проверьте актуальный статус адаптации и отклика.</string>
+    <string name="onboarding_documents">Документы адаптации</string>
+    <string name="onboarding_document_detail">Документ адаптации</string>
+    <string name="onboarding_document_upload">Выбрать и загрузить документ</string>
+    <string name="onboarding_document_uploaded">Документ загружен и ожидает проверки</string>
+    <string name="onboarding_documents_empty">Документов пока нет</string>
+    <string name="onboarding_document_download">Скачать документ</string>
+    <string name="onboarding_document_preview">Просмотр документа</string>
+    <string name="onboarding_document_delete">Удалить документ</string>
+    <string name="onboarding_document_delete_confirm">Удалить этот документ адаптации?</string>
 </resources>

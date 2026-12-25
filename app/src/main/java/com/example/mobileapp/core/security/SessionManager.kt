@@ -242,8 +242,11 @@ internal class SessionManager(
     suspend fun resumeDocuments(expected: Account, page: Int) =
         accountContextRequest(expected) { repository.resumeDocuments(it, expected.context, page) }
 
-    suspend fun resumeDocument(expected: Account, id: UUID) =
-        accountContextRequest(expected) { repository.resumeDocument(it, expected.context, id) }
+    suspend fun onboardingDocuments(expected: Account, onboarding: UUID, page: Int) =
+        accountContextRequest(expected) { repository.onboardingDocuments(it, expected.context, onboarding, page) }
+
+    suspend fun resumeDocument(expected: Account, id: UUID, onboarding: UUID? = null) =
+        accountContextRequest(expected) { repository.resumeDocument(it, expected.context, id, onboarding) }
 
     suspend fun deleteResume(expected: Account, id: UUID) =
         accountContextRequest(expected) { repository.deleteResume(it, expected.context, id) }
@@ -251,8 +254,8 @@ internal class SessionManager(
     suspend fun downloadResume(expected: Account, document: ResumeDocument) =
         accountContextRequest(expected) { repository.downloadResume(it, expected.context, document) }
 
-    suspend fun uploadResume(expected: Account, file: ResumeUpload, onProgress: (Int) -> Unit) =
-        accountContextRequest(expected) { repository.uploadResume(it, expected.context, expected.user.id, file, onProgress) }
+    suspend fun uploadResume(expected: Account, file: ResumeUpload, onboarding: UUID? = null, onProgress: (Int) -> Unit) =
+        accountContextRequest(expected) { repository.uploadResume(it, expected.context, expected.user.id, file, onProgress, onboarding) }
 
     suspend fun sendOffer(expected: Account, source: StaffOffer) =
         accountContextRequest(expected) { repository.sendOffer(it, expected.context, source) }

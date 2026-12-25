@@ -84,10 +84,11 @@ internal interface AuthRepository {
     suspend fun cancelAssessment(accessToken: String, context: AuthContext, assessment: AssessmentSummary, reason: String): AuthResult<AssessmentSummary>
     suspend fun changeOfferApproval(accessToken: String, context: AuthContext, source: StaffOffer, action: OfferApprovalAction, reason: String?): AuthResult<StaffOffer>
     suspend fun resumeDocuments(accessToken: String, context: AuthContext, page: Int): AuthResult<AccountPage<ResumeDocument>>
-    suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID): AuthResult<ResumeDocument>
+    suspend fun onboardingDocuments(accessToken: String, context: AuthContext, onboarding: UUID, page: Int): AuthResult<AccountPage<ResumeDocument>>
+    suspend fun resumeDocument(accessToken: String, context: AuthContext, id: UUID, onboarding: UUID? = null): AuthResult<ResumeDocument>
     suspend fun deleteResume(accessToken: String, context: AuthContext, id: UUID): AuthResult<Unit>
     suspend fun downloadResume(accessToken: String, context: AuthContext, document: ResumeDocument): AuthResult<ByteArray>
-    suspend fun uploadResume(accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit): AuthResult<ResumeDocument>
+    suspend fun uploadResume(accessToken: String, context: AuthContext, owner: UUID, file: ResumeUpload, onProgress: (Int) -> Unit, onboarding: UUID? = null): AuthResult<ResumeDocument>
     suspend fun sendOffer(accessToken: String, context: AuthContext, source: StaffOffer): AuthResult<StaffOffer>
     suspend fun respondToOffer(accessToken: String, context: AuthContext, source: CandidateOffer, input: OfferResponseInput, key: UUID): AuthResult<OfferResponseReceipt>
     suspend fun candidateOffers(accessToken: String, context: AuthContext, page: Int, application: UUID?, query: CandidateOfferQuery): AuthResult<AccountPage<CandidateOffer>>

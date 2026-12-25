@@ -955,4 +955,13 @@
     <string name="onboarding_confirm_start_message">Жұмысқа шығуды растау керек пе? Өтінім жұмысқа қабылдау кезеңіне өтеді, бейімделу тізімін өзгерту жабылады.</string>
     <string name="onboarding_actual_start">Нақты шығу · %1$s</string>
     <string name="onboarding_transition_unavailable">Бұл әрекет қолжетімсіз. Бейімделу мен өтінімнің ағымдағы күйін тексеріңіз.</string>
+    <string name="onboarding_documents">Бейімделу құжаттары</string>
+    <string name="onboarding_document_detail">Бейімделу құжаты</string>
+    <string name="onboarding_document_upload">Құжатты таңдау және жүктеу</string>
+    <string name="onboarding_document_uploaded">Құжат жүктелді және тексеруді күтуде</string>
+    <string name="onboarding_documents_empty">Құжаттар әзірге жоқ</string>
+    <string name="onboarding_document_download">Құжатты жүктеп алу</string>
+    <string name="onboarding_document_preview">Құжатты алдын ала қарау</string>
+    <string name="onboarding_document_delete">Құжатты жою</string>
+    <string name="onboarding_document_delete_confirm">Осы бейімделу құжаты жойылсын ба?</string>
 </resources>

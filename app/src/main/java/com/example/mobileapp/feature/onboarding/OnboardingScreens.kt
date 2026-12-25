@@ -93,11 +93,14 @@ internal fun <T> OnboardingListScreen(
 }
 
 @Composable
-internal fun OnboardingCard(item: Onboarding, label: Int, onOpen: (() -> Unit)?, showContacts: Boolean = false) {
+internal fun OnboardingCard(item: Onboarding, label: Int, onOpen: (() -> Unit)?, showContacts: Boolean = false,
+    onDocuments: (() -> Unit)? = null,
+) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             OnboardingSummary(item)
             if (showContacts) OnboardingContacts(item.contacts)
+            onDocuments?.let { AuthTextAction(R.string.onboarding_documents, onClick = it) }
             if (onOpen != null) AuthTextAction(label, onClick = onOpen)
         }
     }
@@ -110,6 +113,7 @@ internal fun StaffOnboardingDetailScreen(
     onLocalPermission: () -> Unit,
     onApplication: ((UUID) -> Unit)? = null,
     onChecklist: (() -> Unit)? = null,
+    onDocuments: ((StaffOnboarding) -> Unit)? = null,
     update: (suspend (StaffOnboarding, OnboardingDetailsChanges) -> AuthResult<StaffOnboarding>)? = null,
     confirmStart: (suspend (StaffOnboarding) -> AuthResult<StaffOnboarding>)? = null,
     recordNoShow: (suspend (StaffOnboarding, String) -> AuthResult<StaffOnboarding>)? = null,
@@ -153,6 +157,8 @@ internal fun StaffOnboardingDetailScreen(
                 onApplication?.let { open ->
                     AuthTextAction(R.string.offer_open_application, !model.busy) { open(item.summary.applicationId) }
                 }
+                onDocuments?.takeIf { item.summary.status != OnboardingStatus.NoShow && item.summary.status != OnboardingStatus.Cancelled }
+                    ?.let { open -> AuthTextAction(R.string.onboarding_documents, !model.busy) { open(item) } }
                 onChecklist?.let { AuthButton(R.string.onboarding_checklist, !model.busy, it) }
                 AuthTextAction(R.string.staff_reload, !model.busy) { model.refresh(load) }
             } else if (model.failure != null) AuthTextAction(R.string.auth_retry, !model.busy) { model.refresh(load) }

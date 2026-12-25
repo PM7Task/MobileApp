@@ -1974,6 +1974,57 @@ class AuthSessionTest {
     }
 
     @Test
+    fun onboardingDocumentsStayScopedAndReuseProtectedFileOperations() = runTest {
+        val session = login()
+        val onboarding = UUID(0, 870)
+        val document = UUID(0, 871)
+        val resume = UUID(0, 872)
+        val path = "/api/v1/onboardings/$onboarding/documents"
+        val metadata = """{"id":"$document","fileName":"id.pdf","mediaType":"application/pdf","size":4,"scanStatus":"pending","createdAt":"2026-12-17T10:00:00Z","purpose":"onboarding","onboardingId":"$onboarding"}"""
+        val resumeMetadata = metadata.replace(document.toString(), resume.toString()).replace("\"purpose\":\"onboarding\"", "\"purpose\":\"resume\"")
+            .replace("\"onboardingId\":\"$onboarding\"", "\"onboardingId\":null")
+        fun active() = (session.state.value as SessionState.Active).account
+        suspend fun switch(role: String, member: Long) {
+            val membership = UUID(0, member)
+            server.enqueue(tokens("onboarding-documents-$role", membership = membership, role = role))
+            assertEquals(AuthResult.Success(Unit), session.switchContext(membership))
+            server.takeRequest()
+        }
+        server.enqueue(MockResponse().setBody("""{"items":[$metadata,$resumeMetadata],"page":1,"pageSize":20,"total":2}"""))
+        val resumes = (session.resumeDocuments(active(), 1) as AuthResult.Success).value
+        assertEquals(listOf(resume), resumes.items.map { it.id })
+        server.takeRequest()
+
+        val file = ResumeUpload("id.pdf", "%PDF".encodeToByteArray())
+        server.enqueue(MockResponse().setResponseCode(201).setBody(metadata))
+        val uploaded = (session.uploadResume(active(), file, onboarding) {} as AuthResult.Success).value
+        val post = server.takeRequest()
+        assertEquals("/api/v1/documents", post.path)
+        val body = post.body.readUtf8()
+        assertTrue(body.contains("name=\"purpose\"") && body.contains("\r\nonboarding\r\n"))
+        assertTrue(body.contains("name=\"onboardingId\"") && body.contains("\r\n$onboarding\r\n"))
+        assertEquals(AuthResult.Failure(AuthIssue.ResumeNotClean), session.downloadResume(active(), uploaded))
+
+        switch("hiringManager", 873)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.onboardingDocuments(active(), onboarding, 1))
+        switch("hr", 874)
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.uploadResume(active(), file, onboarding) {})
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.deleteResume(active(), document))
+        val clean = metadata.replace("pending", "clean")
+        server.enqueue(MockResponse().setBody("""{"items":[$clean],"page":1,"pageSize":20,"total":1}"""))
+        val row = (session.onboardingDocuments(active(), onboarding, 1) as AuthResult.Success).value.items.single()
+        assertEquals("$path?page=1", server.takeRequest().path)
+        assertEquals(onboarding, row.onboardingId)
+        server.enqueue(MockResponse().setBody(clean.replace(onboarding.toString(), UUID(0, 875).toString())))
+        assertEquals(AuthResult.Failure(AuthIssue.Unexpected), session.resumeDocument(active(), document, onboarding))
+        server.takeRequest()
+
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/pdf").setBody("%PDF"))
+        assertEquals("%PDF", (session.downloadResume(active(), row) as AuthResult.Success).value.decodeToString())
+        assertEquals("/api/v1/documents/$document/download", server.takeRequest().path)
+    }
+
+    @Test
     fun onboardingStartSendsVersionAndReadsActualStartForBothRoles() = runTest {
         val session = login()
         val id = UUID(0, 860)

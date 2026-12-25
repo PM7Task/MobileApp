@@ -239,8 +239,11 @@ internal class AuthViewModel @Inject constructor(
     suspend fun resumeDocuments(expected: Account, page: Int) =
         manager.resumeDocuments(expected, page)
 
-    suspend fun resumeDocument(expected: Account, id: UUID) =
-        manager.resumeDocument(expected, id)
+    suspend fun onboardingDocuments(expected: Account, onboarding: UUID, page: Int) =
+        manager.onboardingDocuments(expected, onboarding, page)
+
+    suspend fun resumeDocument(expected: Account, id: UUID, onboarding: UUID? = null) =
+        manager.resumeDocument(expected, id, onboarding)
 
     suspend fun deleteResume(expected: Account, id: UUID) =
         manager.deleteResume(expected, id)
@@ -248,8 +251,8 @@ internal class AuthViewModel @Inject constructor(
     suspend fun downloadResume(expected: Account, document: ResumeDocument) =
         manager.downloadResume(expected, document)
 
-    suspend fun uploadResume(expected: Account, file: ResumeUpload, onProgress: (Int) -> Unit) =
-        manager.uploadResume(expected, file, onProgress)
+    suspend fun uploadResume(expected: Account, file: ResumeUpload, onProgress: (Int) -> Unit, onboarding: UUID? = null) =
+        manager.uploadResume(expected, file, onboarding, onProgress)
 
     suspend fun sendOffer(expected: Account, source: StaffOffer) =
         manager.sendOffer(expected, source)

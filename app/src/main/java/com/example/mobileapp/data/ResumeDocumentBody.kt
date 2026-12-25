@@ -17,15 +17,16 @@ import okio.BufferedSink
 @Serializable
 internal class ResumeDocumentBody(
     val id: String, val fileName: String, val mediaType: String, val size: Long,
-    val scanStatus: String, val createdAt: String, val purpose: String,
+    val scanStatus: String, val createdAt: String, val purpose: String, val onboardingId: String? = null,
 ) {
-    fun toDocument(): ResumeDocument {
+    fun toDocument(expectedOnboarding: UUID? = null): ResumeDocument {
         val uuid = parseUuid(id)
         val format = requireNotNull(resumeFormat(fileName))
         require(uuid != UUID(0, 0) && mediaType == format.mediaType && size in 1..MAX_RESUME_BYTES.toLong())
-        require(purpose == "resume")
+        require(purpose == if (expectedOnboarding == null) "resume" else "onboarding")
+        require(onboardingId?.let(::parseUuid) == expectedOnboarding)
         val status = requireNotNull(DocumentScanStatus.entries.firstOrNull { it.wireName == scanStatus })
-        return ResumeDocument(uuid, fileName, format, size, status, Instant.parse(createdAt))
+        return ResumeDocument(uuid, fileName, format, size, status, Instant.parse(createdAt), expectedOnboarding)
     }
 }
 

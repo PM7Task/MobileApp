@@ -78,8 +78,9 @@ internal fun NavGraphBuilder.resumeRoutes(
 @Composable
 internal fun ResumeDocumentsScreen(
     load: suspend (Int) -> AuthResult<AccountPage<ResumeDocument>>,
-    upload: suspend (ResumeUpload, (Int) -> Unit) -> AuthResult<ResumeDocument>,
+    upload: (suspend (ResumeUpload, (Int) -> Unit) -> AuthResult<ResumeDocument>)?,
     onDocument: (UUID) -> Unit, onBack: () -> Unit, onLocalPermission: () -> Unit,
+    onboarding: Boolean = false,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[ResumeUploadViewModel::class.java] }
@@ -87,7 +88,7 @@ internal fun ResumeDocumentsScreen(
     var page by rememberSaveable(model.revision) { mutableIntStateOf(1) }
     var refresh by remember { mutableIntStateOf(0) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) model.start({ readSelectedResume(resolver, uri) }, upload)
+        if (uri != null && upload != null) model.start({ readSelectedResume(resolver, uri) }, upload)
     }
     val progress by model.progress.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (!model.busy) refresh++ }
@@ -97,10 +98,12 @@ internal fun ResumeDocumentsScreen(
         result
     }
 
-    AuthPage(R.string.resumes_title, documents == null && !model.busy) {
-        Text(stringResource(R.string.resume_formats))
-        AuthButton(R.string.resume_choose_upload, !model.busy) {
-            picker.launch(ResumeFormat.entries.map { it.mediaType }.toTypedArray())
+    AuthPage(if (onboarding) R.string.onboarding_documents else R.string.resumes_title, documents == null && !model.busy) {
+        if (upload != null) {
+            Text(stringResource(R.string.resume_formats))
+            AuthButton(if (onboarding) R.string.onboarding_document_upload else R.string.resume_choose_upload, !model.busy) {
+                picker.launch(ResumeFormat.entries.map { it.mediaType }.toTypedArray())
+            }
         }
         if (model.busy) {
             if (progress == null) {
@@ -112,12 +115,12 @@ internal fun ResumeDocumentsScreen(
             }
             AuthTextAction(R.string.resume_cancel_upload) { model.cancel() }
         }
-        if (model.saved) Text(stringResource(R.string.resume_uploaded))
+        if (model.saved) Text(stringResource(if (onboarding) R.string.onboarding_document_uploaded else R.string.resume_uploaded))
         if (model.uncertain) Text(stringResource(R.string.resume_upload_unconfirmed))
         AuthFailure(model.failure, onLocalPermission)
         when (val response = documents) {
             is AuthResult.Success -> {
-                if (response.value.items.isEmpty()) Text(stringResource(R.string.resume_empty))
+                if (response.value.items.isEmpty()) Text(stringResource(if (onboarding) R.string.onboarding_documents_empty else R.string.resume_empty))
                 response.value.items.forEach { document ->
                     HorizontalDivider()
                     Text(BidiFormatter.getInstance().unicodeWrap(document.fileName), style = MaterialTheme.typography.titleMedium)
@@ -142,6 +145,7 @@ internal fun ResumeDocumentScreen(
     load: suspend () -> AuthResult<ResumeDocument>, onBack: () -> Unit, onLocalPermission: () -> Unit,
     download: (suspend (ResumeDocument) -> AuthResult<ByteArray>)? = null,
     remove: (suspend (ResumeDocument) -> AuthResult<Unit>)? = null,
+    onboarding: Boolean = false,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val model = remember(owner) { ViewModelProvider(owner)[ResumeDownloadViewModel::class.java] }
@@ -164,13 +168,15 @@ internal fun ResumeDocumentScreen(
         if (model.failure?.issue == AuthIssue.ResumeNotClean || model.failure?.issue == AuthIssue.Network && remove != null) refresh++
     }
     val current = (result as? AuthResult.Success)?.value
-    AuthPage(R.string.resume_detail, result == null || working) {
+    val deleteLabel = if (onboarding) R.string.onboarding_document_delete else R.string.resume_delete
+    val previewLabel = if (onboarding) R.string.onboarding_document_preview else R.string.resume_preview
+    AuthPage(if (onboarding) R.string.onboarding_document_detail else R.string.resume_detail, result == null || working) {
         AuthFailure(model.failure, onLocalPermission)
         if (model.saved) Text(stringResource(R.string.resume_saved))
         if (model.downloading) AuthTextAction(R.string.resume_cancel_download) { model.cancelDownload() }
         val ready = model.ready
         if (ready != null && !model.choosingLocation) {
-            if (ready.format.canPreview) AuthTextAction(R.string.resume_preview, !working) { model.showPreview(true) }
+            if (ready.format.canPreview) AuthTextAction(previewLabel, !working) { model.showPreview(true) }
             AuthButton(R.string.resume_save_file, !working) {
                 model.chooseLocation()
                 try {
@@ -193,12 +199,12 @@ internal fun ResumeDocumentScreen(
                 Text(applicationDate(document.createdAt))
                 ResumeScanStatus(document.scanStatus)
                 if (download != null && document.scanStatus == DocumentScanStatus.Clean && ready == null) {
-                    if (document.format.canPreview) AuthButton(R.string.resume_preview, !working) {
+                    if (document.format.canPreview) AuthButton(previewLabel, !working) {
                         model.download(document, preview = true, load = download)
                     }
-                    AuthTextAction(R.string.resume_download, !working) { model.download(document, load = download) }
+                    AuthTextAction(if (onboarding) R.string.onboarding_document_download else R.string.resume_download, !working) { model.download(document, load = download) }
                 }
-                if (remove != null) AuthTextAction(R.string.resume_delete, !working) { model.confirmDelete(true) }
+                if (remove != null) AuthTextAction(deleteLabel, !working) { model.confirmDelete(true) }
                 AuthTextAction(R.string.staff_reload, !working) { refresh++ }
             }
             is AuthResult.Failure -> {
@@ -211,8 +217,8 @@ internal fun ResumeDocumentScreen(
     }
     if (current != null && remove != null && model.confirmingDelete) AlertDialog(
         onDismissRequest = { model.confirmDelete(false) },
-        title = { Text(stringResource(R.string.resume_delete)) },
-        text = { Text(stringResource(R.string.resume_delete_confirm)) },
+        title = { Text(stringResource(deleteLabel)) },
+        text = { Text(stringResource(if (onboarding) R.string.onboarding_document_delete_confirm else R.string.resume_delete_confirm)) },
         dismissButton = { AuthTextAction(R.string.auth_cancel) { model.confirmDelete(false) } },
         confirmButton = { AuthTextAction(R.string.staff_confirm, !working) { model.delete(current, remove) } },
     )

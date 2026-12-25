@@ -446,3 +446,9 @@ JVM покрывает формат восьми операций авториз
 - Прошли `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest`. Собраны оба APK. Прошли 111 JVM-тестов. Lint сообщил 0 ошибок и 33 предупреждения.
 - MockWebServer проверил роли, версию запроса, конфликт и чтение фактического времени в обеих моделях. Compose-тест подтверждения и закрытия редактирования собран. Устройств в ADB нет.
 - Живая интеграция BLOCKED. Локальный API не отвечает, имя Tailscale не разрешается.
+
+## Документы адаптации
+
+- Прошли `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest`. Собраны оба APK, прошли 112 JVM-тестов. Lint сообщил 0 ошибок и 33 предупреждения.
+- MockWebServer проверил смешанный список документов, multipart загрузки, роль HR, запрет скачивания до проверки и отклонение метаданных другой адаптации. Compose-тест доступности скачивания для HR собран. Устройств в ADB нет.
+- Живая интеграция BLOCKED. Локальный API не отвечает, имя Tailscale не разрешается.

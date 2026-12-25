@@ -9,6 +9,9 @@ internal const val MAX_RESUME_BYTES = 10 * 1024 * 1024
 internal val AuthContext.canManageResumes: Boolean
     get() = role == UserRole.Candidate && organizationId == null && membershipId == null
 
+internal val AuthContext.canReadOnboardingDocuments: Boolean
+    get() = canManageResumes || role == UserRole.Hr && canReadStaffOnboarding
+
 internal enum class ResumeFormat(val mediaType: String, vararg val extensions: String) {
     Pdf("application/pdf", "pdf"),
     Docx("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"),
@@ -32,5 +35,5 @@ internal enum class DocumentScanStatus(val wireName: String) {
 
 internal data class ResumeDocument(
     val id: UUID, val fileName: String, val format: ResumeFormat, val size: Long,
-    val scanStatus: DocumentScanStatus, val createdAt: Instant,
+    val scanStatus: DocumentScanStatus, val createdAt: Instant, val onboardingId: UUID? = null,
 )
