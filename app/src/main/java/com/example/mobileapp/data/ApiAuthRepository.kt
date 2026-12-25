@@ -70,6 +70,10 @@ import com.example.mobileapp.domain.CommunicationEvent
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.HiringAnalyticsFilter
+import com.example.mobileapp.domain.HiringOverview
+import com.example.mobileapp.domain.HiringFunnel
+import com.example.mobileapp.domain.canReadHiringAnalytics
 import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.canEditChecklist
 import com.example.mobileapp.domain.validOnboardingNoShowReason
@@ -687,6 +691,26 @@ internal class ApiAuthRepository(
                     it.subject == source.subject && it.body == body.trim())
             }
         }) { replyToMessage(accessToken.bearer(), source.id.toString(), ReplyMessageBody(body.trim())) }
+    }
+
+    override suspend fun hiringOverview(
+        accessToken: String, context: AuthContext, filter: HiringAnalyticsFilter,
+    ): AuthResult<HiringOverview> {
+        if (!context.canReadHiringAnalytics) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!filter.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: HiringOverviewBody? -> requireNotNull(body).toOverview(filter) }) {
+            hiringOverview(accessToken.bearer(), filter.toQuery())
+        }
+    }
+
+    override suspend fun hiringFunnel(
+        accessToken: String, context: AuthContext, filter: HiringAnalyticsFilter,
+    ): AuthResult<HiringFunnel> {
+        if (!context.canReadHiringAnalytics) return AuthResult.Failure(AuthIssue.Forbidden)
+        if (!filter.valid) return AuthResult.Failure(AuthIssue.InvalidInput)
+        return request(200, { body: HiringFunnelBody? -> requireNotNull(body).toFunnel(filter) }) {
+            hiringFunnel(accessToken.bearer(), filter.toQuery())
+        }
     }
 
     override suspend fun candidateOnboardings(

@@ -141,6 +141,10 @@ import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.Onboarding
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.HiringAnalyticsFilter
+import com.example.mobileapp.domain.HiringOverview
+import com.example.mobileapp.domain.HiringFunnel
+import com.example.mobileapp.feature.analytics.HiringAnalyticsScreen
 import com.example.mobileapp.domain.OnboardingContact
 import com.example.mobileapp.domain.OnboardingNoShow
 import com.example.mobileapp.domain.OnboardingDetailsChanges
@@ -1681,6 +1685,20 @@ class AuthNavigationTest {
     }
 
     @Test
+    fun analyticsShowsUndefinedHireRateForEmptyCohort() {
+        compose.setContent {
+            HiringAnalyticsScreen(
+                loadOverview = { AuthResult.Success(HiringOverview(0, 0, 0, 0, null)) },
+                loadFunnel = { AuthResult.Success(HiringFunnel(0, emptyList(), 0, 0)) },
+                onBack = {}, onLocalPermission = {},
+            )
+        }
+        val rate = context.getString(R.string.analytics_hire_rate, context.getString(R.string.analytics_no_rate))
+        compose.onNodeWithText(rate).performScrollTo().assertIsDisplayed()
+        text(R.string.analytics_empty).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun staffOnboardingDocumentOffersDownloadAfterScanWithoutDelete() {
         val document = ResumeDocument(UUID(0, 876), "id.pdf", ResumeFormat.Pdf, 4,
             DocumentScanStatus.Clean, Instant.EPOCH, UUID(0, 877))
@@ -2704,6 +2722,12 @@ class AuthNavigationTest {
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun replyToMessage(accessToken: String, context: AuthContext, source: ApplicationMessage, body: String): AuthResult<ApplicationMessage> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun hiringOverview(accessToken: String, context: AuthContext, filter: HiringAnalyticsFilter): AuthResult<HiringOverview> =
+            AuthResult.Failure(AuthIssue.Unexpected)
+
+        override suspend fun hiringFunnel(accessToken: String, context: AuthContext, filter: HiringAnalyticsFilter): AuthResult<HiringFunnel> =
             AuthResult.Failure(AuthIssue.Unexpected)
 
         override suspend fun candidateOnboardings(accessToken: String, context: AuthContext, page: Int, query: OnboardingQuery): AuthResult<AccountPage<Onboarding>> =

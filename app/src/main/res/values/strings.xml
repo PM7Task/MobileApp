@@ -966,4 +966,27 @@
     <string name="onboarding_document_preview">Просмотр документа</string>
     <string name="onboarding_document_delete">Удалить документ</string>
     <string name="onboarding_document_delete_confirm">Удалить этот документ адаптации?</string>
+    <string name="analytics_title">Аналитика найма</string>
+    <string name="analytics_from">Начало периода</string>
+    <string name="analytics_to">Конец периода</string>
+    <string name="analytics_department">UUID подразделения</string>
+    <string name="analytics_vacancy">UUID вакансии</string>
+    <string name="analytics_source">UUID источника</string>
+    <string name="analytics_dates_hint">Даты в формате ГГГГ-ММ-ДД по UTC. День окончания исключён. UUID можно оставить пустыми.</string>
+    <string name="analytics_invalid_filters">Укажите корректный диапазон дат и UUID для заполненных фильтров.</string>
+    <string name="analytics_apply">Применить фильтры</string>
+    <string name="analytics_applied_period">Период UTC · %1$s — %2$s, конец исключён</string>
+    <string name="analytics_overview">Обзор</string>
+    <string name="analytics_funnel">Воронка</string>
+    <string name="analytics_applications">Отклики · %1$s</string>
+    <string name="analytics_hired">Нанятые · %1$s</string>
+    <string name="analytics_rejected">Отказы · %1$s</string>
+    <string name="analytics_withdrawn">Отзывы · %1$s</string>
+    <string name="analytics_hire_rate">Доля найма · %1$s</string>
+    <string name="analytics_overview_definition">Доля найма — нанятые среди откликов, созданных за период, по событиям до даты окончания.</string>
+    <string name="analytics_funnel_definition">Полоса показывает долю откликов, достигших этапа, от всех откликов за период. Конверсия считается от предыдущего этапа.</string>
+    <string name="analytics_empty">За этот период по выбранным фильтрам откликов нет.</string>
+    <string name="analytics_reached">Достигли этапа · %1$s</string>
+    <string name="analytics_conversion">Конверсия · %1$s. Достигли предыдущего этапа · %2$s</string>
+    <string name="analytics_no_rate">нет данных</string>
 </resources>

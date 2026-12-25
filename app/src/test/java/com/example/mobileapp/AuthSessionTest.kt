@@ -47,6 +47,7 @@ import com.example.mobileapp.domain.CommunicationEventKind
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.HiringAnalyticsFilter
 import com.example.mobileapp.domain.OnboardingContact
 import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.OnboardingTemplateOrder
@@ -1971,6 +1972,53 @@ class AuthSessionTest {
         val history = (session.offerRevisions(manager, id, 1) as AuthResult.Success).value.items.single()
         assertEquals(listOf(OfferApprovalAction.Submit, OfferApprovalAction.Return), history.approvals.map { it.action })
         assertEquals("$path/versions?page=1", server.takeRequest().path)
+    }
+
+    @Test
+    fun hiringAnalyticsUsesScopedFiltersAndPreservesSkippedStageConversions() = runTest {
+        val session = login()
+        val member = UUID(0, 880)
+        val from = "2026-12-01T00:00:00Z"
+        val to = "2027-01-01T00:00:00Z"
+        val department = UUID(0, 881)
+        val vacancy = UUID(0, 882)
+        val source = UUID(0, 883)
+        val filter = HiringAnalyticsFilter(Instant.parse(from), Instant.parse(to), department, vacancy, source)
+        val echoed = """{"from":"$from","to":"$to","departmentId":"$department","vacancyId":"$vacancy","sourceId":"$source"}"""
+        fun active() = (session.state.value as SessionState.Active).account
+        assertEquals(AuthResult.Failure(AuthIssue.Forbidden), session.hiringOverview(active(), filter))
+        server.enqueue(tokens("analytics-hr", membership = member, role = "hr"))
+        assertEquals(AuthResult.Success(Unit), session.switchContext(member))
+        server.takeRequest()
+        assertEquals(AuthResult.Failure(AuthIssue.InvalidInput), session.hiringFunnel(active(), filter.copy(to = filter.from)))
+
+        server.enqueue(MockResponse().setBody("""{"filter":$echoed,"applications":4,"hired":1,"rejected":1,"withdrawn":0,"hireRate":0.25}"""))
+        val overview = (session.hiringOverview(active(), filter) as AuthResult.Success).value
+        val request = requireNotNull(server.takeRequest().requestUrl)
+        assertEquals("/api/v1/analytics/overview", request.encodedPath)
+        assertEquals(from, request.queryParameter("from"))
+        assertEquals(to, request.queryParameter("to"))
+        assertEquals(department.toString(), request.queryParameter("departmentId"))
+        assertEquals(vacancy.toString(), request.queryParameter("vacancyId"))
+        assertEquals(source.toString(), request.queryParameter("sourceId"))
+        assertEquals(0.25, overview.hireRate)
+
+        val stages = listOf("new", "screening", "interview", "assessment", "finalDecision", "offer", "hired")
+        val counts = listOf(4, 1, 2, 0, 1, 1, 1)
+        val conversions = listOf("null", "0.25", "2.0", "0.0", "null", "1.0", "1.0")
+        val rows = stages.mapIndexed { index, stage ->
+            """{"stage":"$stage","reached":${counts[index]},"previousReached":${counts.getOrNull(index - 1)},"conversionFromPrevious":${conversions[index]}}"""
+        }.joinToString(",")
+        server.enqueue(MockResponse().setBody("""{"filter":$echoed,"applications":4,"stages":[$rows],"rejected":1,"withdrawn":0}"""))
+        val funnel = (session.hiringFunnel(active(), filter) as AuthResult.Success).value
+        assertEquals("/api/v1/analytics/funnel", server.takeRequest().requestUrl?.encodedPath)
+        assertEquals(2.0, funnel.stages[2].conversion)
+        assertEquals(0.0, funnel.stages[3].conversion)
+        assertEquals(null, funnel.stages[4].conversion)
+
+        server.enqueue(MockResponse().setBody("""{"filter":$echoed,"applications":0,"hired":0,"rejected":0,"withdrawn":0,"hireRate":null}"""))
+        assertEquals(null, (session.hiringOverview(active(), filter) as AuthResult.Success).value.hireRate)
+        server.takeRequest()
     }
 
     @Test

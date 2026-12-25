@@ -964,4 +964,27 @@
     <string name="onboarding_document_preview">Құжатты алдын ала қарау</string>
     <string name="onboarding_document_delete">Құжатты жою</string>
     <string name="onboarding_document_delete_confirm">Осы бейімделу құжаты жойылсын ба?</string>
+    <string name="analytics_title">Жұмысқа қабылдау талдауы</string>
+    <string name="analytics_from">Кезеңнің басы</string>
+    <string name="analytics_to">Кезеңнің соңы</string>
+    <string name="analytics_department">Бөлім UUID</string>
+    <string name="analytics_vacancy">Бос орын UUID</string>
+    <string name="analytics_source">Дереккөз UUID</string>
+    <string name="analytics_dates_hint">Күндерді UTC бойынша ЖЖЖЖ-АА-КК пішімінде енгізіңіз. Соңғы күн есепке алынбайды. UUID міндетті емес.</string>
+    <string name="analytics_invalid_filters">Жарамды күн аралығын және толтырылған сүзгілер үшін UUID енгізіңіз.</string>
+    <string name="analytics_apply">Сүзгілерді қолдану</string>
+    <string name="analytics_applied_period">UTC кезеңі · %1$s — %2$s, соңғы күн есепке алынбайды</string>
+    <string name="analytics_overview">Шолу</string>
+    <string name="analytics_funnel">Воронка</string>
+    <string name="analytics_applications">Өтінімдер · %1$s</string>
+    <string name="analytics_hired">Жұмысқа қабылданғандар · %1$s</string>
+    <string name="analytics_rejected">Бас тартулар · %1$s</string>
+    <string name="analytics_withdrawn">Қайтарылған өтінімдер · %1$s</string>
+    <string name="analytics_hire_rate">Жұмысқа қабылдау үлесі · %1$s</string>
+    <string name="analytics_overview_definition">Үлес кезеңде құрылған және оның соңына дейін жұмысқа қабылдау сатысына жеткен өтінімдер бойынша есептеледі.</string>
+    <string name="analytics_funnel_definition">Жолақ кезеңдегі өтінімдердің осы сатыға жеткен үлесін көрсетеді. Конверсия алдыңғы саты бойынша есептеледі.</string>
+    <string name="analytics_empty">Бұл кезеңде сүзгілерге сәйкес өтінімдер жоқ.</string>
+    <string name="analytics_reached">Сатыға жеткендер · %1$s</string>
+    <string name="analytics_conversion">Конверсия · %1$s. Алдыңғы сатыға жеткендер · %2$s</string>
+    <string name="analytics_no_rate">деректер жоқ</string>
 </resources>

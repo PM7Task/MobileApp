@@ -964,4 +964,27 @@
     <string name="onboarding_document_preview">Preview document</string>
     <string name="onboarding_document_delete">Delete document</string>
     <string name="onboarding_document_delete_confirm">Delete this onboarding document?</string>
+    <string name="analytics_title">Hiring analytics</string>
+    <string name="analytics_from">Period start</string>
+    <string name="analytics_to">Period end</string>
+    <string name="analytics_department">Department UUID</string>
+    <string name="analytics_vacancy">Vacancy UUID</string>
+    <string name="analytics_source">Source UUID</string>
+    <string name="analytics_dates_hint">Use YYYY-MM-DD in UTC. The end day is excluded. UUID fields are optional.</string>
+    <string name="analytics_invalid_filters">Enter a valid date range and a UUID for each filled filter.</string>
+    <string name="analytics_apply">Apply filters</string>
+    <string name="analytics_applied_period">UTC period · %1$s to %2$s, end excluded</string>
+    <string name="analytics_overview">Overview</string>
+    <string name="analytics_funnel">Funnel</string>
+    <string name="analytics_applications">Applications · %1$s</string>
+    <string name="analytics_hired">Hired · %1$s</string>
+    <string name="analytics_rejected">Rejections · %1$s</string>
+    <string name="analytics_withdrawn">Withdrawals · %1$s</string>
+    <string name="analytics_hire_rate">Hire rate · %1$s</string>
+    <string name="analytics_overview_definition">Hire rate is the share of applications created in the period that reached hired before the end date.</string>
+    <string name="analytics_funnel_definition">Each bar shows the share of period applications that reached the stage. Conversion uses the previous stage count.</string>
+    <string name="analytics_empty">No applications match these filters for the period.</string>
+    <string name="analytics_reached">Reached stage · %1$s</string>
+    <string name="analytics_conversion">Conversion · %1$s. Reached previous stage · %2$s</string>
+    <string name="analytics_no_rate">no data</string>
 </resources>

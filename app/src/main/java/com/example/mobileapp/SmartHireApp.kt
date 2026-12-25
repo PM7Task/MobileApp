@@ -62,6 +62,8 @@ import com.example.mobileapp.feature.messages.messageTemplateRoutes
 import com.example.mobileapp.feature.offers.OFFER_TEMPLATES
 import com.example.mobileapp.feature.offers.candidateOfferRoutes
 import com.example.mobileapp.feature.onboarding.onboardingRoutes
+import com.example.mobileapp.feature.analytics.HiringAnalyticsScreen
+import com.example.mobileapp.domain.canReadHiringAnalytics
 import com.example.mobileapp.feature.onboarding.ONBOARDING_TEMPLATES
 import com.example.mobileapp.feature.onboarding.onboardingTemplateRoutes
 import com.example.mobileapp.domain.canReadOnboardingTemplates
@@ -427,6 +429,14 @@ private fun WorkspaceNavigation(
         if (candidateApplications != null) applicationRoutes(navigation, account.user.id, candidateApplications, onLocalPermission,
             onOffers = if (account.context.role == UserRole.Candidate) navigation::openCandidateOffers else null,
             onCommunicationTimeline = if (account.context.canReadCandidateMessages) navigation::openCommunicationTimeline else null)
+        if (account.context.canReadHiringAnalytics) composable("hiring-analytics") {
+            HiringAnalyticsScreen(
+                loadOverview = { auth.hiringOverview(account, it) },
+                loadFunnel = { auth.hiringFunnel(account, it) },
+                onBack = { navigation.popBackStack() },
+                onLocalPermission = onLocalPermission,
+            )
+        }
         composable(home) {
             WorkspaceScreen(
                 (profileResult as? AuthResult.Success)?.value?.account ?: account, ui,
@@ -453,6 +463,7 @@ private fun WorkspaceNavigation(
                 onRecruitingDirectory = if (canReadDirectory) ({ navigation.openRecruitingDirectory() }) else null,
                 onCandidateMessages = if (account.context.canReadCandidateMessages) ({ navigation.open(CANDIDATE_MESSAGES) }) else null,
                 onCandidateOffers = if (account.context.role == UserRole.Candidate) ({ navigation.openCandidateOffers() }) else null,
+                onAnalytics = if (account.context.canReadHiringAnalytics) ({ navigation.open("hiring-analytics") }) else null,
                 onOnboardingTemplates = if (account.context.canReadOnboardingTemplates) {
                     { navigation.open(ONBOARDING_TEMPLATES) }
                 } else null,

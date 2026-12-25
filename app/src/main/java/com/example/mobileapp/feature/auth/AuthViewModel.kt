@@ -31,6 +31,7 @@ import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.HiringAnalyticsFilter
 import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.StaffOnboarding
 import com.example.mobileapp.domain.OnboardingTemplateOrder
@@ -295,6 +296,12 @@ internal class AuthViewModel @Inject constructor(
 
     suspend fun replyToMessage(expected: Account, source: ApplicationMessage, body: String) =
         manager.replyToMessage(expected, source, body)
+
+    suspend fun hiringOverview(expected: Account, filter: HiringAnalyticsFilter) =
+        manager.hiringOverview(expected, filter)
+
+    suspend fun hiringFunnel(expected: Account, filter: HiringAnalyticsFilter) =
+        manager.hiringFunnel(expected, filter)
 
     suspend fun candidateOnboardings(expected: Account, page: Int, query: OnboardingQuery) =
         manager.candidateOnboardings(expected, page, query)

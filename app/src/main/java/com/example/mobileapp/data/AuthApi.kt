@@ -17,6 +17,7 @@ import retrofit2.http.POST
 import retrofit2.http.PATCH
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.QueryMap
 
 @Serializable
 internal class LoginRequest(val email: String, val password: String, val membershipId: String? = null)
@@ -229,6 +230,12 @@ internal interface AuthApi {
     @POST("api/v1/messages/{id}/reply")
     suspend fun replyToMessage(@Header("Authorization") bearer: String, @Path("id") id: String,
         @Body body: ReplyMessageBody): Response<ApplicationMessageBody>
+
+    @GET("api/v1/analytics/overview")
+    suspend fun hiringOverview(@Header("Authorization") bearer: String, @QueryMap filter: Map<String, String>): Response<HiringOverviewBody>
+
+    @GET("api/v1/analytics/funnel")
+    suspend fun hiringFunnel(@Header("Authorization") bearer: String, @QueryMap filter: Map<String, String>): Response<HiringFunnelBody>
 
     @GET("api/v1/me/onboarding")
     suspend fun candidateOnboardings(@Header("Authorization") bearer: String, @Query("page") page: Int,

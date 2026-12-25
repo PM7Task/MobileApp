@@ -25,6 +25,7 @@ import com.example.mobileapp.domain.CommentDraft
 import com.example.mobileapp.domain.MessageQuery
 import com.example.mobileapp.domain.CommunicationOrder
 import com.example.mobileapp.domain.OnboardingQuery
+import com.example.mobileapp.domain.HiringAnalyticsFilter
 import com.example.mobileapp.domain.OnboardingDetailsChanges
 import com.example.mobileapp.domain.StaffOnboarding
 import com.example.mobileapp.domain.OnboardingTemplateOrder
@@ -298,6 +299,12 @@ internal class SessionManager(
 
     suspend fun replyToMessage(expected: Account, source: ApplicationMessage, body: String) =
         accountContextRequest(expected) { repository.replyToMessage(it, expected.context, source, body) }
+
+    suspend fun hiringOverview(expected: Account, filter: HiringAnalyticsFilter) =
+        accountContextRequest(expected) { repository.hiringOverview(it, expected.context, filter) }
+
+    suspend fun hiringFunnel(expected: Account, filter: HiringAnalyticsFilter) =
+        accountContextRequest(expected) { repository.hiringFunnel(it, expected.context, filter) }
 
     suspend fun candidateOnboardings(expected: Account, page: Int, query: OnboardingQuery) =
         accountContextRequest(expected) { repository.candidateOnboardings(it, expected.context, page, query) }
